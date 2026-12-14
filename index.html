@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Nexo Finanzas — Presupuesto, Flujo y Fiducias en Pareja</title>
+  <title>Nexo Finanzas V4 — Cuentas, Presupuesto, Flujo y Fiducias</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M18 42V22l14 14 14-14v20' stroke='%2310b981' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 
   <!-- Fonts -->
@@ -75,27 +75,28 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
 
-  <!-- ONBOARDING / QUICK CONNECT MODAL (SHOWN ON FIRST VISIT IF NOT CONFIGURED) -->
+  <!-- ONBOARDING / FOTO FINANCIERA INICIAL (4 PASOS) -->
   <div id="onboarding-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 my-auto">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 my-auto max-h-[92dvh] overflow-y-auto">
       <div class="flex items-center gap-3 mb-4">
         <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
           <i data-lucide="wallet" class="w-6 h-6"></i>
         </div>
         <div>
-          <h2 class="text-lg font-bold tracking-tight">Bienvenido a Nexo Finanzas</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Gestión financiera unificada en pareja, flujo de caja y fiducias</p>
+          <h2 class="text-lg font-bold tracking-tight">Nexo Finanzas V4</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Cuentas desglosadas + consolidado, flujo de caja y fiducias</p>
         </div>
       </div>
 
-      <!-- Step Indicator -->
+      <!-- Step Indicator (4 Steps) -->
       <div class="flex gap-2 mb-5">
         <div id="ob-dot-1" class="h-1.5 flex-1 rounded-full bg-emerald-500"></div>
         <div id="ob-dot-2" class="h-1.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-800"></div>
         <div id="ob-dot-3" class="h-1.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-800"></div>
+        <div id="ob-dot-4" class="h-1.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-800"></div>
       </div>
 
-      <!-- STEP 1 -->
+      <!-- STEP 1: IDENTIDAD -->
       <div id="ob-step-1" class="space-y-3.5">
         <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">1. Identidad del Hogar</p>
         <div>
@@ -134,10 +135,10 @@
         </div>
       </div>
 
-      <!-- STEP 2 -->
+      <!-- STEP 2: CONEXIÓN GOOGLE SHEETS -->
       <div id="ob-step-2" class="space-y-3.5 hidden">
         <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">2. Conexión Google Sheets o Modo Local</p>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Conecta tu URL de Google Apps Script para sincronizar en tiempo real entre ambos celulares, o inicia en modo local.</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Conecta tu URL de Google Apps Script (V4) para sincronizar ambos celulares, o trabaja en modo local.</p>
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">URL Web App (Google Apps Script)</label>
           <input id="ob-gas-url" type="url" value="https://script.google.com/macros/s/AKfycbz6hrn81Qh9KoZIe2DVU_VJjM79cuw7nyBzXShILlgpR6qXya3YN9zWw-oMeFPqZhz6/exec" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -160,10 +161,48 @@
         </div>
       </div>
 
-      <!-- STEP 3 -->
+      <!-- STEP 3: FOTO FINANCIERA INICIAL (FECHA CORTE, CUENTAS Y FIDUCIAS) -->
       <div id="ob-step-3" class="space-y-3.5 hidden">
-        <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">3. Estructura Base del Presupuesto</p>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Si tu Google Sheet ya tiene datos, sincronízalos directamente. Si estás empezando desde cero, puedes cargar una plantilla recomendada para parejas.</p>
+        <div class="flex items-center justify-between">
+          <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">3. Fecha Inicial y Saldos Disponibles</p>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Define desde qué fecha arranca el control y los saldos iniciales de sus cuentas bancarias y fiducias (opcional, también editable luego).</p>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">Fecha de Corte Inicial (Arranque)</label>
+          <input id="ob-fecha-corte" type="date" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold" />
+        </div>
+
+        <!-- Cuentas Bancarias Iniciales -->
+        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Cuentas Bancarias / Billeteras</span>
+            <button type="button" onclick="addOnboardingCuentaRow()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-600 text-white">+ Cuenta</button>
+          </div>
+          <div id="ob-cuentas-rows" class="space-y-2"></div>
+        </div>
+
+        <!-- Fiducias Iniciales -->
+        <div class="p-3 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/70 dark:border-indigo-900/50 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-indigo-900 dark:text-indigo-200">Fiducias / FICs Disponibles</span>
+            <button type="button" onclick="addOnboardingFiduciaRow()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-indigo-600 text-white">+ Fiducia</button>
+          </div>
+          <div id="ob-fiducias-rows" class="space-y-2"></div>
+        </div>
+
+        <div class="pt-2 flex justify-between">
+          <button onclick="onboardingNext(2)" class="px-4 py-2.5 rounded-xl text-slate-500 text-sm font-medium">Atrás</button>
+          <button onclick="onboardingNext(4)" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold flex items-center gap-2">
+            Siguiente <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 4: ESTRUCTURA BASE -->
+      <div id="ob-step-4" class="space-y-3.5 hidden">
+        <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">4. Estructura Base del Presupuesto</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Si tu Google Sheet ya tiene datos, se sincronizarán. Si está vacío, puedes cargar una plantilla recomendada para parejas.</p>
         <div class="space-y-2">
           <label class="flex items-start gap-3 p-3 rounded-2xl border border-emerald-500/40 bg-emerald-50/50 dark:bg-emerald-950/20 cursor-pointer">
             <input type="radio" name="ob-seed" value="sync_or_template" checked class="mt-1 accent-emerald-600" />
@@ -181,7 +220,7 @@
           </label>
         </div>
         <div class="pt-2 flex justify-between">
-          <button onclick="onboardingNext(2)" class="px-4 py-2.5 rounded-xl text-slate-500 text-sm font-medium">Atrás</button>
+          <button onclick="onboardingNext(3)" class="px-4 py-2.5 rounded-xl text-slate-500 text-sm font-medium">Atrás</button>
           <button onclick="finishOnboarding()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold flex items-center gap-2">
             <i data-lucide="check" class="w-4 h-4"></i> Iniciar App
           </button>
@@ -230,10 +269,48 @@
   <main class="max-w-3xl mx-auto px-4 pt-4 pb-nav space-y-5">
 
     <!-- =================================================================== -->
-    <!-- TAB 1: FLUJO DE CAJA & DASHBOARD MENSUAL ("FLUJO")                  -->
+    <!-- TAB 1: FLUJO DE CAJA, SALDOS CONSOLIDADOS Y POR CUENTA ("FLUJO")    -->
     <!-- =================================================================== -->
     <section id="tab-flujo" class="space-y-4">
-      <!-- Top 4 KPI Cards -->
+
+      <!-- PATRIMONIO LÍQUIDO CONSOLIDADO (CUENTAS + FIDUCIAS) -->
+      <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white rounded-2xl p-4 shadow-md space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold">Liquidez Consolidada Total (Cuentas + Fiducias)</span>
+            <div id="kpi-patrimonio-liquido" class="text-2xl font-extrabold tabular-nums mt-0.5">$0</div>
+          </div>
+          <span id="hdr-fecha-corte-badge" class="text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-slate-200 font-medium">Corte inicial: -</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-white/15 text-xs tabular-nums">
+          <div class="p-2 rounded-xl bg-white/5">
+            <span class="text-slate-300 text-[11px] block">Disponible en Cuentas</span>
+            <strong id="kpi-cuentas-consolidado" class="text-sm text-emerald-300">$0</strong>
+          </div>
+          <div class="p-2 rounded-xl bg-white/5">
+            <span class="text-slate-300 text-[11px] block">Portafolio Fiducias (FICs)</span>
+            <strong id="kpi-fiducias-consolidado" class="text-sm text-sky-300">$0</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- DESGLOSE POR CUENTA BANCARIA DISPONIBLE -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold flex items-center gap-2">
+              <i data-lucide="credit-card" class="w-4 h-4 text-emerald-600"></i> Cuentas Bancarias Disponibles
+            </h2>
+            <p class="text-[11px] text-slate-400">Saldo inicial por fecha de corte + movimientos reales de cada cuenta</p>
+          </div>
+          <button onclick="openCuentaModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Cuenta
+          </button>
+        </div>
+        <div id="cuentas-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- Top 4 KPI Cards del Mes -->
       <div class="grid grid-cols-2 gap-3">
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
@@ -299,12 +376,12 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-sm font-bold flex items-center gap-2">
-              <i data-lucide="scale" class="w-4 h-4 text-emerald-600"></i> Flujo de Caja y Conciliación
+              <i data-lucide="scale" class="w-4 h-4 text-emerald-600"></i> Flujo de Caja Consolidado y Conciliación
             </h2>
-            <p class="text-[11px] text-slate-400">Balance esperado vs. ejecución real en cuenta bancaria</p>
+            <p class="text-[11px] text-slate-400">Calculado desde saldos iniciales de cuentas + movimientos desde fecha de corte</p>
           </div>
           <button onclick="openCashflowEditModal()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1">
-            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Saldos Cuenta
+            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Conciliar
           </button>
         </div>
 
@@ -324,7 +401,7 @@
 
         <div id="cashflow-reconciliation-box" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div>
-            <span class="text-slate-500">Saldo real reportado en banco:</span>
+            <span class="text-slate-500">Saldo real reportado en bancos:</span>
             <strong id="cf-bank-reported" class="ml-1 tabular-nums">$0</strong>
           </div>
           <div>
@@ -417,9 +494,7 @@
           </button>
         </div>
 
-        <!-- Filtros rápidos persona -->
         <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="ingresos-filter-pills"></div>
-
         <div id="ingresos-plan-list" class="space-y-2"></div>
       </div>
 
@@ -460,7 +535,6 @@
     <!-- TAB 3: METAS (BOLSILLOS) & MONITOR DE FIDUCIAS (FICs)               -->
     <!-- =================================================================== -->
     <section id="tab-metas" class="space-y-4 hidden">
-      <!-- Sub-navigation pills -->
       <div class="grid grid-cols-2 gap-2 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-2xl">
         <button id="subtab-btn-fiducias" onclick="switchMetasSubtab('fiducias')" class="py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 shadow-sm transition">
           Fiducias y Rendimientos
@@ -472,7 +546,6 @@
 
       <!-- SUBTAB A: MONITOR DE FIDUCIAS (FICs) -->
       <div id="subtab-fiducias" class="space-y-4">
-        <!-- Portafolio Consolidated Hero Card -->
         <div class="bg-gradient-to-br from-emerald-900 via-teal-900 to-slate-900 text-white rounded-2xl p-4 shadow-lg space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div>
@@ -510,7 +583,6 @@
           </div>
         </div>
 
-        <!-- Chart Evolución Portafolio Fiducias -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between mb-2">
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Evolución Valor de Mercado Fiducias</h3>
@@ -521,20 +593,18 @@
           </div>
         </div>
 
-        <!-- Lista de Fiducias Activas -->
         <div class="space-y-2.5">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">Encargos Fiduciarios Activos</h3>
           <div id="fiducias-cards-list" class="space-y-3"></div>
         </div>
 
-        <!-- Últimas Valoraciones Registradas -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2.5">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Historial de Valoraciones y Rentabilidades</h3>
           <div id="valoraciones-history-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs"></div>
         </div>
       </div>
 
-      <!-- SUBTAB B: BOLSILLOS Y METAS DE LARGO PLAZO (100% OPCIONALES) -->
+      <!-- SUBTAB B: BOLSILLOS Y METAS DE LARGO PLAZO -->
       <div id="subtab-bolsillos" class="space-y-4 hidden">
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -546,7 +616,6 @@
           </button>
         </div>
 
-        <!-- Quick Template Chips -->
         <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
           <button onclick="openModuloTemplate('Fondo de Emergencia', 'Meta Largo Plazo', 'shield', '#10b981')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">+ Fondo Emergencia</button>
           <button onclick="openModuloTemplate('Impuestos Anuales (Predial/Vehículos)', 'Provisión Anual', 'landmark', '#f59e0b')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">+ Provisión Impuestos</button>
@@ -563,7 +632,6 @@
     <!-- TAB 4: MOVIMIENTOS, IMPORTADOR EXCEL/CSV Y AJUSTES FAMILIARES       -->
     <!-- =================================================================== -->
     <section id="tab-ajustes" class="space-y-4 hidden">
-      <!-- Sub-navigation pills -->
       <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-2xl">
         <button id="adj-btn-movs" onclick="switchAjustesSubtab('movs')" class="py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 shadow-sm transition">
           Movimientos
@@ -572,15 +640,15 @@
           Importar Banco
         </button>
         <button id="adj-btn-config" onclick="switchAjustesSubtab('config')" class="py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 transition">
-          Config y Familia
+          Cuentas y Config
         </button>
       </div>
 
       <!-- SUBTAB 4A: HISTORIAL Y AUDITORÍA DE MOVIMIENTOS -->
       <div id="adj-sub-movs" class="space-y-3">
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2.5">
-          <div class="flex gap-2">
-            <div class="relative flex-1">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="relative">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
               <input id="mov-search-input" oninput="renderMovimientosList()" type="text" placeholder="Buscar descripción, categoría..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
             </div>
@@ -590,14 +658,18 @@
               <option value="Gasto Mensual">Gastos Mensuales</option>
               <option value="Aporte Ahorro/Fiducia">Aportes Ahorro/Fiducia</option>
               <option value="Retiro Ahorro/Fiducia">Retiros Ahorro/Fiducia</option>
-              <option value="Transferencia/Pago TC">Pago TC / Transf.</option>
+              <option value="Transferencia entre Cuentas">Transferencia entre Cuentas</option>
+              <option value="Transferencia/Pago TC">Pago TC</option>
+            </select>
+            <select id="mov-filter-cuenta" onchange="renderMovimientosList()" class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+              <option value="ALL">Todas las cuentas</option>
             </select>
           </div>
         </div>
         <div id="movimientos-full-list" class="space-y-2"></div>
       </div>
 
-      <!-- SUBTAB 4B: IMPORTADOR INTELIGENTE DE EXTRACTOS (XLSX / CSV / PEGAR) -->
+      <!-- SUBTAB 4B: IMPORTADOR INTELIGENTE DE EXTRACTOS -->
       <div id="adj-sub-import" class="space-y-4 hidden">
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
@@ -625,9 +697,8 @@
             </div>
           </div>
 
-          <!-- Column Mapping Bar -->
           <div id="import-mapping-panel" class="hidden pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
               <div>
                 <label class="block text-[11px] text-slate-500 mb-1">Columna Fecha</label>
                 <select id="map-col-date" onchange="rebuildImportPreview()" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
@@ -641,7 +712,11 @@
                 <select id="map-col-amount" onchange="rebuildImportPreview()" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
               </div>
               <div>
-                <label class="block text-[11px] text-slate-500 mb-1">Responsable / Medio</label>
+                <label class="block text-[11px] text-slate-500 mb-1">Cuenta Bancaria</label>
+                <select id="map-default-cuenta" onchange="rebuildImportPreview()" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-500 mb-1">Responsable</label>
                 <select id="map-default-resp" onchange="rebuildImportPreview()" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
               </div>
             </div>
@@ -663,12 +738,28 @@
         </div>
       </div>
 
-      <!-- SUBTAB 4C: CONFIGURACIÓN, GOOGLE SHEETS Y REPLICACIÓN FAMILIAR -->
+      <!-- SUBTAB 4C: CUENTAS BANCARIAS, FECHA INICIAL, SHEETS Y REPLICACIÓN FAMILIAR -->
       <div id="adj-sub-config" class="space-y-4 hidden">
+        <!-- Gestión de Cuentas Bancarias y Fecha de Corte -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold flex items-center gap-2">
+                <i data-lucide="credit-card" class="w-4 h-4 text-emerald-600"></i> Cuentas Bancarias y Saldos Iniciales
+              </h3>
+              <p class="text-[11px] text-slate-400">Los movimientos anteriores a la fecha inicial de cada cuenta no se suman para evitar duplicados</p>
+            </div>
+            <button onclick="openCuentaModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Cuenta
+            </button>
+          </div>
+          <div id="cfg-cuentas-list" class="space-y-2"></div>
+        </div>
+
         <!-- Conexión Google Sheets -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
           <h3 class="text-sm font-bold flex items-center gap-2">
-            <i data-lucide="cloud" class="w-4 h-4 text-emerald-600"></i> Sincronización Google Sheets (Apps Script)
+            <i data-lucide="cloud" class="w-4 h-4 text-emerald-600"></i> Sincronización Google Sheets (Apps Script V4)
           </h3>
           <div>
             <label class="block text-xs font-medium text-slate-500 mb-1">URL Web App (/exec)</label>
@@ -699,7 +790,7 @@
         <!-- Perfil del Hogar -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
           <h3 class="text-sm font-bold flex items-center gap-2">
-            <i data-lucide="home" class="w-4 h-4 text-emerald-600"></i> Perfil del Hogar
+            <i data-lucide="home" class="w-4 h-4 text-emerald-600"></i> Perfil del Hogar y Fecha de Corte Global
           </h3>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
@@ -715,19 +806,23 @@
               <input id="cfg-int-b" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-3 gap-3">
             <div>
               <label class="block text-xs text-slate-500 mb-1">Moneda</label>
               <select id="cfg-moneda" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
-                <option value="COP|es-CO">COP ($ Pesos)</option>
-                <option value="USD|en-US">USD ($ Dólares)</option>
-                <option value="EUR|es-ES">EUR (€ Euros)</option>
-                <option value="MXN|es-MX">MXN ($ Pesos)</option>
+                <option value="COP|es-CO">COP ($)</option>
+                <option value="USD|en-US">USD ($)</option>
+                <option value="EUR|es-ES">EUR (€)</option>
+                <option value="MXN|es-MX">MXN ($)</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs text-slate-500 mb-1">Día inicio mes</label>
+              <label class="block text-xs text-slate-500 mb-1">Día corte mes</label>
               <input id="cfg-dia-inicio" type="number" min="1" max="28" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">Fecha Inicio Saldos</label>
+              <input id="cfg-fecha-inicio" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
             </div>
           </div>
           <button onclick="saveHouseholdProfile()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold">
@@ -792,7 +887,7 @@
   </nav>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 1: REGISTRO RÁPIDO EN 3 TOQUES (+)                              -->
+  <!-- MODAL 1: REGISTRO RÁPIDO CON SELECCIÓN DE CUENTA BANCARIA (+)         -->
   <!-- ===================================================================== -->
   <div id="modal-quick-move" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
     <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet max-h-[92dvh] overflow-y-auto">
@@ -806,14 +901,15 @@
       <input type="hidden" id="qm-id" />
 
       <!-- Segmented Section Selector -->
-      <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl mb-3 text-[11px] font-bold">
+      <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl mb-2 text-[11px] font-bold">
         <button type="button" data-sec="Gasto Mensual" onclick="setQuickMoveSection('Gasto Mensual')" class="qm-sec-btn py-2 rounded-lg bg-white dark:bg-slate-900 text-rose-600 shadow-xs">Gasto Mes</button>
         <button type="button" data-sec="Ingreso" onclick="setQuickMoveSection('Ingreso')" class="qm-sec-btn py-2 rounded-lg text-slate-500">Ingreso</button>
         <button type="button" data-sec="Aporte Ahorro/Fiducia" onclick="setQuickMoveSection('Aporte Ahorro/Fiducia')" class="qm-sec-btn py-2 rounded-lg text-slate-500">Aporte Fiducia</button>
       </div>
-      <div class="grid grid-cols-2 gap-1.5 mb-3 text-[11px] font-semibold">
-        <button type="button" data-sec="Retiro Ahorro/Fiducia" onclick="setQuickMoveSection('Retiro Ahorro/Fiducia')" class="qm-sec-btn py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500">Uso Bolsillo / Retiro FIC</button>
-        <button type="button" data-sec="Transferencia/Pago TC" onclick="setQuickMoveSection('Transferencia/Pago TC')" class="qm-sec-btn py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500">Pago Tarjeta Crédito</button>
+      <div class="grid grid-cols-3 gap-1.5 mb-3 text-[10px] font-semibold">
+        <button type="button" data-sec="Retiro Ahorro/Fiducia" onclick="setQuickMoveSection('Retiro Ahorro/Fiducia')" class="qm-sec-btn py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500">Uso Bolsillo / FIC</button>
+        <button type="button" data-sec="Transferencia entre Cuentas" onclick="setQuickMoveSection('Transferencia entre Cuentas')" class="qm-sec-btn py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500">Entre Cuentas</button>
+        <button type="button" data-sec="Transferencia/Pago TC" onclick="setQuickMoveSection('Transferencia/Pago TC')" class="qm-sec-btn py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500">Pago Tarjeta TC</button>
       </div>
 
       <!-- Big Amount Input -->
@@ -822,6 +918,18 @@
         <div class="relative">
           <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-slate-400">$</span>
           <input id="qm-monto" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full pl-9 pr-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-2xl font-extrabold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+      </div>
+
+      <!-- Cuenta Bancaria Origen/Destino -->
+      <div class="grid grid-cols-2 gap-2.5 mb-3">
+        <div id="qm-cuenta-origen-box" class="col-span-2">
+          <label id="qm-cuenta-label" class="block text-[11px] font-medium text-slate-500 mb-1">Cuenta Bancaria / Billetera</label>
+          <select id="qm-cuenta-id" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"></select>
+        </div>
+        <div id="qm-cuenta-destino-box" class="hidden">
+          <label class="block text-[11px] font-medium text-emerald-600 mb-1">Cuenta Destino</label>
+          <select id="qm-cuenta-destino-id" class="w-full px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"></select>
         </div>
       </div>
 
@@ -869,7 +977,7 @@
         </div>
       </div>
 
-      <!-- Bolsillo / Fiducia Linkage (Highlighted for Ahorro/Retiro) -->
+      <!-- Bolsillo / Fiducia Linkage -->
       <div id="qm-linkage-box" class="grid grid-cols-2 gap-2.5 mb-3 p-2.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/25 border border-indigo-200/60 dark:border-indigo-900/50">
         <div>
           <label class="block text-[11px] font-medium text-indigo-700 dark:text-indigo-300 mb-1">Bolsillo / Meta (Opcional)</label>
@@ -881,7 +989,6 @@
         </div>
       </div>
 
-      <!-- Descripción -->
       <div class="mb-4">
         <input id="qm-desc" type="text" placeholder="Nota o descripción corta (ej. Mercado quincena, Aporte FIC...)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
       </div>
@@ -893,7 +1000,60 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 2: INGRESO PLANIFICADO (2 PERSONAS, FIJO / VARIABLE)            -->
+  <!-- MODAL 2: CUENTA BANCARIA (SALDO INICIAL Y FECHA DE CORTE)             -->
+  <!-- ===================================================================== -->
+  <div id="modal-cuenta" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Cuenta Bancaria / Billetera</h3>
+        <button onclick="closeModal('modal-cuenta')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <input type="hidden" id="cta-id" />
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Nombre Cuenta</label>
+          <input id="cta-nombre" type="text" placeholder="Ej. Ahorros Anderson, Nequi" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Entidad / Banco</label>
+          <input id="cta-entidad" type="text" placeholder="Ej. Bancolombia, Banco de Occidente" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Tipo de Cuenta</label>
+          <select id="cta-tipo" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+            <option value="Ahorros">Cuenta de Ahorros</option>
+            <option value="Corriente">Cuenta Corriente</option>
+            <option value="Billetera">Billetera Digital (Nequi/Daviplata)</option>
+            <option value="Efectivo">Efectivo / Caja Hogar</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Titular</label>
+          <select id="cta-titular" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"></select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Saldo Inicial ($)</label>
+          <input id="cta-saldo-inicial" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-extrabold tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Fecha Saldo Inicial</label>
+          <input id="cta-fecha-inicial" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold" />
+        </div>
+      </div>
+      <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 pt-1">
+        <input id="cta-incluir-flujo" type="checkbox" checked class="accent-emerald-600" />
+        <span>Incluir en el saldo consolidado operativo del Flujo de Caja</span>
+      </label>
+      <button onclick="saveCuentaItem()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Guardar Cuenta Bancaria</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: INGRESO PLANIFICADO (2 PERSONAS, FIJO / VARIABLE)            -->
   <!-- ===================================================================== -->
   <div id="modal-ingreso" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
     <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
@@ -948,7 +1108,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 3: EGRESO PRESUPUESTADO (GASTO MENSUAL O AHORRO/META)           -->
+  <!-- MODAL 4: EGRESO PRESUPUESTADO (GASTO MENSUAL O AHORRO/META)           -->
   <!-- ===================================================================== -->
   <div id="modal-egreso" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
     <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
@@ -1004,36 +1164,37 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 4: SALDOS DE CUENTA / CONCILIACIÓN FLUJO DE CAJA                -->
+  <!-- MODAL 5: SALDOS DE CUENTA / CONCILIACIÓN FLUJO DE CAJA                -->
   <!-- ===================================================================== -->
   <div id="modal-cashflow" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
     <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold">Saldos de Cuenta del Mes</h3>
+        <h3 class="text-base font-bold">Conciliación de Flujo del Mes</h3>
         <button onclick="closeModal('modal-cashflow')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
+      <p class="text-[11px] text-slate-400">Si dejas el saldo inicial en 0, la app lo calcula automáticamente sumando tus cuentas bancarias a inicio de mes.</p>
       <div>
-        <label class="block text-xs text-slate-500 mb-1">Saldo Inicial Esperado en Cuenta</label>
+        <label class="block text-xs text-slate-500 mb-1">Saldo Inicial Esperado (Opcional / Sobrescribe)</label>
         <input id="cf-in-esp" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold tabular-nums" />
       </div>
       <div>
-        <label class="block text-xs text-slate-500 mb-1">Saldo Inicial Real en Cuenta (Inicio de mes)</label>
+        <label class="block text-xs text-slate-500 mb-1">Saldo Inicial Real (Opcional / Sobrescribe)</label>
         <input id="cf-in-real" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold tabular-nums" />
       </div>
       <div>
-        <label class="block text-xs text-slate-500 mb-1">Saldo Actual / Cierre Real en Banco (para conciliar)</label>
+        <label class="block text-xs text-slate-500 mb-1">Suma Real Reportada en Extractos Bancarios (Hoy/Cierre)</label>
         <input id="cf-out-real" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold tabular-nums" />
       </div>
       <div>
         <label class="block text-xs text-slate-500 mb-1">Notas de Conciliación</label>
         <input id="cf-notas" type="text" placeholder="Ej. Pendiente cobro tarjeta fin de mes" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
       </div>
-      <button onclick="saveCashflowRecord()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Guardar Saldos de Flujo</button>
+      <button onclick="saveCashflowRecord()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Guardar Conciliación</button>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 5: BOLSILLO / META DE LARGO PLAZO (PLUG & PLAY)                 -->
+  <!-- MODAL 6: BOLSILLO / META DE LARGO PLAZO (PLUG & PLAY)                 -->
   <!-- ===================================================================== -->
   <div id="modal-modulo" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
     <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
@@ -1086,7 +1247,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 6: FIDUCIA / FIC PORTAFOLIO                                     -->
+  <!-- MODAL 7: FIDUCIA / FIC PORTAFOLIO (CON FECHA Y SALDO INICIAL)         -->
   <!-- ===================================================================== -->
   <div id="modal-fiducia" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
     <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
@@ -1115,8 +1276,18 @@
           <select id="fic-titular" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"></select>
         </div>
         <div>
-          <label class="block text-xs text-slate-500 mb-1">Capital Inicial ($)</label>
+          <label class="block text-xs text-slate-500 mb-1">Fecha Corte Inicial</label>
+          <input id="fic-fecha-inicial" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Capital Aportado Inicial ($)</label>
           <input id="fic-inicial" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Saldo Mercado Inicial ($)</label>
+          <input id="fic-mercado-inicial" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="Igual al capital si es nueva" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold tabular-nums" />
         </div>
       </div>
       <div>
@@ -1128,7 +1299,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 7: VALORACIÓN Y RENTABILIDAD DE FIDUCIA                         -->
+  <!-- MODAL 8: VALORACIÓN Y RENTABILIDAD DE FIDUCIA                         -->
   <!-- ===================================================================== -->
   <div id="modal-valoracion" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
     <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
@@ -1163,7 +1334,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 8: REGLAS DE AUTOCATEGORIZACIÓN                                 -->
+  <!-- MODAL 9: REGLAS DE AUTOCATEGORIZACIÓN                                 -->
   <!-- ===================================================================== -->
   <div id="modal-reglas" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
     <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3 max-h-[88dvh] overflow-y-auto">
@@ -1187,13 +1358,13 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- JAVASCRIPT ENGINE (STATE, SYNC QUEUE, CALCULATIONS, CHARTS, SHEETJS)  -->
+  <!-- JAVASCRIPT ENGINE V4 (ACCOUNTS LEDGER, CUTOFF DATES, CHARTS, SHEETJS) -->
   <!-- ===================================================================== -->
   <script>
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbz6hrn81Qh9KoZIe2DVU_VJjM79cuw7nyBzXShILlgpR6qXya3YN9zWw-oMeFPqZhz6/exec';
-    const STORAGE_KEY = 'nexo_finanzas_v3_state';
-    const QUEUE_KEY = 'nexo_finanzas_v3_sync_queue';
-    const CONN_KEY = 'nexo_finanzas_v3_conn';
+    const STORAGE_KEY = 'nexo_finanzas_v4_state';
+    const QUEUE_KEY = 'nexo_finanzas_v4_sync_queue';
+    const CONN_KEY = 'nexo_finanzas_v4_conn';
 
     const MESES_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -1206,8 +1377,10 @@
         locale: 'es-CO',
         pin_seguridad: '1234',
         dia_inicio_mes: '1',
+        fecha_inicio_saldos: todayIso(),
         modo_tema: 'light'
       },
+      cuentas: [],
       ingresos_plan: [],
       presupuesto_egresos: [],
       movimientos: [],
@@ -1221,7 +1394,7 @@
     let connSettings = {
       gasUrl: DEFAULT_GAS_URL,
       pin: '1234',
-      mode: 'cloud', // 'cloud' | 'local'
+      mode: 'cloud',
       onboarded: false
     };
 
@@ -1257,13 +1430,14 @@
 
     function loadFromLocalStorage() {
       try {
-        const savedConn = localStorage.getItem(CONN_KEY);
+        const savedConn = localStorage.getItem(CONN_KEY) || localStorage.getItem('nexo_finanzas_v3_conn');
         if (savedConn) connSettings = Object.assign(connSettings, JSON.parse(savedConn));
 
-        const savedState = localStorage.getItem(STORAGE_KEY);
+        const savedState = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('nexo_finanzas_v3_state');
         if (savedState) {
           const parsed = JSON.parse(savedState);
           state = Object.assign(state, parsed);
+          if (!Array.isArray(state.cuentas)) state.cuentas = [];
         }
 
         const savedQueue = localStorage.getItem(QUEUE_KEY);
@@ -1289,7 +1463,6 @@
         updateSyncPill('local');
         return;
       }
-      // Coalesce full-table replacement actions
       const replaceActions = ['save_config', 'save_ingresos_plan', 'save_presupuesto_egresos', 'save_reglas'];
       if (replaceActions.includes(action)) {
         syncQueue = syncQueue.filter(op => op.action !== action);
@@ -1361,6 +1534,7 @@
 
     function mergeRemoteState(remote) {
       if (remote.config) state.config = Object.assign({}, state.config, remote.config);
+      if (Array.isArray(remote.cuentas)) state.cuentas = remote.cuentas;
       if (Array.isArray(remote.ingresos_plan)) state.ingresos_plan = remote.ingresos_plan;
       if (Array.isArray(remote.presupuesto_egresos)) state.presupuesto_egresos = remote.presupuesto_egresos;
       if (Array.isArray(remote.movimientos)) state.movimientos = remote.movimientos;
@@ -1413,7 +1587,7 @@
     }
 
     // =========================================================================
-    // ONBOARDING & SEED TEMPLATE
+    // ONBOARDING (4 STEPS WITH INITIAL ACCOUNTS & FIDUCIAS)
     // =========================================================================
     function showOnboarding() {
       const modal = document.getElementById('onboarding-modal');
@@ -1421,10 +1595,54 @@
       modal.classList.add('flex');
       document.getElementById('ob-gas-url').value = connSettings.gasUrl || DEFAULT_GAS_URL;
       document.getElementById('ob-pin').value = connSettings.pin || '1234';
+      document.getElementById('ob-fecha-corte').value = todayIso();
+
+      const cBox = document.getElementById('ob-cuentas-rows');
+      cBox.innerHTML = '';
+      addOnboardingCuentaRow('Ahorros Anderson', 'Bancolombia', 'Anderson');
+      addOnboardingCuentaRow('Ahorros Mónica', 'Banco de Occidente', 'Mónica');
+
+      const fBox = document.getElementById('ob-fiducias-rows');
+      fBox.innerHTML = '';
+      addOnboardingFiduciaRow('FIC Occirenta', 'Fiduoccidente');
+    }
+
+    function addOnboardingCuentaRow(nombre = '', entidad = '', titular = '') {
+      const box = document.getElementById('ob-cuentas-rows');
+      const intA = document.getElementById('ob-int-a')?.value.trim() || 'Integrante A';
+      const intB = document.getElementById('ob-int-b')?.value.trim() || 'Integrante B';
+      const row = document.createElement('div');
+      row.className = 'ob-cuenta-row grid grid-cols-12 gap-1.5 items-center';
+      row.innerHTML = `
+        <input type="text" placeholder="Cuenta (ej. Ahorros)" value="${esc(nombre)}" class="ob-c-nombre col-span-4 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs" />
+        <select class="ob-c-titular col-span-3 px-1.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px]">
+          <option value="${esc(intA)}" ${titular === intA ? 'selected' : ''}>${esc(intA)}</option>
+          <option value="${esc(intB)}" ${titular === intB ? 'selected' : ''}>${esc(intB)}</option>
+          <option value="Cuenta Conjunta" ${titular === 'Cuenta Conjunta' ? 'selected' : ''}>Conjunta</option>
+        </select>
+        <input type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="Saldo $" class="ob-c-saldo col-span-4 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold tabular-nums" />
+        <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-rose-400 hover:text-rose-600 flex justify-center"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+      `;
+      box.appendChild(row);
+      lucide.createIcons();
+    }
+
+    function addOnboardingFiduciaRow(nombre = '', entidad = '') {
+      const box = document.getElementById('ob-fiducias-rows');
+      const row = document.createElement('div');
+      row.className = 'ob-fiducia-row grid grid-cols-12 gap-1.5 items-center';
+      row.innerHTML = `
+        <input type="text" placeholder="Fiducia (ej. Occirenta)" value="${esc(nombre)}" class="ob-f-nombre col-span-4 px-2 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-xs" />
+        <input type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="Capital $" class="ob-f-cap col-span-3 px-2 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-xs font-bold tabular-nums" />
+        <input type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="Saldo Actual $" class="ob-f-mkt col-span-4 px-2 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-xs font-bold tabular-nums" />
+        <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-rose-400 hover:text-rose-600 flex justify-center"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+      `;
+      box.appendChild(row);
+      lucide.createIcons();
     }
 
     function onboardingNext(step) {
-      [1, 2, 3].forEach(s => {
+      [1, 2, 3, 4].forEach(s => {
         document.getElementById(`ob-step-${s}`).classList.toggle('hidden', s !== step);
         const dot = document.getElementById(`ob-dot-${s}`);
         dot.className = s <= step
@@ -1453,7 +1671,7 @@
         const json = await res.json();
         if (json && json.ok) {
           statusBox.className = 'text-xs rounded-xl p-2.5 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium';
-          statusBox.textContent = `Conectado a "${json.data.spreadsheetName}" (v${json.data.version || '3.0'}).`;
+          statusBox.textContent = `Conectado a "${json.data.spreadsheetName}" (v${json.data.version || '4.0'}).`;
         } else {
           statusBox.className = 'text-xs rounded-xl p-2.5 bg-rose-500/15 text-rose-600 font-medium';
           statusBox.textContent = 'Error: ' + ((json && json.error) || 'PIN o permisos incorrectos');
@@ -1470,6 +1688,7 @@
       const intB = document.getElementById('ob-int-b').value.trim() || 'Integrante B';
       const nombrePareja = document.getElementById('ob-nombre-pareja').value.trim() || 'Nuestro Hogar';
       const diaInicio = document.getElementById('ob-dia-inicio').value || '1';
+      const fechaCorte = document.getElementById('ob-fecha-corte').value || todayIso();
       const gasUrl = document.getElementById('ob-gas-url').value.trim();
       const pin = document.getElementById('ob-pin').value.trim() || '1234';
       const seedChoice = document.querySelector('input[name="ob-seed"]:checked').value;
@@ -1481,7 +1700,8 @@
         moneda,
         locale,
         pin_seguridad: pin,
-        dia_inicio_mes: String(diaInicio)
+        dia_inicio_mes: String(diaInicio),
+        fecha_inicio_saldos: fechaCorte
       });
 
       connSettings = {
@@ -1499,19 +1719,73 @@
         await syncWithCloud(false);
       }
 
+      // Collect Onboarding Cuentas Bancarias
+      document.querySelectorAll('.ob-cuenta-row').forEach(row => {
+        const nom = row.querySelector('.ob-c-nombre').value.trim();
+        const tit = row.querySelector('.ob-c-titular').value;
+        const sal = parseMoney(row.querySelector('.ob-c-saldo').value);
+        if (nom) {
+          state.cuentas.push({
+            id: uid('cta'),
+            nombre: nom,
+            entidad: nom,
+            tipo: 'Ahorros',
+            titular: tit,
+            saldo_inicial: sal,
+            fecha_saldo_inicial: fechaCorte,
+            incluir_en_flujo: true,
+            estado: 'Activa'
+          });
+        }
+      });
+
+      // Collect Onboarding Fiducias
+      document.querySelectorAll('.ob-fiducia-row').forEach(row => {
+        const nom = row.querySelector('.ob-f-nombre').value.trim();
+        const cap = parseMoney(row.querySelector('.ob-f-cap').value);
+        const mktInput = parseMoney(row.querySelector('.ob-f-mkt').value);
+        const mkt = mktInput > 0 ? mktInput : cap;
+        if (nom) {
+          const fidId = uid('fic');
+          state.fiducias.push({
+            id: fidId,
+            nombre: nom,
+            entidad: 'Fiduciaria',
+            numero_encargo: '',
+            titular: 'Cuenta Conjunta',
+            saldo_inicial: cap,
+            saldo_mercado_inicial: mkt,
+            fecha_saldo_inicial: fechaCorte,
+            tasa_esperada_ea: 0,
+            estado: 'Activa',
+            color: '#10b981'
+          });
+          if (mkt > 0) {
+            state.valoraciones.push({
+              id: uid('val'),
+              fecha_iso: fechaCorte,
+              fiducia_id: fidId,
+              saldo_mercado: mkt,
+              rentabilidad_ea_pct: 0,
+              notas: 'Saldo inicial de corte'
+            });
+          }
+        }
+      });
+
       const isEmpty = state.ingresos_plan.length === 0 && state.presupuesto_egresos.length === 0;
       if (seedChoice === 'sync_or_template' && isEmpty) {
         loadStarterCoupleTemplate(intA, intB);
-        if (connSettings.mode === 'cloud') {
-          await pushFullStateToCloud(false);
-        }
-      } else if (connSettings.mode === 'cloud') {
-        enqueueSync('save_config', state.config);
       }
 
+      selectedMonth = fechaCorte.slice(0, 7);
       saveToLocalStorage();
+      if (connSettings.mode === 'cloud') {
+        await pushFullStateToCloud(false);
+      }
+
       renderAll();
-      showToast('¡Hogar configurado con éxito!', 'success');
+      showToast('¡Hogar y saldos iniciales configurados!', 'success');
     }
 
     function loadStarterCoupleTemplate(intA, intB) {
@@ -1620,13 +1894,104 @@
       const [y, m] = selectedMonth.split('-').map(Number);
       const label = `${MESES_ES[m - 1].slice(0, 3)} ${y}`;
       document.getElementById('hdr-month-label').textContent = label;
+      const corteBadge = document.getElementById('hdr-fecha-corte-badge');
+      if (corteBadge) {
+        corteBadge.textContent = state.config.fecha_inicio_saldos
+          ? `Corte inicial: ${state.config.fecha_inicio_saldos}`
+          : 'Sin fecha corte';
+      }
       updateSyncPill(syncQueue.length > 0 ? 'pending' : (connSettings.mode === 'cloud' ? 'synced' : 'local'));
+    }
+
+    // =========================================================================
+    // BANK ACCOUNTS LEDGER ENGINE (DESGLOSADO + CONSOLIDADO CON FECHA CORTE)
+    // =========================================================================
+    function getCuentaBalanceUpTo(cuenta, maxDateIso = null) {
+      const ini = num(cuenta.saldo_inicial);
+      const cutoff = cuenta.fecha_saldo_inicial || state.config.fecha_inicio_saldos || '1900-01-01';
+      let delta = 0;
+
+      state.movimientos.forEach(m => {
+        const f = String(m.fecha_iso || '');
+        if (!f || f < cutoff) return; // Ignora movimientos anteriores a la fecha de corte de la cuenta
+        if (maxDateIso && f > maxDateIso) return;
+
+        const amt = Math.abs(num(m.monto));
+        const sec = m.seccion;
+
+        if (m.cuenta_id === cuenta.id) {
+          if (sec === 'Ingreso' || sec === 'Retiro Ahorro/Fiducia') {
+            delta += amt;
+          } else if (
+            sec === 'Gasto Mensual' ||
+            sec === 'Aporte Ahorro/Fiducia' ||
+            sec === 'Transferencia/Pago TC' ||
+            sec === 'Transferencia entre Cuentas'
+          ) {
+            delta -= amt;
+          }
+        }
+
+        if (sec === 'Transferencia entre Cuentas' && m.cuenta_destino_id === cuenta.id) {
+          delta += amt;
+        }
+      });
+
+      return {
+        saldoInicial: ini,
+        variacion: delta,
+        saldoActual: ini + delta,
+        cutoff
+      };
+    }
+
+    function getAllCuentasAnalytics(selectedMonthKey) {
+      const [y, m] = selectedMonthKey.split('-').map(Number);
+      const prevMonthEnd = new Date(y, m - 1, 0).toISOString().slice(0, 10);
+      const currMonthEnd = new Date(y, m, 0).toISOString().slice(0, 10);
+      const today = todayIso();
+      const refDate = selectedMonthKey === getCurrentMonthKey() ? today : currMonthEnd;
+
+      const activeCuentas = state.cuentas.filter(c => c.estado !== 'Archivada');
+      let totalConsolidadoActual = 0;
+      let totalFlujoOperativoActual = 0;
+      let saldoInicioMesFlujo = 0;
+
+      const details = activeCuentas.map(c => {
+        const curr = getCuentaBalanceUpTo(c, refDate);
+        const startOfMonth = getCuentaBalanceUpTo(c, prevMonthEnd);
+        const incluir = c.incluir_en_flujo !== false && String(c.incluir_en_flujo).toUpperCase() !== 'FALSE';
+
+        totalConsolidadoActual += curr.saldoActual;
+        if (incluir) {
+          totalFlujoOperativoActual += curr.saldoActual;
+          // Si la cuenta arrancó dentro de este mismo mes, su saldo inicial del mes es su saldo_inicial
+          const cutoffMonth = (curr.cutoff || '').slice(0, 7);
+          saldoInicioMesFlujo += (cutoffMonth >= selectedMonthKey) ? curr.saldoInicial : startOfMonth.saldoActual;
+        }
+
+        return Object.assign({}, c, {
+          incluir,
+          cutoff: curr.cutoff,
+          saldoActual: curr.saldoActual,
+          variacion: curr.variacion
+        });
+      });
+
+      return {
+        details,
+        totalConsolidadoActual,
+        totalFlujoOperativoActual,
+        saldoInicioMesFlujo
+      };
     }
 
     // =========================================================================
     // FINANCIAL COMPUTATION ENGINE
     // =========================================================================
     function getMonthMetrics(monthKey) {
+      const cuentasInfo = getAllCuentasAnalytics(monthKey);
+
       // 1. Planned Income
       const activeIng = state.ingresos_plan.filter(i => i.activa !== false && String(i.activa).toUpperCase() !== 'FALSE');
       let planIngTotal = 0;
@@ -1649,7 +2014,7 @@
         planIngByPerson[p].total += val;
       });
 
-      // 2. Planned Outflows (Gasto Mensual vs Ahorro / Largo Plazo)
+      // 2. Planned Outflows
       const activeEgr = state.presupuesto_egresos.filter(e => e.activa !== false && String(e.activa).toUpperCase() !== 'FALSE');
       let planGastoMes = 0;
       let planAhorroMes = 0;
@@ -1669,8 +2034,13 @@
         }
       });
 
-      // 3. Actual Movements for Month
-      const monthMovs = state.movimientos.filter(m => (m.mes_clave || String(m.fecha_iso || '').slice(0, 7)) === monthKey);
+      // 3. Actual Movements for Month (respecting global cutoff if set)
+      const globalCutoff = state.config.fecha_inicio_saldos || '1900-01-01';
+      const monthMovs = state.movimientos.filter(m => {
+        const mk = m.mes_clave || String(m.fecha_iso || '').slice(0, 7);
+        return mk === monthKey && String(m.fecha_iso || '') >= globalCutoff;
+      });
+
       let realIngTotal = 0;
       let realIngFijo = 0;
       let realIngVar = 0;
@@ -1708,7 +2078,7 @@
         }
       });
 
-      // 4. Cash Flow Balances
+      // 4. Cash Flow Balances (Auto-seeded from Cuentas Bancarias unless manually overridden)
       const cfRec = state.flujo_caja.find(c => c.mes_clave === monthKey) || {
         mes_clave: monthKey,
         saldo_inicial_esperado: 0,
@@ -1717,8 +2087,12 @@
         notas: ''
       };
 
-      const saldoIniEsp = num(cfRec.saldo_inicial_esperado);
-      const saldoIniReal = num(cfRec.saldo_inicial_real);
+      const saldoIniEsp = num(cfRec.saldo_inicial_esperado) !== 0
+        ? num(cfRec.saldo_inicial_esperado)
+        : cuentasInfo.saldoInicioMesFlujo;
+      const saldoIniReal = num(cfRec.saldo_inicial_real) !== 0
+        ? num(cfRec.saldo_inicial_real)
+        : cuentasInfo.saldoInicioMesFlujo;
       const saldoBancoReportado = num(cfRec.saldo_cuenta_cierre_real);
 
       const flujoNetoMesReal = realIngTotal - realGastoMes - realAporteAhorro;
@@ -1727,6 +2101,7 @@
       const tasaAhorroReal = realIngTotal > 0 ? (realAporteAhorro / realIngTotal) * 100 : 0;
 
       return {
+        cuentasInfo,
         planIngTotal, planIngFijo, planIngVar, planIngByPerson,
         planGastoMes, planAhorroMes,
         realIngTotal, realIngFijo, realIngVar,
@@ -1747,11 +2122,12 @@
 
       const fidDetails = activeFids.map(f => {
         const ini = num(f.saldo_inicial);
+        const cutoff = f.fecha_saldo_inicial || state.config.fecha_inicio_saldos || '1900-01-01';
         let aportes = 0;
         let retiros = 0;
 
         state.movimientos.forEach(m => {
-          if (m.fiducia_id === f.id) {
+          if (m.fiducia_id === f.id && String(m.fecha_iso || '') >= cutoff) {
             if (m.seccion === 'Aporte Ahorro/Fiducia') aportes += Math.abs(num(m.monto));
             if (m.seccion === 'Retiro Ahorro/Fiducia') retiros += Math.abs(num(m.monto));
           }
@@ -1759,11 +2135,12 @@
 
         const capitalNeto = ini + aportes - retiros;
         const vals = state.valoraciones
-          .filter(v => v.fiducia_id === f.id)
+          .filter(v => v.fiducia_id === f.id && String(v.fecha_iso || '') >= cutoff)
           .sort((a, b) => String(a.fecha_iso).localeCompare(String(b.fecha_iso)));
 
         const latestVal = vals.length > 0 ? vals[vals.length - 1] : null;
-        const saldoMercado = latestVal ? num(latestVal.saldo_mercado) : capitalNeto;
+        const baseMkt = num(f.saldo_mercado_inicial) > 0 ? num(f.saldo_mercado_inicial) : capitalNeto;
+        const saldoMercado = latestVal ? num(latestVal.saldo_mercado) : (baseMkt + aportes - retiros);
         const tasaEa = latestVal ? num(latestVal.rentabilidad_ea_pct) : num(f.tasa_esperada_ea);
         const rendimientoPesos = saldoMercado - capitalNeto;
         const rendimientoPct = capitalNeto > 0 ? (rendimientoPesos / capitalNeto) * 100 : 0;
@@ -1773,12 +2150,13 @@
         weightedRateSum += saldoMercado * tasaEa;
 
         return Object.assign({}, f, {
+          cutoff,
           capitalNeto,
           saldoMercado,
           tasaEa,
           rendimientoPesos,
           rendimientoPct,
-          lastDate: latestVal ? latestVal.fecha_iso : 'Sin valoración'
+          lastDate: latestVal ? latestVal.fecha_iso : (f.fecha_saldo_inicial || 'Sin valoración')
         });
       });
 
@@ -1822,6 +2200,7 @@
       if (activeTab === 'plan') renderPlanTab();
       if (activeTab === 'metas') renderMetasAndFiducias();
       if (activeTab === 'ajustes') {
+        populateFilterCuentaSelect();
         renderMovimientosList();
         populateConfigForm();
       }
@@ -1829,10 +2208,48 @@
     }
 
     // -------------------------------------------------------------------------
-    // RENDER TAB 1: FLUJO DE CAJA & DASHBOARD
+    // RENDER TAB 1: FLUJO DE CAJA, CUENTAS DESGLOSADAS Y CONSOLIDADO
     // -------------------------------------------------------------------------
     function renderFlujoDashboard() {
       const m = getMonthMetrics(selectedMonth);
+      const pf = getPortfolioAnalytics();
+
+      // Consolidated Liquid Wealth Hero
+      const totalLiquido = m.cuentasInfo.totalConsolidadoActual + pf.totalMercado;
+      document.getElementById('kpi-patrimonio-liquido').textContent = fmtMoney(totalLiquido);
+      document.getElementById('kpi-cuentas-consolidado').textContent = fmtMoney(m.cuentasInfo.totalConsolidadoActual);
+      document.getElementById('kpi-fiducias-consolidado').textContent = fmtMoney(pf.totalMercado);
+
+      // Desglose de Cuentas Bancarias
+      const cuentasGrid = document.getElementById('cuentas-cards-grid');
+      if (m.cuentasInfo.details.length === 0) {
+        cuentasGrid.innerHTML = `
+          <div class="col-span-2 p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">
+            No tienes cuentas bancarias registradas. Pulsa <strong>+ Cuenta</strong> para agregar tus cuentas y saldos iniciales.
+          </div>
+        `;
+      } else {
+        cuentasGrid.innerHTML = m.cuentasInfo.details.map(c => `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold truncate">${esc(c.nombre)}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${esc(c.titular)}</span>
+              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5">
+                Corte ${esc(c.cutoff)} · Inicial: ${fmtMoney(c.saldo_inicial)}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="text-right tabular-nums">
+                <div class="text-xs font-extrabold ${c.saldoActual >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${fmtMoney(c.saldoActual)}</div>
+                <div class="text-[10px] text-slate-400">${c.variacion >= 0 ? '+' : ''}${fmtMoney(c.variacion)}</div>
+              </div>
+              <button onclick="openCuentaModal('${c.id}')" class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+        `).join('');
+      }
 
       document.getElementById('kpi-ing-real').textContent = fmtMoney(m.realIngTotal);
       document.getElementById('kpi-ing-plan').textContent = `Plan: ${fmtMoney(m.planIngTotal)}`;
@@ -1873,7 +2290,7 @@
 
       // Cash Flow Waterfall Table
       const cfRows = [
-        { label: '(+) Saldo Inicial Cuenta', esp: m.saldoIniEsp, real: m.saldoIniReal, bold: false },
+        { label: '(+) Saldo Inicial Cuentas', esp: m.saldoIniEsp, real: m.saldoIniReal, bold: false },
         { label: '(+) Ingresos Fijos', esp: m.planIngFijo, real: m.realIngFijo, color: 'text-emerald-600' },
         { label: '(+) Ingresos Variables', esp: m.planIngVar, real: m.realIngVar, color: 'text-emerald-600' },
         { label: '(-) Gastos Mensuales', esp: -m.planGastoMes, real: -m.realGastoMes, color: 'text-rose-600' },
@@ -1882,7 +2299,7 @@
       if (m.realRetiroAhorro > 0) {
         cfRows.push({ label: '(+) Uso Bolsillos / Retiro FIC', esp: 0, real: m.realRetiroAhorro, color: 'text-amber-600' });
       }
-      cfRows.push({ label: '(=) Saldo Final en Cuenta', esp: m.saldoFinalEsp, real: m.saldoFinalRealCalc, bold: true });
+      cfRows.push({ label: '(=) Saldo Final Consolidado Cuentas', esp: m.saldoFinalEsp, real: m.saldoFinalRealCalc, bold: true });
 
       const tbody = document.getElementById('cashflow-table-body');
       tbody.innerHTML = cfRows.map(r => {
@@ -1986,7 +2403,6 @@
       const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.06)';
       const tickColor = isDark ? '#94a3b8' : '#64748b';
 
-      // Chart 1: Budget vs Real
       const topCats = sortedCats.slice(0, 6);
       const ctx1 = document.getElementById('chart-budget-vs-real');
       if (charts.budget) charts.budget.destroy();
@@ -2011,7 +2427,6 @@
         }
       });
 
-      // Chart 2: Spend by Responsable
       const respLabels = Object.keys(spendByResp);
       const ctx2 = document.getElementById('chart-responsable');
       if (charts.responsable) charts.responsable.destroy();
@@ -2035,7 +2450,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // RENDER TAB 2: PLAN MENSUAL (INGRESOS 2 PERSONAS + EGRESOS)
+    // RENDER TAB 2: PLAN MENSUAL
     // -------------------------------------------------------------------------
     function renderPlanTab() {
       const m = getMonthMetrics(selectedMonth);
@@ -2058,7 +2473,6 @@
         badge.textContent = 'Déficit Planeado';
       }
 
-      // Person filter pills
       const people = ['ALL', state.config.integrante_a, state.config.integrante_b, 'Conjunto'];
       document.getElementById('ingresos-filter-pills').innerHTML = people.map(p => `
         <button onclick="setIngresoFilter('${esc(p)}')" class="shrink-0 px-3 py-1 rounded-full text-xs font-semibold ${ingresoFilterPersona === p ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
@@ -2066,7 +2480,6 @@
         </button>
       `).join('');
 
-      // Render Ingresos Plan List
       const ingList = document.getElementById('ingresos-plan-list');
       const filteredIng = state.ingresos_plan.filter(i => {
         if (ingresoFilterPersona !== 'ALL' && i.persona !== ingresoFilterPersona) return false;
@@ -2102,11 +2515,9 @@
         }).join('');
       }
 
-      // Render Egresos: Gastos Mensuales
       const gastosItems = state.presupuesto_egresos.filter(e => e.bloque !== 'Ahorro / Largo Plazo');
       renderEgresoGroup('egresos-gastos-list', gastosItems, 'Gasto Mensual');
 
-      // Render Egresos: Ahorro / Largo Plazo
       const ahorroItems = state.presupuesto_egresos.filter(e => e.bloque === 'Ahorro / Largo Plazo');
       renderEgresoGroup('egresos-ahorros-list', ahorroItems, 'Ahorro / Largo Plazo');
     }
@@ -2146,7 +2557,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // RENDER TAB 3: FIDUCIAS (FICs) & BOLSILLOS DE LARGO PLAZO
+    // RENDER TAB 3: FIDUCIAS (FICs) & BOLSILLOS
     // -------------------------------------------------------------------------
     function renderMetasAndFiducias() {
       const pf = getPortfolioAnalytics();
@@ -2157,7 +2568,6 @@
       document.getElementById('fic-rendimiento-pct').textContent = `${pf.totalRendPct >= 0 ? '+' : ''}${pf.totalRendPct.toFixed(2)}%`;
       document.getElementById('fic-rent-ponderada').textContent = `${pf.weightedEa.toFixed(2)}% E.A.`;
 
-      // Render Fiducia Cards
       const fidList = document.getElementById('fiducias-cards-list');
       if (pf.fidDetails.length === 0) {
         fidList.innerHTML = `
@@ -2175,7 +2585,7 @@
                   <span class="text-sm font-bold">${esc(f.nombre)}</span>
                   <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold tabular-nums">${f.tasaEa.toFixed(2)}% E.A.</span>
                 </div>
-                <p class="text-[11px] text-slate-400">${esc(f.entidad)} · Encargo ${esc(f.numero_encargo || 'N/A')} · Titular: ${esc(f.titular)}</p>
+                <p class="text-[11px] text-slate-400">${esc(f.entidad)} · Encargo ${esc(f.numero_encargo || 'N/A')} · Corte inicial: ${esc(f.cutoff)}</p>
               </div>
               <div class="flex gap-1">
                 <button onclick="openValoracionModal('${f.id}')" title="Actualizar Saldo" class="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20"><i data-lucide="trending-up" class="w-4 h-4"></i></button>
@@ -2199,12 +2609,11 @@
                 </strong>
               </div>
             </div>
-            <div class="text-[10px] text-slate-400">Última actualización: ${esc(f.lastDate)}</div>
+            <div class="text-[10px] text-slate-400">Última valoración: ${esc(f.lastDate)}</div>
           </div>
         `).join('');
       }
 
-      // Render Valoraciones History
       const valList = document.getElementById('valoraciones-history-list');
       const sortedVals = [...state.valoraciones].sort((a, b) => String(b.fecha_iso).localeCompare(String(a.fecha_iso))).slice(0, 15);
       if (sortedVals.length === 0) {
@@ -2232,13 +2641,12 @@
 
       renderFiduciasChart();
 
-      // Render Bolsillos / Metas de Largo Plazo (100% Opcionales)
       const modList = document.getElementById('modulos-cards-list');
       const activeMods = state.modulos.filter(m => m.estado !== 'Archivado');
       if (activeMods.length === 0) {
         modList.innerHTML = `
           <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-2">
-            <p class="text-xs text-slate-500">No tienes bolsillos o metas activas. Agrega solo los que necesiten como pareja (Fondo de emergencia, impuestos anuales, viajes, etc.).</p>
+            <p class="text-xs text-slate-500">No tienes bolsillos o metas activas. Agrega solo los que necesiten como pareja.</p>
           </div>
         `;
       } else {
@@ -2294,7 +2702,6 @@
       const tickColor = isDark ? '#94a3b8' : '#64748b';
       const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.06)';
 
-      // Group valuations by date and sum active fiducias latest known value up to each date
       const dates = [...new Set(state.valoraciones.map(v => v.fecha_iso))].sort();
       const series = dates.map(d => {
         let sum = 0;
@@ -2338,15 +2745,26 @@
     // -------------------------------------------------------------------------
     // RENDER TAB 4: MOVIMIENTOS & CONFIG
     // -------------------------------------------------------------------------
+    function populateFilterCuentaSelect() {
+      const sel = document.getElementById('mov-filter-cuenta');
+      if (!sel) return;
+      const cur = sel.value || 'ALL';
+      sel.innerHTML = `<option value="ALL">Todas las cuentas</option>` +
+        state.cuentas.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+      sel.value = cur;
+    }
+
     function renderMovimientosList() {
       const search = (document.getElementById('mov-search-input')?.value || '').toLowerCase();
       const secFilter = document.getElementById('mov-filter-seccion')?.value || 'ALL';
+      const ctaFilter = document.getElementById('mov-filter-cuenta')?.value || 'ALL';
       const listEl = document.getElementById('movimientos-full-list');
       if (!listEl) return;
 
       const filtered = state.movimientos
         .filter(m => (m.mes_clave || String(m.fecha_iso || '').slice(0, 7)) === selectedMonth)
         .filter(m => secFilter === 'ALL' || m.seccion === secFilter)
+        .filter(m => ctaFilter === 'ALL' || m.cuenta_id === ctaFilter || m.cuenta_destino_id === ctaFilter)
         .filter(m => !search || `${m.categoria} ${m.subcategoria} ${m.descripcion} ${m.responsable}`.toLowerCase().includes(search))
         .sort((a, b) => String(b.fecha_iso).localeCompare(String(a.fecha_iso)));
 
@@ -2357,8 +2775,14 @@
 
       listEl.innerHTML = filtered.map(m => {
         const isPos = m.seccion === 'Ingreso' || m.seccion === 'Retiro Ahorro/Fiducia';
-        const isNeutral = m.seccion === 'Transferencia/Pago TC';
+        const isNeutral = m.seccion === 'Transferencia/Pago TC' || m.seccion === 'Transferencia entre Cuentas';
         const amtColor = isNeutral ? 'text-slate-400' : (isPos ? 'text-emerald-600' : 'text-rose-600');
+        const cta = state.cuentas.find(c => c.id === m.cuenta_id);
+        const ctaDest = state.cuentas.find(c => c.id === m.cuenta_destino_id);
+        const ctaLabel = cta
+          ? (ctaDest ? `${cta.nombre} → ${ctaDest.nombre}` : cta.nombre)
+          : '';
+
         return `
           <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
             <div class="min-w-0">
@@ -2367,7 +2791,7 @@
                 <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">${esc(m.seccion)}</span>
               </div>
               <div class="text-[11px] text-slate-400 mt-0.5">
-                ${esc(m.fecha_iso)} · ${esc(m.categoria)} · ${esc(m.responsable)} (${esc(m.medio_pago)})
+                ${esc(m.fecha_iso)} · ${esc(m.categoria)}${ctaLabel ? ` · <strong>${esc(ctaLabel)}</strong>` : ''} · ${esc(m.responsable)}
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -2389,8 +2813,32 @@
       document.getElementById('cfg-int-b').value = state.config.integrante_b || '';
       document.getElementById('cfg-moneda').value = `${state.config.moneda || 'COP'}|${state.config.locale || 'es-CO'}`;
       document.getElementById('cfg-dia-inicio').value = state.config.dia_inicio_mes || '1';
+      document.getElementById('cfg-fecha-inicio').value = state.config.fecha_inicio_saldos || '';
       document.getElementById('rules-count-badge').textContent = state.reglas.length;
       document.getElementById('cfg-queue-count').textContent = syncQueue.length;
+
+      // Render Cuentas list in config
+      const cList = document.getElementById('cfg-cuentas-list');
+      if (state.cuentas.length === 0) {
+        cList.innerHTML = `<p class="text-xs text-slate-400 py-1">No hay cuentas configuradas.</p>`;
+      } else {
+        cList.innerHTML = state.cuentas.map(c => {
+          const bal = getCuentaBalanceUpTo(c);
+          return `
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+              <div>
+                <div class="font-bold">${esc(c.nombre)} <span class="text-slate-400 font-normal">(${esc(c.entidad)} · ${esc(c.titular)})</span></div>
+                <div class="text-[11px] text-slate-400">Corte: <strong>${esc(bal.cutoff)}</strong> · Saldo Inicial: ${fmtMoney(c.saldo_inicial)} · Actual: <strong class="text-emerald-600">${fmtMoney(bal.saldoActual)}</strong></div>
+              </div>
+              <div class="flex gap-1">
+                <button onclick="openCuentaModal('${c.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button onclick="deleteCuenta('${c.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      lucide.createIcons();
     }
 
     // =========================================================================
@@ -2409,9 +2857,78 @@
       el.classList.remove('flex');
     }
 
+    // --- Cuenta Bancaria Modal ---
+    function openCuentaModal(editId = null) {
+      populatePersonSelect('cta-titular', true);
+      if (editId) {
+        const c = state.cuentas.find(x => x.id === editId);
+        if (!c) return;
+        document.getElementById('cta-id').value = c.id;
+        document.getElementById('cta-nombre').value = c.nombre;
+        document.getElementById('cta-entidad').value = c.entidad || '';
+        document.getElementById('cta-tipo').value = c.tipo || 'Ahorros';
+        document.getElementById('cta-titular').value = c.titular || state.config.integrante_a;
+        document.getElementById('cta-saldo-inicial').value = formatNumberPlain(num(c.saldo_inicial));
+        document.getElementById('cta-fecha-inicial').value = c.fecha_saldo_inicial || state.config.fecha_inicio_saldos || todayIso();
+        document.getElementById('cta-incluir-flujo').checked = c.incluir_en_flujo !== false;
+      } else {
+        document.getElementById('cta-id').value = '';
+        document.getElementById('cta-nombre').value = '';
+        document.getElementById('cta-entidad').value = '';
+        document.getElementById('cta-tipo').value = 'Ahorros';
+        document.getElementById('cta-titular').value = state.config.integrante_a;
+        document.getElementById('cta-saldo-inicial').value = '';
+        document.getElementById('cta-fecha-inicial').value = state.config.fecha_inicio_saldos || todayIso();
+        document.getElementById('cta-incluir-flujo').checked = true;
+      }
+      openModal('modal-cuenta');
+    }
+
+    function saveCuentaItem() {
+      const nombre = document.getElementById('cta-nombre').value.trim();
+      if (!nombre) { showToast('Escribe el nombre de la cuenta', 'error'); return; }
+      const existingId = document.getElementById('cta-id').value;
+      const fechaIni = document.getElementById('cta-fecha-inicial').value || state.config.fecha_inicio_saldos || todayIso();
+
+      const cta = {
+        id: existingId || uid('cta'),
+        nombre,
+        entidad: document.getElementById('cta-entidad').value.trim() || nombre,
+        tipo: document.getElementById('cta-tipo').value,
+        titular: document.getElementById('cta-titular').value,
+        saldo_inicial: parseMoney(document.getElementById('cta-saldo-inicial').value),
+        fecha_saldo_inicial: fechaIni,
+        incluir_en_flujo: document.getElementById('cta-incluir-flujo').checked,
+        estado: 'Activa'
+      };
+
+      const idx = state.cuentas.findIndex(x => x.id === cta.id);
+      if (idx >= 0) state.cuentas[idx] = cta;
+      else state.cuentas.push(cta);
+
+      if (!state.config.fecha_inicio_saldos) {
+        state.config.fecha_inicio_saldos = fechaIni;
+        enqueueSync('save_config', state.config);
+      }
+
+      enqueueSync('upsert_cuenta', [cta]);
+      closeModal('modal-cuenta');
+      renderAll();
+      showToast('Cuenta bancaria guardada', 'success');
+    }
+
+    function deleteCuenta(id) {
+      state.cuentas = state.cuentas.filter(x => x.id !== id);
+      enqueueSync('delete_cuenta', { id });
+      renderAll();
+      showToast('Cuenta eliminada', 'info');
+    }
+
     // --- Quick Move Modal ---
     function openQuickMoveModal(editId = null) {
       populatePersonSelect('qm-responsable', true);
+      populateCuentaSelect('qm-cuenta-id', true);
+      populateCuentaSelect('qm-cuenta-destino-id', true);
       populateModuloSelect('qm-modulo-id');
       populateFiduciaSelect('qm-fiducia-id');
 
@@ -2422,6 +2939,8 @@
         document.getElementById('qm-id').value = mov.id;
         setQuickMoveSection(mov.seccion);
         document.getElementById('qm-monto').value = formatNumberPlain(num(mov.monto));
+        document.getElementById('qm-cuenta-id').value = mov.cuenta_id || '';
+        document.getElementById('qm-cuenta-destino-id').value = mov.cuenta_destino_id || '';
         document.getElementById('qm-categoria').value = mov.categoria || '';
         document.getElementById('qm-subcategoria').value = mov.subcategoria || '';
         document.getElementById('qm-fecha').value = mov.fecha_iso || todayIso();
@@ -2436,6 +2955,8 @@
         document.getElementById('qm-id').value = '';
         setQuickMoveSection('Gasto Mensual');
         document.getElementById('qm-monto').value = '';
+        document.getElementById('qm-cuenta-id').value = state.cuentas[0]?.id || '';
+        document.getElementById('qm-cuenta-destino-id').value = '';
         document.getElementById('qm-categoria').value = '';
         document.getElementById('qm-subcategoria').value = '';
         document.getElementById('qm-fecha').value = todayIso();
@@ -2460,6 +2981,21 @@
           : 'qm-sec-btn py-2 rounded-lg text-slate-500';
       });
 
+      const isTransfer = sec === 'Transferencia entre Cuentas';
+      const origBox = document.getElementById('qm-cuenta-origen-box');
+      const destBox = document.getElementById('qm-cuenta-destino-box');
+      const labelEl = document.getElementById('qm-cuenta-label');
+
+      if (isTransfer) {
+        origBox.className = 'col-span-1';
+        destBox.classList.remove('hidden');
+        labelEl.textContent = 'Cuenta Origen';
+      } else {
+        origBox.className = 'col-span-2';
+        destBox.classList.add('hidden');
+        labelEl.textContent = sec === 'Ingreso' ? 'Cuenta donde ingresa' : 'Cuenta Bancaria / Billetera';
+      }
+
       const chipsBox = document.getElementById('qm-cat-chips');
       let suggestions = [];
       if (sec === 'Ingreso') {
@@ -2468,6 +3004,8 @@
         suggestions = state.modulos.filter(m => m.estado !== 'Archivado').map(m => ({ cat: 'Ahorro / Metas', sub: m.nombre, nat: 'Provisión/Meta', modId: m.id, ficId: m.fiducia_id }));
       } else if (sec === 'Transferencia/Pago TC') {
         suggestions = [{ cat: 'Tarjeta Crédito', sub: 'Pago Cuota TC', nat: 'N/A' }];
+      } else if (isTransfer) {
+        suggestions = [{ cat: 'Traslado Interno', sub: 'Movimiento entre cuentas propias', nat: 'N/A' }];
       } else {
         suggestions = state.presupuesto_egresos
           .filter(e => e.bloque !== 'Ahorro / Largo Plazo')
@@ -2496,7 +3034,7 @@
         return;
       }
       const fecha = document.getElementById('qm-fecha').value || todayIso();
-      const cat = document.getElementById('qm-categoria').value.trim() || 'General';
+      const cat = document.getElementById('qm-categoria').value.trim() || (currentQmSection === 'Transferencia entre Cuentas' ? 'Traslado Interno' : 'General');
       const sub = document.getElementById('qm-subcategoria').value.trim() || cat;
       const desc = document.getElementById('qm-desc').value.trim() || sub;
       const existingId = document.getElementById('qm-id').value;
@@ -2516,6 +3054,8 @@
         origen: 'Manual',
         modulo_meta_id: document.getElementById('qm-modulo-id').value || '',
         fiducia_id: document.getElementById('qm-fiducia-id').value || '',
+        cuenta_id: document.getElementById('qm-cuenta-id').value || '',
+        cuenta_destino_id: currentQmSection === 'Transferencia entre Cuentas' ? (document.getElementById('qm-cuenta-destino-id').value || '') : '',
         hash_dedup: buildDedupHash(fecha, monto, desc),
         created_at: new Date().toISOString()
       };
@@ -2694,7 +3234,7 @@
       enqueueSync('upsert_flujo_caja', [rec]);
       closeModal('modal-cashflow');
       renderAll();
-      showToast('Saldos de cuenta actualizados', 'success');
+      showToast('Conciliación actualizada', 'success');
     }
 
     // --- Bolsillo / Módulo Largo Plazo Modal ---
@@ -2780,16 +3320,20 @@
         document.getElementById('fic-nombre').value = f.nombre;
         document.getElementById('fic-entidad').value = f.entidad;
         document.getElementById('fic-encargo').value = f.numero_encargo || '';
-        document.getElementById('fic-titular').value = f.titular || 'Conjunto';
+        document.getElementById('fic-titular').value = f.titular || 'Cuenta Conjunta';
+        document.getElementById('fic-fecha-inicial').value = f.fecha_saldo_inicial || state.config.fecha_inicio_saldos || todayIso();
         document.getElementById('fic-inicial').value = formatNumberPlain(num(f.saldo_inicial));
+        document.getElementById('fic-mercado-inicial').value = formatNumberPlain(num(f.saldo_mercado_inicial) || num(f.saldo_inicial));
         document.getElementById('fic-tasa').value = num(f.tasa_esperada_ea) || '';
       } else {
         document.getElementById('fic-id').value = '';
         document.getElementById('fic-nombre').value = '';
         document.getElementById('fic-entidad').value = '';
         document.getElementById('fic-encargo').value = '';
-        document.getElementById('fic-titular').value = 'Conjunto';
+        document.getElementById('fic-titular').value = 'Cuenta Conjunta';
+        document.getElementById('fic-fecha-inicial').value = state.config.fecha_inicio_saldos || todayIso();
         document.getElementById('fic-inicial').value = '';
+        document.getElementById('fic-mercado-inicial').value = '';
         document.getElementById('fic-tasa').value = '';
       }
       openModal('modal-fiducia');
@@ -2799,6 +3343,11 @@
       const nombre = document.getElementById('fic-nombre').value.trim();
       if (!nombre) { showToast('Escribe el nombre de la fiducia', 'error'); return; }
       const existingId = document.getElementById('fic-id').value;
+      const capIni = parseMoney(document.getElementById('fic-inicial').value);
+      const mktInput = parseMoney(document.getElementById('fic-mercado-inicial').value);
+      const mktIni = mktInput > 0 ? mktInput : capIni;
+      const fechaIni = document.getElementById('fic-fecha-inicial').value || state.config.fecha_inicio_saldos || todayIso();
+      const tasa = Number(document.getElementById('fic-tasa').value) || 0;
 
       const fic = {
         id: existingId || uid('fic'),
@@ -2806,15 +3355,32 @@
         entidad: document.getElementById('fic-entidad').value.trim() || 'Fiduciaria',
         numero_encargo: document.getElementById('fic-encargo').value.trim(),
         titular: document.getElementById('fic-titular').value,
-        saldo_inicial: parseMoney(document.getElementById('fic-inicial').value),
-        tasa_esperada_ea: Number(document.getElementById('fic-tasa').value) || 0,
+        saldo_inicial: capIni,
+        saldo_mercado_inicial: mktIni,
+        fecha_saldo_inicial: fechaIni,
+        tasa_esperada_ea: tasa,
         estado: 'Activa',
         color: '#10b981'
       };
 
       const idx = state.fiducias.findIndex(x => x.id === fic.id);
-      if (idx >= 0) state.fiducias[idx] = fic;
-      else state.fiducias.push(fic);
+      if (idx >= 0) {
+        state.fiducias[idx] = fic;
+      } else {
+        state.fiducias.push(fic);
+        if (mktIni > 0) {
+          const initVal = {
+            id: uid('val'),
+            fecha_iso: fechaIni,
+            fiducia_id: fic.id,
+            saldo_mercado: mktIni,
+            rentabilidad_ea_pct: tasa,
+            notas: 'Saldo inicial de corte'
+          };
+          state.valoraciones.push(initVal);
+          enqueueSync('upsert_valoraciones', [initVal]);
+        }
+      }
 
       enqueueSync('upsert_fiducia', [fic]);
       closeModal('modal-fiducia');
@@ -2918,7 +3484,7 @@
     }
 
     // =========================================================================
-    // SMART BANK STATEMENT IMPORTER (SHEETJS + DUAL-LOCALE PARSER + DEDUP)
+    // SMART BANK STATEMENT IMPORTER
     // =========================================================================
     function handleBankFileUpload(event) {
       const file = event.target.files[0];
@@ -2952,7 +3518,6 @@
         return;
       }
 
-      // Detect if row 0 is header or data
       const firstRowStr = clean[0].join(' ').toLowerCase();
       const hasHeader = /fecha|date|desc|concepto|valor|monto|importe/.test(firstRowStr);
       const headers = hasHeader
@@ -2966,12 +3531,12 @@
       ['map-col-date', 'map-col-desc', 'map-col-amount'].forEach((selId, idx) => {
         const sel = document.getElementById(selId);
         sel.innerHTML = headers.map((h, i) => `<option value="${i}">${esc(h)}</option>`).join('');
-        // Smart column auto-detection
         const patterns = [/fecha|date/, /desc|concepto|detalle|comercio/, /valor|monto|importe|saldo|abono|cargo/];
         const matchIdx = headers.findIndex(h => patterns[idx].test(h.toLowerCase()));
         sel.value = matchIdx >= 0 ? matchIdx : Math.min(idx, headers.length - 1);
       });
 
+      populateCuentaSelect('map-default-cuenta', true);
       populatePersonSelect('map-default-resp', true);
       document.getElementById('import-mapping-panel').classList.remove('hidden');
       rebuildImportPreview();
@@ -2982,6 +3547,7 @@
       const descIdx = Number(document.getElementById('map-col-desc').value);
       const amtIdx = Number(document.getElementById('map-col-amount').value);
       const invert = document.getElementById('map-invert-sign').checked;
+      const defaultCuenta = document.getElementById('map-default-cuenta').value || '';
       const defaultResp = document.getElementById('map-default-resp').value;
 
       const existingHashes = new Set(state.movimientos.map(m => m.hash_dedup));
@@ -3022,6 +3588,7 @@
           subcategoria,
           descripcion: desc,
           monto: absMonto,
+          cuenta_id: defaultCuenta,
           responsable: defaultResp,
           medio_pago: 'Debito',
           isDuplicate,
@@ -3070,6 +3637,8 @@
           origen: 'Importado',
           modulo_meta_id: '',
           fiducia_id: '',
+          cuenta_id: r.cuenta_id || '',
+          cuenta_destino_id: '',
           hash_dedup: r.hash_dedup,
           created_at: new Date().toISOString()
         }));
@@ -3120,6 +3689,7 @@
       }
       const ops = [
         { action: 'save_config', payload: state.config },
+        { action: 'upsert_cuenta', payload: state.cuentas },
         { action: 'save_ingresos_plan', payload: state.ingresos_plan },
         { action: 'save_presupuesto_egresos', payload: state.presupuesto_egresos },
         { action: 'upsert_movimientos', payload: state.movimientos },
@@ -3141,6 +3711,7 @@
       state.config.moneda = moneda;
       state.config.locale = locale;
       state.config.dia_inicio_mes = document.getElementById('cfg-dia-inicio').value || '1';
+      state.config.fecha_inicio_saldos = document.getElementById('cfg-fecha-inicio').value || '';
 
       enqueueSync('save_config', state.config);
       renderAll();
@@ -3149,7 +3720,7 @@
 
     function exportFamilyTemplate() {
       const cleanTemplate = {
-        _meta: { app: 'Nexo Finanzas V3', type: 'family_clean_template', exported_at: new Date().toISOString() },
+        _meta: { app: 'Nexo Finanzas V4', type: 'family_clean_template', exported_at: new Date().toISOString() },
         config: {
           moneda: state.config.moneda,
           locale: state.config.locale,
@@ -3171,6 +3742,7 @@
     function exportFullExcelBackup() {
       const wb = XLSX.utils.book_new();
       const sheets = [
+        ['Cuentas_Bancarias', state.cuentas],
         ['Ingresos_Plan', state.ingresos_plan],
         ['Presupuesto_Egresos', state.presupuesto_egresos],
         ['Movimientos_Reales', state.movimientos],
@@ -3184,7 +3756,7 @@
         const ws = XLSX.utils.json_to_sheet(data && data.length ? data : [{ info: 'Sin registros' }]);
         XLSX.utils.book_append_sheet(wb, ws, name);
       });
-      XLSX.writeFile(wb, `Nexo_Finanzas_${todayIso()}.xlsx`);
+      XLSX.writeFile(wb, `Nexo_Finanzas_V4_${todayIso()}.xlsx`);
       showToast('Archivo Excel exportado', 'success');
     }
 
@@ -3195,6 +3767,7 @@
       reader.onload = (e) => {
         try {
           const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.cuentas)) state.cuentas = data.cuentas;
           if (data.ingresos_plan) state.ingresos_plan = data.ingresos_plan;
           if (data.presupuesto_egresos) state.presupuesto_egresos = data.presupuesto_egresos;
           if (Array.isArray(data.movimientos)) state.movimientos = data.movimientos;
@@ -3216,6 +3789,14 @@
     // =========================================================================
     // HELPERS (PARSERS, FORMATTERS, SELECT POPULATORS)
     // =========================================================================
+    function populateCuentaSelect(selectId, allowEmpty = true) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const ctas = state.cuentas.filter(c => c.estado !== 'Archivada');
+      sel.innerHTML = (allowEmpty ? `<option value="">-- Sin asignar cuenta --</option>` : '') +
+        ctas.map(c => `<option value="${c.id}">${esc(c.nombre)} (${esc(c.titular)})</option>`).join('');
+    }
+
     function populatePersonSelect(selectId, includeConjunto = true, includeHijos = false) {
       const sel = document.getElementById(selectId);
       if (!sel) return;
@@ -3295,10 +3876,8 @@
       const lastDot = s.lastIndexOf('.');
       if (lastComma > -1 && lastDot > -1) {
         if (lastComma > lastDot) {
-          // Latin format: 1.250.000,50
           s = s.replace(/\./g, '').replace(',', '.');
         } else {
-          // US format: 1,250,000.50
           s = s.replace(/,/g, '');
         }
       } else if (lastComma > -1) {
@@ -3314,7 +3893,6 @@
 
     function parseSmartDate(raw) {
       if (typeof raw === 'number' && raw > 20000 && raw < 90000) {
-        // Excel serial date
         const utcDays = Math.floor(raw - 25569);
         const d = new Date(utcDays * 86400 * 1000);
         return d.toISOString().slice(0, 10);
