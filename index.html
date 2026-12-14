@@ -1075,8 +1075,8 @@
         <div id="qm-multi-aporte-box" class="hidden space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div class="text-[11px] font-bold text-indigo-800 dark:text-indigo-200">Distribución por Bolsillos (Un solo giro global)</div>
-              <div class="text-[10px] text-indigo-600/80 dark:text-indigo-300/80">Marca los bolsillos incluidos en este aporte y define cuánto va a cada uno</div>
+              <div class="text-[11px] font-bold text-indigo-800 dark:text-indigo-200">Distribución por Bolsillos (Aportes + / Retiros -)</div>
+              <div class="text-[10px] text-indigo-600/80 dark:text-indigo-300/80">Usa valores positivos para aportes y negativos (ej. -500.000) para retiros de bolsillo/fiducia</div>
             </div>
             <div class="flex items-center gap-1">
               <button type="button" onclick="fillPlannedPocketAmounts()" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-200 hover:opacity-85">Usar plan</button>
@@ -2024,16 +2024,19 @@
 
         const isPocketSubRow = m.seccion === 'Aporte Ahorro/Fiducia' && String(m.descripcion || '').includes('[Bolsillo:') && !m.cuenta_id;
         if (isPocketSubRow) return;
+        const signedAmt = num(m.monto);
         if (m.cuenta_id === cuenta.id) {
           if (sec === 'Ingreso' || sec === 'Retiro Ahorro/Fiducia') {
-            delta += amt;
+            delta += Math.abs(signedAmt);
+          } else if (sec === 'Aporte Ahorro/Fiducia') {
+            // Positive = aporte (reduces account); Negative = retiro de fiducia/bolsillo (adds to account)
+            delta -= signedAmt;
           } else if (
             sec === 'Gasto Mensual' ||
-            sec === 'Aporte Ahorro/Fiducia' ||
             sec === 'Transferencia/Pago TC' ||
             sec === 'Transferencia entre Cuentas'
           ) {
-            delta -= amt;
+            delta -= Math.abs(signedAmt);
           }
         }
 
@@ -2208,7 +2211,12 @@
           catBudgetMap[cat].real += amt;
           spendByResp[resp] = (spendByResp[resp] || 0) + amt;
         } else if (sec === 'Aporte Ahorro/Fiducia') {
-          realAporteAhorro += amt;
+          const signedAmt = num(m.monto);
+          if (signedAmt >= 0) {
+            realAporteAhorro += signedAmt;
+          } else {
+            realRetiroAhorro += Math.abs(signedAmt);
+          }
         } else if (sec === 'Retiro Ahorro/Fiducia') {
           realRetiroAhorro += amt;
         } else if (sec === 'Transferencia/Pago TC') {
@@ -2266,8 +2274,12 @@
 
         state.movimientos.forEach(m => {
           if (m.fiducia_id === f.id && String(m.fecha_iso || '') >= cutoff) {
-            if (m.seccion === 'Aporte Ahorro/Fiducia') aportes += Math.abs(num(m.monto));
-            if (m.seccion === 'Retiro Ahorro/Fiducia') retiros += Math.abs(num(m.monto));
+            const signedAmt = num(m.monto);
+            if (m.seccion === 'Aporte Ahorro/Fiducia') {
+              if (signedAmt >= 0) aportes += signedAmt;
+              else retiros += Math.abs(signedAmt);
+            }
+            if (m.seccion === 'Retiro Ahorro/Fiducia') retiros += Math.abs(signedAmt);
           }
         });
 
@@ -2318,8 +2330,12 @@
       let retiros = 0;
       state.movimientos.forEach(m => {
         if (m.modulo_meta_id === mod.id) {
-          if (m.seccion === 'Aporte Ahorro/Fiducia') aportes += Math.abs(num(m.monto));
-          if (m.seccion === 'Retiro Ahorro/Fiducia') retiros += Math.abs(num(m.monto));
+          const signedAmt = num(m.monto);
+          if (m.seccion === 'Aporte Ahorro/Fiducia') {
+            if (signedAmt >= 0) aportes += signedAmt;
+            else retiros += Math.abs(signedAmt);
+          }
+          if (m.seccion === 'Retiro Ahorro/Fiducia') retiros += Math.abs(signedAmt);
         }
       });
       return {
@@ -3273,18 +3289,19 @@
       container.innerHTML = activeMods.map(mod => {
         const fic = state.fiducias.find(f => f.id === mod.fiducia_id);
         const planAporte = num(mod.aporte_mensual_planeado);
+        const bal = getModuloBalance(mod);
         return `
           <div class="qm-pocket-item p-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 flex items-center justify-between gap-2" data-mod-id="${mod.id}" data-fic-id="${esc(mod.fiducia_id || '')}" data-plan="${planAporte}">
             <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
               <input type="checkbox" onchange="onPocketCheckChange(this)" class="qm-pocket-check w-4 h-4 rounded accent-emerald-600 shrink-0" />
               <div class="min-w-0">
                 <div class="text-xs font-bold truncate">${esc(mod.nombre)}</div>
-                <div class="text-[10px] text-slate-400 truncate">${fic ? esc(fic.nombre) : 'Sin fiducia'} · Plan: ${fmtMoney(planAporte)}</div>
+                <div class="text-[10px] text-slate-400 truncate">${fic ? esc(fic.nombre) : 'Sin fiducia'} · Saldo: ${fmtMoney(bal.actual)} · Plan: ${fmtMoney(planAporte)}</div>
               </div>
             </label>
-            <div class="relative w-28 shrink-0">
+            <div class="relative w-32 shrink-0">
               <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">$</span>
-              <input type="text" inputmode="decimal" oninput="formatCurrencyInput(this); onPocketAmountInput(this);" placeholder="0" class="qm-pocket-amount w-full pl-5 pr-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-right tabular-nums" />
+              <input type="text" inputmode="text" oninput="formatCurrencyInput(this); onPocketAmountInput(this);" placeholder="0 o -0" class="qm-pocket-amount w-full pl-5 pr-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-right tabular-nums" />
             </div>
           </div>
         `;
@@ -3308,7 +3325,7 @@
       const row = inp.closest('.qm-pocket-item');
       const chk = row.querySelector('.qm-pocket-check');
       const val = parseMoney(inp.value);
-      chk.checked = val > 0;
+      chk.checked = val !== 0;
       updatePocketAllocationSummary();
     }
 
@@ -3326,15 +3343,15 @@
     }
 
     function syncGlobalAmountFromPockets() {
-      const totalAssigned = getAssignedPocketsList().reduce((acc, p) => acc + p.monto, 0);
-      if (totalAssigned <= 0) {
-        showToast('Selecciona bolsillos e indica sus montos primero', 'info');
+      const netAssigned = getAssignedPocketsList().reduce((acc, p) => acc + p.monto, 0);
+      if (netAssigned === 0) {
+        showToast('Selecciona bolsillos e indica sus montos (+ aporte / - retiro) primero', 'info');
         return;
       }
       const montoInput = document.getElementById('qm-monto');
-      montoInput.value = formatNumberPlain(totalAssigned);
+      montoInput.value = formatNumberPlain(netAssigned);
       updatePocketAllocationSummary();
-      showToast('Monto global actualizado con la suma de bolsillos', 'success');
+      showToast('Monto neto actualizado con el cruce de bolsillos', 'success');
     }
 
     function getAssignedPocketsList() {
@@ -3343,7 +3360,7 @@
         const chk = row.querySelector('.qm-pocket-check');
         const inp = row.querySelector('.qm-pocket-amount');
         const monto = parseMoney(inp.value);
-        if (chk.checked && monto > 0) {
+        if (chk.checked && monto !== 0) {
           const modId = row.getAttribute('data-mod-id');
           const mod = state.modulos.find(m => m.id === modId);
           list.push({
@@ -3366,20 +3383,20 @@
       const assigned = getAssignedPocketsList().reduce((acc, p) => acc + p.monto, 0);
       sumEl.textContent = fmtMoney(assigned);
 
-      if (globalAmt <= 0) {
-        msgEl.textContent = assigned > 0 ? `Listo (${assigned} asignado)` : 'Define monto global o bolsillos';
+      if (globalAmt === 0) {
+        msgEl.textContent = assigned !== 0 ? `Neto asignado: ${fmtMoney(assigned)}` : 'Define monto o bolsillos (+ / -)';
         msgEl.className = 'font-bold text-slate-500';
         return;
       }
       const diff = globalAmt - assigned;
       if (diff === 0) {
-        msgEl.textContent = '✓ Cuadra exacto con monto global';
+        msgEl.textContent = '✓ Cuadra exacto con monto neto';
         msgEl.className = 'font-bold text-emerald-600';
       } else if (diff > 0) {
-        msgEl.textContent = `Falta asignar: ${fmtMoney(diff)}`;
+        msgEl.textContent = `Diferencia: ${fmtMoney(diff)}`;
         msgEl.className = 'font-bold text-amber-600';
       } else {
-        msgEl.textContent = `Excede global en: ${fmtMoney(Math.abs(diff))}`;
+        msgEl.textContent = `Excede neto en: ${fmtMoney(Math.abs(diff))}`;
         msgEl.className = 'font-bold text-rose-600';
       }
     }
@@ -3400,34 +3417,30 @@
       const naturaleza = document.getElementById('qm-naturaleza').value;
       const rawDesc = document.getElementById('qm-desc').value.trim();
 
-      // Multi-pocket Aporte Fiducia mode: one global movement + individual pocket/fiducia allocations without duplicating cashflow
+      // Multi-pocket Aporte/Retiro Fiducia mode: supports positive aportes (+) and negative retiros (-)
       if (currentQmSection === 'Aporte Ahorro/Fiducia' && !existingId) {
         const assignedPockets = getAssignedPocketsList();
         const assignedSum = assignedPockets.reduce((acc, p) => acc + p.monto, 0);
         let globalMonto = parseMoney(document.getElementById('qm-monto').value);
 
-        if (globalMonto <= 0 && assignedSum > 0) {
+        if (globalMonto === 0 && assignedSum !== 0) {
           globalMonto = assignedSum;
         }
-        if (globalMonto <= 0) {
-          showToast('Ingresa un monto global o asigna montos a los bolsillos', 'error');
-          return;
-        }
-        if (assignedPockets.length > 0 && assignedSum > globalMonto) {
-          showToast('La suma de bolsillos supera el monto global ingresado', 'error');
+        if (globalMonto === 0) {
+          showToast('Ingresa un monto distinto de cero o asigna valores (+ / -) a los bolsillos', 'error');
           return;
         }
 
         const cat = document.getElementById('qm-categoria').value.trim() || 'Ahorro / Fiducias';
-        const subNames = assignedPockets.map(p => p.modulo_nombre).join(', ');
-        const sub = document.getElementById('qm-subcategoria').value.trim() || (subNames || 'Aporte Consolidado Fiducia');
-        const desc = rawDesc || (assignedPockets.length > 0 ? `Consignación fiducia (${subNames})` : sub);
+        const subNames = assignedPockets.map(p => `${p.modulo_nombre} (${p.monto < 0 ? '-' : '+'}${fmtMoney(Math.abs(p.monto))})`).join(', ');
+        const sub = document.getElementById('qm-subcategoria').value.trim() || (subNames || 'Movimiento Consolidado Fiducia');
+        const desc = rawDesc || (assignedPockets.length > 0 ? `Cruce fiducia (${subNames})` : sub);
         const batchId = uid('grp');
         const createdAt = new Date().toISOString();
         const toUpsert = [];
 
         if (assignedPockets.length > 0) {
-          // 1. Single consolidated cashflow movement for the global amount consigned
+          // 1. Single consolidated cashflow movement for the net amount (+ aporte / - retiro)
           const globalMov = {
             id: uid('mov'),
             fecha_iso: fecha,
@@ -3451,7 +3464,7 @@
           state.movimientos.push(globalMov);
           toUpsert.push(globalMov);
 
-          // 2. Pocket allocation records (excluded from month cashflow double-count via _alloc_batch tag)
+          // 2. Individual pocket/fiducia sub-rows (excluded from month cashflow double-count)
           assignedPockets.forEach(p => {
             const allocMov = {
               id: uid('mov'),
@@ -3477,15 +3490,12 @@
             toUpsert.push(allocMov);
           });
 
-          const unallocated = globalMonto - assignedSum;
           selectedMonth = fecha.slice(0, 7);
           enqueueSync('upsert_movimientos', toUpsert);
           closeModal('modal-quick-move');
           renderAll();
           showToast(
-            unallocated > 0
-              ? `Aporte global ${fmtMoney(globalMonto)} guardado (${fmtMoney(unallocated)} sin asignar a bolsillo)`
-              : `Aporte global ${fmtMoney(globalMonto)} distribuido en ${assignedPockets.length} bolsillos`,
+            `Cruce guardado (${globalMonto >= 0 ? 'Aporte neto' : 'Retiro neto'} ${fmtMoney(Math.abs(globalMonto))}) en ${assignedPockets.length} bolsillos`,
             'success'
           );
           return;
@@ -3493,8 +3503,8 @@
       }
 
       const monto = parseMoney(document.getElementById('qm-monto').value);
-      if (monto <= 0) {
-        showToast('Ingresa un monto mayor a cero', 'error');
+      if (monto === 0) {
+        showToast('Ingresa un monto distinto de cero', 'error');
         return;
       }
       const cat = document.getElementById('qm-categoria').value.trim() || (currentQmSection === 'Transferencia entre Cuentas' ? 'Traslado Interno' : 'General');
@@ -4346,20 +4356,32 @@
     }
 
     function formatNumberPlain(n) {
-      if (!n) return '';
-      return Math.round(n).toLocaleString('es-CO');
+      const numVal = Number(n);
+      if (!numVal) return '';
+      const sign = numVal < 0 ? '-' : '';
+      return sign + Math.round(Math.abs(numVal)).toLocaleString('es-CO');
     }
 
     function formatCurrencyInput(input) {
-      const digits = input.value.replace(/[^\d]/g, '');
-      if (!digits) { input.value = ''; return; }
-      input.value = Number(digits).toLocaleString('es-CO');
+      const raw = String(input.value || '');
+      const isNeg = raw.trim().startsWith('-');
+      const digits = raw.replace(/[^\d]/g, '');
+      if (!digits) {
+        input.value = isNeg ? '-' : '';
+        return;
+      }
+      input.value = (isNeg ? '-' : '') + Number(digits).toLocaleString('es-CO');
     }
 
     function parseMoney(str) {
       if (typeof str === 'number') return str;
-      const clean = String(str || '').replace(/[^\d]/g, '');
-      return clean ? Number(clean) : 0;
+      const raw = String(str || '').trim();
+      if (!raw || raw === '-') return 0;
+      const isNeg = raw.startsWith('-');
+      const clean = raw.replace(/[^\d]/g, '');
+      if (!clean) return 0;
+      const val = Number(clean);
+      return isNeg ? -val : val;
     }
 
     function parseSmartAmount(raw) {
