@@ -2047,16 +2047,29 @@
         planIngByPerson[p].total += val;
       });
 
-      // 2. Planned Outflows
+    function getPlannedBolsillosTotal() {
+      return state.modulos
+        .filter(m => m.estado !== 'Archivado')
+        .reduce((acc, m) => acc + num(m.aporte_mensual_planeado), 0);
+    }
+
+      // 2. Planned Outflows (includes manual Egresos Ahorro/Meta + programmed monthly aportes in Bolsillos/Fiducias)
       const activeEgr = state.presupuesto_egresos.filter(e => e.activa !== false && String(e.activa).toUpperCase() !== 'FALSE');
+      const activeMods = state.modulos.filter(mod => mod.estado !== 'Archivado');
+      const linkedModuleIds = new Set(
+        activeEgr
+          .filter(e => e.bloque === 'Ahorro / Largo Plazo' && e.modulo_meta_id)
+          .map(e => e.modulo_meta_id)
+      );
+
       let planGastoMes = 0;
-      let planAhorroMes = 0;
+      let planAhorroManual = 0;
       const catBudgetMap = {};
 
       activeEgr.forEach(item => {
         const val = num(item.monto_presupuestado);
         if (item.bloque === 'Ahorro / Largo Plazo') {
-          planAhorroMes += val;
+          planAhorroManual += val;
         } else {
           planGastoMes += val;
           const cat = item.categoria || 'Otros';
@@ -2066,6 +2079,13 @@
           catBudgetMap[cat].presupuesto += val;
         }
       });
+
+      // Avoid double counting if a manual Egreso row is explicitly linked to a Bolsillo
+      const planBolsillosProgramados = activeMods
+        .filter(mod => !linkedModuleIds.has(mod.id))
+        .reduce((acc, mod) => acc + num(mod.aporte_mensual_planeado), 0);
+
+      const planAhorroMes = planAhorroManual + planBolsillosProgramados;
 
       // 3. Actual Movements for Month (respecting global cutoff if set)
       const globalCutoff = state.config.fecha_inicio_saldos || '1900-01-01';
@@ -2554,7 +2574,78 @@
       renderEgresoGroup('egresos-gastos-list', gastosItems, 'Gasto Mensual');
 
       const ahorroItems = state.presupuesto_egresos.filter(e => e.bloque === 'Ahorro / Largo Plazo');
-      renderEgresoGroup('egresos-ahorros-list', ahorroItems, 'Ahorro / Largo Plazo');
+      renderAhorroProgramadoGroup('egresos-ahorros-list', ahorroItems);
+    }
+
+        function renderAhorroProgramadoGroup(containerId, items) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      const activeMods = state.modulos.filter(mod => mod.estado !== 'Archivado');
+      const linkedModIds = new Set(items.filter(i => i.modulo_meta_id).map(i => i.modulo_meta_id));
+
+      // Detect if there is a generic placeholder row ("Ahorro Programado" with $0) when programmed pockets exist
+      const programmedMods = activeMods.filter(mod => !linkedModIds.has(mod.id) && num(mod.aporte_mensual_planeado) > 0);
+      const hasProgrammed = programmedMods.length > 0;
+
+      const visibleManualItems = items.filter(item => {
+        const isGenericPlaceholder =
+          hasProgrammed &&
+          !item.modulo_meta_id &&
+          num(item.monto_presupuestado) === 0 &&
+          /ahorro programado|aporte mensual a fiducias/i.test(`${item.categoria} ${item.subcategoria}`);
+        return !isGenericPlaceholder;
+      });
+
+      const manualHtml = visibleManualItems.map(item => {
+        const linkedMod = state.modulos.find(mod => mod.id === item.modulo_meta_id);
+        const fic = linkedMod ? state.fiducias.find(f => f.id === linkedMod.fiducia_id) : null;
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold">${esc(item.categoria)}</span>
+                <span class="text-xs text-slate-500">· ${esc(item.subcategoria)}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700">${esc(item.tipo_gasto)}</span>
+              </div>
+              ${linkedMod ? `<div class="text-[11px] text-indigo-500 mt-0.5">Bolsillo: ${esc(linkedMod.nombre)}${fic ? ` · Custodia: ${esc(fic.nombre)}` : ''}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-extrabold tabular-nums">${fmtMoney(num(item.monto_presupuestado))}</span>
+              <button onclick="openEgresoModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              <button onclick="deleteEgresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const programmedHtml = programmedMods.map(mod => {
+        const fic = state.fiducias.find(f => f.id === mod.fiducia_id);
+        return `
+          <div class="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/60 dark:border-indigo-900/50 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold text-indigo-950 dark:text-indigo-100">${esc(mod.nombre)}</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">Programado en Fiducias/Metas</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                ${fic ? `Custodia: <strong>${esc(fic.nombre)}</strong> · ` : ''}${esc(mod.categoria_bolsillo)}
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-extrabold tabular-nums text-indigo-700 dark:text-indigo-300">${fmtMoney(num(mod.aporte_mensual_planeado))}</span>
+              <button onclick="openModuloModal('${mod.id}')" title="Editar aporte mensual programado" class="p-1.5 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const combined = manualHtml + programmedHtml;
+      if (!combined) {
+        container.innerHTML = `<p class="text-xs text-slate-400 py-2">Sin rubros ni aportes programados en Ahorro / Largo Plazo.</p>`;
+      } else {
+        container.innerHTML = combined;
+      }
     }
 
     function renderEgresoGroup(containerId, items, bloqueName) {
