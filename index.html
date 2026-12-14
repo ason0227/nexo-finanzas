@@ -2011,6 +2011,17 @@
     // =========================================================================
     // FINANCIAL COMPUTATION ENGINE
     // =========================================================================
+        function normalizePersonaKey(p) {
+      const raw = String(p || 'Cuenta Conjunta').trim();
+      const lower = raw.toLowerCase();
+      if (lower === 'conjunto' || lower === 'cuenta conjunta') return 'Cuenta Conjunta';
+      const intA = String(state.config.integrante_a || '').trim();
+      const intB = String(state.config.integrante_b || '').trim();
+      if (intA && lower === intA.toLowerCase()) return intA;
+      if (intB && lower === intB.toLowerCase()) return intB;
+      return raw;
+    }
+
     function getMonthMetrics(monthKey) {
       const cuentasInfo = getAllCuentasAnalytics(monthKey);
 
@@ -2029,7 +2040,7 @@
         if (item.naturaleza === 'Fijo') planIngFijo += val;
         else planIngVar += val;
 
-        const p = item.persona || 'Conjunto';
+        const p = normalizePersonaKey(item.persona || 'Cuenta Conjunta');
         if (!planIngByPerson[p]) planIngByPerson[p] = { fijo: 0, variable: 0, total: 0, real: 0 };
         if (item.naturaleza === 'Fijo') planIngByPerson[p].fijo += val;
         else planIngByPerson[p].variable += val;
@@ -2077,7 +2088,7 @@
         if (isPocketSubRow) return;
         const amt = Math.abs(num(m.monto));
         const sec = m.seccion;
-        const resp = m.responsable || 'Cuenta Conjunta';
+        const resp = normalizePersonaKey(m.responsable || 'Cuenta Conjunta');
 
         if (sec === 'Ingreso') {
           realIngTotal += amt;
@@ -2497,7 +2508,7 @@
         badge.textContent = 'Déficit Planeado';
       }
 
-      const people = ['ALL', state.config.integrante_a, state.config.integrante_b, 'Conjunto'];
+      const people = ['ALL', state.config.integrante_a, state.config.integrante_b, 'Cuenta Conjunta'].filter((v, i, a) => v && a.indexOf(v) === i);
       document.getElementById('ingresos-filter-pills').innerHTML = people.map(p => `
         <button onclick="setIngresoFilter('${esc(p)}')" class="shrink-0 px-3 py-1 rounded-full text-xs font-semibold ${ingresoFilterPersona === p ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
           ${p === 'ALL' ? 'Todos' : esc(p)}
@@ -2506,7 +2517,7 @@
 
       const ingList = document.getElementById('ingresos-plan-list');
       const filteredIng = state.ingresos_plan.filter(i => {
-        if (ingresoFilterPersona !== 'ALL' && i.persona !== ingresoFilterPersona) return false;
+        if (ingresoFilterPersona !== 'ALL' && normalizePersonaKey(i.persona) !== normalizePersonaKey(ingresoFilterPersona)) return false;
         return true;
       });
 
