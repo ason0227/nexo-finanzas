@@ -36,272 +36,6 @@
       }
     };
 
-    // =========================================================================
-    // BOLSILLOS SEARCH & TYPE FILTER
-    // =========================================================================
-    let moduloTypeFilter = 'ALL';
-    function setModuloTypeFilter(typeVal) {
-      moduloTypeFilter = typeVal;
-      document.querySelectorAll('.mod-f-pill').forEach(btn => {
-        const active = btn.getAttribute('data-mfilter') === typeVal;
-        btn.className = active
-          ? 'mod-f-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white'
-          : 'mod-f-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
-      });
-      renderMetasAndFiducias();
-    }
-
-    // =========================================================================
-    // CRUCE Y CONCILIACIÓN DE EXTRACTOS (CUENTAS Y TARJETAS) CON SUGERENCIAS
-    // =========================================================================
-    let lastReconcileSuggestions = [];
-
-    function runStatementCrossReconciliation() {
-      const box = document.getElementById('reconcile-results-box');
-      if (!box) return;
-
-      const stmtRows = Array.isArray(importState.preview) ? importState.preview : [];
-      const cuentaId = document.getElementById('map-default-cuenta')?.value || '';
-      const stmtReportedBal = parseMoney(document.getElementById('reconcile-stmt-balance')?.value || '');
-
-      const systemMonthMovs = state.movimientos.filter(m => {
-        const isPocketSubRow = m.seccion === 'Aporte Ahorro/Fiducia' && String(m.descripcion || '').includes('[Bolsillo:') && !m.cuenta_id;
-        if (isPocketSubRow) return false;
-        const mk = m.mes_clave || String(m.fecha_iso || '').slice(0, 7);
-        if (mk !== selectedMonth) return false;
-        if (cuentaId && m.cuenta_id && m.cuenta_id !== cuentaId) return false;
-        return true;
-      });
-
-      const matchedSysIds = new Set();
-      const matchedStmtIdx = new Set();
-
-      // Match statement rows against existing movements by amount + date proximity (<= 3 days) or description
-      stmtRows.forEach((sr, sIdx) => {
-        const candidate = systemMonthMovs.find(mm => {
-          if (matchedSysIds.has(mm.id)) return false;
-          const sameAmt = Math.round(Math.abs(num(mm.monto))) === Math.round(Math.abs(num(sr.monto)));
-          if (!sameAmt) return false;
-          const d1 = new Date(sr.fecha_iso + 'T00:00:00');
-          const d2 = new Date((mm.fecha_iso || sr.fecha_iso) + 'T00:00:00');
-          const dayDiff = Math.abs(d1 - d2) / 86400000;
-          return dayDiff <= 3;
-        });
-        if (candidate) {
-          matchedSysIds.add(candidate.id);
-          matchedStmtIdx.add(sIdx);
-        }
-      });
-
-      const unmatchedStmt = stmtRows.filter((_, idx) => !matchedStmtIdx.has(idx));
-      const unmatchedSys = systemMonthMovs.filter(mm => !matchedSysIds.has(mm.id));
-
-      const mMetrics = getMonthMetrics(selectedMonth);
-      const calcAppBal = mMetrics.saldoFinalRealCalc;
-      const diffBal = stmtReportedBal > 0 ? (stmtReportedBal - calcAppBal) : 0;
-
-      lastReconcileSuggestions = unmatchedStmt.map((u, idx) => {
-        const descL = String(u.descripcion || '').toLowerCase();
-        let suggestedSec = u.seccion;
-        let suggestedCat = u.categoria;
-        if (/tc|tarjeta|visa|mastercard|amex|pago tc/.test(descL)) {
-          suggestedSec = 'Transferencia/Pago TC';
-          suggestedCat = 'Tarjeta Crédito';
-        } else if (/fiducia|fic|encargo|fiduoccidente|fiduciaria/.test(descL)) {
-          suggestedSec = 'Aporte Ahorro/Fiducia';
-          suggestedCat = 'Ahorro / Fiducias';
-        }
-        return {
-          idx,
-          fecha_iso: u.fecha_iso,
-          descripcion: u.descripcion,
-          monto: u.monto,
-          seccion: suggestedSec,
-          categoria: suggestedCat,
-          cuenta_id: cuentaId
-        };
-      });
-
-      const suggestionsHtml = lastReconcileSuggestions.length === 0
-        ? `<div class="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">Sin movimientos pendientes por conciliar en el extracto actual.</div>`
-        : lastReconcileSuggestions.slice(0, 12).map((s, i) => `
-          <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="font-bold truncate">${esc(s.descripcion)}</div>
-              <div class="text-[10px] text-slate-400">${esc(s.fecha_iso)} · Sugerencia: <strong class="text-indigo-600 dark:text-indigo-400">${esc(s.seccion)}</strong> (${esc(s.categoria)})</div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="font-extrabold tabular-nums">${fmtMoney(s.monto)}</span>
-              <button type="button" onclick="applyReconcileSuggestion(${i})" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">Conciliar</button>
-            </div>
-          </div>
-        `).join('');
-
-      const diffBanner = stmtReportedBal > 0
-        ? `
-          <div class="p-2.5 rounded-xl ${Math.abs(diffBal) < 1 ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'} flex flex-wrap items-center justify-between gap-2">
-            <span>Saldo Extracto: <strong>${fmtMoney(stmtReportedBal)}</strong> vs App: <strong>${fmtMoney(calcAppBal)}</strong> · Diferencia: <strong>${fmtMoney(diffBal)}</strong></span>
-            ${Math.abs(diffBal) >= 1 ? `<button type="button" onclick="applyBalanceAdjustmentFromReconcile(${stmtReportedBal})" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[10px] font-bold">Ajustar Conciliación Mes</button>` : '<span>✓ Conciliado</span>'}
-          </div>
-        `
-        : '';
-
-      box.innerHTML = `
-        <div class="grid grid-cols-3 gap-2 text-center tabular-nums">
-          <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-            <div class="text-[10px]">Cruzados</div>
-            <div class="text-sm font-extrabold">${matchedStmtIdx.size}</div>
-          </div>
-          <div class="p-2 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300">
-            <div class="text-[10px]">En Extracto sin App</div>
-            <div class="text-sm font-extrabold">${unmatchedStmt.length}</div>
-          </div>
-          <div class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-            <div class="text-[10px]">En App sin Extracto</div>
-            <div class="text-sm font-extrabold">${unmatchedSys.length}</div>
-          </div>
-        </div>
-        ${diffBanner}
-        <div class="space-y-1.5">${suggestionsHtml}</div>
-      `;
-    }
-
-    function applyReconcileSuggestion(idx) {
-      const s = lastReconcileSuggestions[idx];
-      if (!s) return;
-      const mov = {
-        id: uid('mov'),
-        fecha_iso: s.fecha_iso,
-        mes_clave: String(s.fecha_iso || todayIso()).slice(0, 7),
-        seccion: s.seccion,
-        naturaleza: 'Variable',
-        categoria: s.categoria,
-        subcategoria: s.descripcion.slice(0, 28),
-        descripcion: s.descripcion,
-        monto: s.monto,
-        responsable: state.config.integrante_a || 'Cuenta Conjunta',
-        medio_pago: /tarjeta|tc|visa|mastercard/i.test(s.descripcion) ? 'Credito' : 'Debito',
-        origen: 'Conciliado',
-        modulo_meta_id: '',
-        fiducia_id: '',
-        cuenta_id: s.cuenta_id || '',
-        cuenta_destino_id: '',
-        hash_dedup: buildDedupHash(s.fecha_iso, s.monto, s.descripcion),
-        created_at: new Date().toISOString()
-      };
-      state.movimientos.push(mov);
-      enqueueSync('upsert_movimientos', [mov]);
-      runStatementCrossReconciliation();
-      renderAll();
-      showToast(`Movimiento "${s.descripcion.slice(0, 24)}" conciliado`, 'success');
-    }
-
-    function applyBalanceAdjustmentFromReconcile(stmtBal) {
-      const existing = state.flujo_caja.find(c => c.mes_clave === selectedMonth) || {
-        mes_clave: selectedMonth,
-        saldo_inicial_esperado: 0,
-        saldo_inicial_real: 0,
-        saldo_cuenta_cierre_real: 0,
-        notas: ''
-      };
-      existing.saldo_cuenta_cierre_real = stmtBal;
-      existing.notas = (existing.notas ? existing.notas + ' · ' : '') + 'Conciliado desde extracto';
-      const idx = state.flujo_caja.findIndex(c => c.mes_clave === selectedMonth);
-      if (idx >= 0) state.flujo_caja[idx] = existing;
-      else state.flujo_caja.push(existing);
-      enqueueSync('upsert_flujo_caja', [existing]);
-      runStatementCrossReconciliation();
-      renderAll();
-      showToast('Saldo reportado del extracto guardado para conciliación', 'success');
-    }
-
-    // =========================================================================
-    // AGENTE DE IA FINANCIERO (CHATBOT CONTEXTUAL)
-    // =========================================================================
-    let aiChatOpen = false;
-    let aiChatHistory = [
-      {
-        role: 'assistant',
-        text: 'Hola, soy tu **Agente Nexo IA**. Puedo revisar el resumen del mes, el ritmo de gasto, tus bolsillos y fiducias, o guiarte en la conciliación de extractos. ¿Qué revisamos?'
-      }
-    ];
-
-    function toggleAiChatDrawer() {
-      aiChatOpen = !aiChatOpen;
-      const drawer = document.getElementById('ai-chat-drawer');
-      if (!drawer) return;
-      drawer.classList.toggle('hidden', !aiChatOpen);
-      drawer.classList.toggle('flex', aiChatOpen);
-      if (aiChatOpen) {
-        renderAiChatMessages();
-        lucide.createIcons();
-        setTimeout(() => document.getElementById('ai-chat-input')?.focus(), 60);
-      }
-    }
-
-    function renderAiChatMessages() {
-      const box = document.getElementById('ai-chat-messages');
-      if (!box) return;
-      box.innerHTML = aiChatHistory.map(m => {
-        const isUser = m.role === 'user';
-        const formatted = esc(m.text).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/
-/g, '<br/>');
-        return `
-          <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
-            <div class="max-w-[85%] px-3 py-2 rounded-2xl ${isUser ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100'} leading-relaxed">
-              ${formatted}
-            </div>
-          </div>
-        `;
-      }).join('');
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function handleAiChatSubmit(e) {
-      e.preventDefault();
-      const inp = document.getElementById('ai-chat-input');
-      const q = (inp?.value || '').trim();
-      if (!q) return;
-      inp.value = '';
-      sendAiPrompt(q);
-    }
-
-    function sendAiPrompt(question) {
-      aiChatHistory.push({ role: 'user', text: question });
-      const reply = generateLocalFinancialAgentReply(question);
-      aiChatHistory.push({ role: 'assistant', text: reply });
-      renderAiChatMessages();
-      lucide.createIcons();
-    }
-
-    function generateLocalFinancialAgentReply(q) {
-      const ql = q.toLowerCase();
-      const m = getMonthMetrics(selectedMonth);
-      const pf = getPortfolioAnalytics();
-      const totalLiquido = m.cuentasInfo.totalConsolidadoActual + pf.totalMercado;
-      const spendPct = m.planGastoMes > 0 ? (m.realGastoMes / m.planGastoMes) * 100 : 0;
-      const timePct = calcMonthTimeProgress(selectedMonth, Number(state.config.dia_inicio_mes) || 1);
-
-      if (/bolsillo|fiducia|fic|meta|ahorro/.test(ql)) {
-        const mods = state.modulos.filter(x => x.estado !== 'Archivado');
-        const progSum = mods.reduce((a, b) => a + num(b.aporte_mensual_planeado), 0);
-        return `En **Fiducias y Metas** tienes **${pf.fidDetails.length} fiducias** con saldo de mercado de **${fmtMoney(pf.totalMercado)}** (rendimiento acumulado **${fmtMoney(pf.totalRendPesos)}** / **${pf.totalRendPct.toFixed(1)}%**) y **${mods.length} bolsillos activos** con aporte mensual programado total de **${fmtMoney(progSum)}/mes**.`;
-      }
-
-      if (/concil|extracto|tarjeta|diferencia|cruce/.test(ql)) {
-        const diff = m.saldoBancoReportado - m.saldoFinalRealCalc;
-        return `Para el mes **${selectedMonth}**, el saldo calculado en cuentas es **${fmtMoney(m.saldoFinalRealCalc)}** frente a **${fmtMoney(m.saldoBancoReportado)}** reportado en banco (diferencia: **${fmtMoney(diff)}**). Ve a **Movs/Ajustes → Importar Banco** para subir o pegar tu extracto de cuenta o tarjeta y ejecutar el **Cruce y Conciliación** con sugerencias.`;
-      }
-
-      if (/ritmo|burn|gasto|categor/.test(ql)) {
-        const topCat = [...m.catList].sort((a, b) => b.real - a.real)[0];
-        const topMsg = topCat ? ` La categoría con mayor consumo es **${topCat.categoria}** (${fmtMoney(topCat.real)}).` : '';
-        return `Llevas **${spendPct.toFixed(0)}%** del presupuesto de gastos ejecutado frente a un **${timePct.toFixed(0)}%** de avance del mes.${topMsg}`;
-      }
-
-      return `En **${selectedMonth}** tu **Liquidez Consolidada** es **${fmtMoney(totalLiquido)}** (**${fmtMoney(m.cuentasInfo.totalConsolidadoActual)}** en cuentas + **${fmtMoney(pf.totalMercado)}** en fiducias). Ingresos reales: **${fmtMoney(m.realIngTotal)}** vs. Plan **${fmtMoney(m.planIngTotal)}**; Gastos reales: **${fmtMoney(m.realGastoMes)}** vs. Ppto **${fmtMoney(m.planGastoMes)}**; Flujo neto: **${fmtMoney(m.flujoNetoMesReal)}**.`;
-    }
-
   </script>
 
   <!-- Chart.js v4 -->
@@ -4752,6 +4486,275 @@
         setTimeout(() => el.remove(), 250);
       }, 2800);
     }
+
+    // =========================================================================
+    // BOLSILLOS SEARCH & TYPE FILTER
+    // =========================================================================
+    let moduloTypeFilter = 'ALL';
+    function setModuloTypeFilter(typeVal) {
+      moduloTypeFilter = typeVal;
+      document.querySelectorAll('.mod-f-pill').forEach(btn => {
+        const active = btn.getAttribute('data-mfilter') === typeVal;
+        btn.className = active
+          ? 'mod-f-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white'
+          : 'mod-f-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+      });
+      renderMetasAndFiducias();
+    }
+
+    // =========================================================================
+    // CRUCE Y CONCILIACIÓN DE EXTRACTOS (CUENTAS Y TARJETAS) CON SUGERENCIAS
+    // =========================================================================
+    let lastReconcileSuggestions = [];
+
+    function runStatementCrossReconciliation() {
+      const box = document.getElementById('reconcile-results-box');
+      if (!box) return;
+
+      const stmtRows = Array.isArray(importState.preview) ? importState.preview : [];
+      const cuentaId = document.getElementById('map-default-cuenta')?.value || '';
+      const stmtReportedBal = parseMoney(document.getElementById('reconcile-stmt-balance')?.value || '');
+
+      const systemMonthMovs = state.movimientos.filter(m => {
+        const isPocketSubRow = m.seccion === 'Aporte Ahorro/Fiducia' && String(m.descripcion || '').includes('[Bolsillo:') && !m.cuenta_id;
+        if (isPocketSubRow) return false;
+        const mk = m.mes_clave || String(m.fecha_iso || '').slice(0, 7);
+        if (mk !== selectedMonth) return false;
+        if (cuentaId && m.cuenta_id && m.cuenta_id !== cuentaId) return false;
+        return true;
+      });
+
+      const matchedSysIds = new Set();
+      const matchedStmtIdx = new Set();
+
+      // Match statement rows against existing movements by amount + date proximity (<= 3 days) or description
+      stmtRows.forEach((sr, sIdx) => {
+        const candidate = systemMonthMovs.find(mm => {
+          if (matchedSysIds.has(mm.id)) return false;
+          const sameAmt = Math.round(Math.abs(num(mm.monto))) === Math.round(Math.abs(num(sr.monto)));
+          if (!sameAmt) return false;
+          const d1 = new Date(sr.fecha_iso + 'T00:00:00');
+          const d2 = new Date((mm.fecha_iso || sr.fecha_iso) + 'T00:00:00');
+          const dayDiff = Math.abs(d1 - d2) / 86400000;
+          return dayDiff <= 3;
+        });
+        if (candidate) {
+          matchedSysIds.add(candidate.id);
+          matchedStmtIdx.add(sIdx);
+        }
+      });
+
+      const unmatchedStmt = stmtRows.filter((_, idx) => !matchedStmtIdx.has(idx));
+      const unmatchedSys = systemMonthMovs.filter(mm => !matchedSysIds.has(mm.id));
+
+      const mMetrics = getMonthMetrics(selectedMonth);
+      const calcAppBal = mMetrics.saldoFinalRealCalc;
+      const diffBal = stmtReportedBal > 0 ? (stmtReportedBal - calcAppBal) : 0;
+
+      lastReconcileSuggestions = unmatchedStmt.map((u, idx) => {
+        const descL = String(u.descripcion || '').toLowerCase();
+        let suggestedSec = u.seccion;
+        let suggestedCat = u.categoria;
+        if (/tc|tarjeta|visa|mastercard|amex|pago tc/.test(descL)) {
+          suggestedSec = 'Transferencia/Pago TC';
+          suggestedCat = 'Tarjeta Crédito';
+        } else if (/fiducia|fic|encargo|fiduoccidente|fiduciaria/.test(descL)) {
+          suggestedSec = 'Aporte Ahorro/Fiducia';
+          suggestedCat = 'Ahorro / Fiducias';
+        }
+        return {
+          idx,
+          fecha_iso: u.fecha_iso,
+          descripcion: u.descripcion,
+          monto: u.monto,
+          seccion: suggestedSec,
+          categoria: suggestedCat,
+          cuenta_id: cuentaId
+        };
+      });
+
+      const suggestionsHtml = lastReconcileSuggestions.length === 0
+        ? `<div class="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">Sin movimientos pendientes por conciliar en el extracto actual.</div>`
+        : lastReconcileSuggestions.slice(0, 12).map((s, i) => `
+          <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold truncate">${esc(s.descripcion)}</div>
+              <div class="text-[10px] text-slate-400">${esc(s.fecha_iso)} · Sugerencia: <strong class="text-indigo-600 dark:text-indigo-400">${esc(s.seccion)}</strong> (${esc(s.categoria)})</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-extrabold tabular-nums">${fmtMoney(s.monto)}</span>
+              <button type="button" onclick="applyReconcileSuggestion(${i})" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">Conciliar</button>
+            </div>
+          </div>
+        `).join('');
+
+      const diffBanner = stmtReportedBal > 0
+        ? `
+          <div class="p-2.5 rounded-xl ${Math.abs(diffBal) < 1 ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'} flex flex-wrap items-center justify-between gap-2">
+            <span>Saldo Extracto: <strong>${fmtMoney(stmtReportedBal)}</strong> vs App: <strong>${fmtMoney(calcAppBal)}</strong> · Diferencia: <strong>${fmtMoney(diffBal)}</strong></span>
+            ${Math.abs(diffBal) >= 1 ? `<button type="button" onclick="applyBalanceAdjustmentFromReconcile(${stmtReportedBal})" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[10px] font-bold">Ajustar Conciliación Mes</button>` : '<span>✓ Conciliado</span>'}
+          </div>
+        `
+        : '';
+
+      box.innerHTML = `
+        <div class="grid grid-cols-3 gap-2 text-center tabular-nums">
+          <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+            <div class="text-[10px]">Cruzados</div>
+            <div class="text-sm font-extrabold">${matchedStmtIdx.size}</div>
+          </div>
+          <div class="p-2 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300">
+            <div class="text-[10px]">En Extracto sin App</div>
+            <div class="text-sm font-extrabold">${unmatchedStmt.length}</div>
+          </div>
+          <div class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            <div class="text-[10px]">En App sin Extracto</div>
+            <div class="text-sm font-extrabold">${unmatchedSys.length}</div>
+          </div>
+        </div>
+        ${diffBanner}
+        <div class="space-y-1.5">${suggestionsHtml}</div>
+      `;
+    }
+
+    function applyReconcileSuggestion(idx) {
+      const s = lastReconcileSuggestions[idx];
+      if (!s) return;
+      const mov = {
+        id: uid('mov'),
+        fecha_iso: s.fecha_iso,
+        mes_clave: String(s.fecha_iso || todayIso()).slice(0, 7),
+        seccion: s.seccion,
+        naturaleza: 'Variable',
+        categoria: s.categoria,
+        subcategoria: s.descripcion.slice(0, 28),
+        descripcion: s.descripcion,
+        monto: s.monto,
+        responsable: state.config.integrante_a || 'Cuenta Conjunta',
+        medio_pago: /tarjeta|tc|visa|mastercard/i.test(s.descripcion) ? 'Credito' : 'Debito',
+        origen: 'Conciliado',
+        modulo_meta_id: '',
+        fiducia_id: '',
+        cuenta_id: s.cuenta_id || '',
+        cuenta_destino_id: '',
+        hash_dedup: buildDedupHash(s.fecha_iso, s.monto, s.descripcion),
+        created_at: new Date().toISOString()
+      };
+      state.movimientos.push(mov);
+      enqueueSync('upsert_movimientos', [mov]);
+      runStatementCrossReconciliation();
+      renderAll();
+      showToast(`Movimiento "${s.descripcion.slice(0, 24)}" conciliado`, 'success');
+    }
+
+    function applyBalanceAdjustmentFromReconcile(stmtBal) {
+      const existing = state.flujo_caja.find(c => c.mes_clave === selectedMonth) || {
+        mes_clave: selectedMonth,
+        saldo_inicial_esperado: 0,
+        saldo_inicial_real: 0,
+        saldo_cuenta_cierre_real: 0,
+        notas: ''
+      };
+      existing.saldo_cuenta_cierre_real = stmtBal;
+      existing.notas = (existing.notas ? existing.notas + ' · ' : '') + 'Conciliado desde extracto';
+      const idx = state.flujo_caja.findIndex(c => c.mes_clave === selectedMonth);
+      if (idx >= 0) state.flujo_caja[idx] = existing;
+      else state.flujo_caja.push(existing);
+      enqueueSync('upsert_flujo_caja', [existing]);
+      runStatementCrossReconciliation();
+      renderAll();
+      showToast('Saldo reportado del extracto guardado para conciliación', 'success');
+    }
+
+    // =========================================================================
+    // AGENTE DE IA FINANCIERO (CHATBOT CONTEXTUAL)
+    // =========================================================================
+    let aiChatOpen = false;
+    let aiChatHistory = [
+      {
+        role: 'assistant',
+        text: 'Hola, soy tu **Agente Nexo IA**. Puedo revisar el resumen del mes, el ritmo de gasto, tus bolsillos y fiducias, o guiarte en la conciliación de extractos. ¿Qué revisamos?'
+      }
+    ];
+
+    function toggleAiChatDrawer() {
+      aiChatOpen = !aiChatOpen;
+      const drawer = document.getElementById('ai-chat-drawer');
+      if (!drawer) return;
+      drawer.classList.toggle('hidden', !aiChatOpen);
+      drawer.classList.toggle('flex', aiChatOpen);
+      if (aiChatOpen) {
+        renderAiChatMessages();
+        lucide.createIcons();
+        setTimeout(() => document.getElementById('ai-chat-input')?.focus(), 60);
+      }
+    }
+
+    function renderAiChatMessages() {
+      const box = document.getElementById('ai-chat-messages');
+      if (!box) return;
+      box.innerHTML = aiChatHistory.map(m => {
+        const isUser = m.role === 'user';
+        const formatted = esc(m.text)
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          .split('\n').join('<br/>');
+        return `
+          <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[85%] px-3 py-2 rounded-2xl ${isUser ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100'} leading-relaxed">
+              ${formatted}
+            </div>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function handleAiChatSubmit(e) {
+      e.preventDefault();
+      const inp = document.getElementById('ai-chat-input');
+      const q = (inp?.value || '').trim();
+      if (!q) return;
+      inp.value = '';
+      sendAiPrompt(q);
+    }
+
+    function sendAiPrompt(question) {
+      aiChatHistory.push({ role: 'user', text: question });
+      const reply = generateLocalFinancialAgentReply(question);
+      aiChatHistory.push({ role: 'assistant', text: reply });
+      renderAiChatMessages();
+      lucide.createIcons();
+    }
+
+    function generateLocalFinancialAgentReply(q) {
+      const ql = q.toLowerCase();
+      const m = getMonthMetrics(selectedMonth);
+      const pf = getPortfolioAnalytics();
+      const totalLiquido = m.cuentasInfo.totalConsolidadoActual + pf.totalMercado;
+      const spendPct = m.planGastoMes > 0 ? (m.realGastoMes / m.planGastoMes) * 100 : 0;
+      const timePct = calcMonthTimeProgress(selectedMonth, Number(state.config.dia_inicio_mes) || 1);
+
+      if (/bolsillo|fiducia|fic|meta|ahorro/.test(ql)) {
+        const mods = state.modulos.filter(x => x.estado !== 'Archivado');
+        const progSum = mods.reduce((a, b) => a + num(b.aporte_mensual_planeado), 0);
+        return `En **Fiducias y Metas** tienes **${pf.fidDetails.length} fiducias** con saldo de mercado de **${fmtMoney(pf.totalMercado)}** (rendimiento acumulado **${fmtMoney(pf.totalRendPesos)}** / **${pf.totalRendPct.toFixed(1)}%**) y **${mods.length} bolsillos activos** con aporte mensual programado total de **${fmtMoney(progSum)}/mes**.`;
+      }
+
+      if (/concil|extracto|tarjeta|diferencia|cruce/.test(ql)) {
+        const diff = m.saldoBancoReportado - m.saldoFinalRealCalc;
+        return `Para el mes **${selectedMonth}**, el saldo calculado en cuentas es **${fmtMoney(m.saldoFinalRealCalc)}** frente a **${fmtMoney(m.saldoBancoReportado)}** reportado en banco (diferencia: **${fmtMoney(diff)}**). Ve a **Movs/Ajustes → Importar Banco** para subir o pegar tu extracto de cuenta o tarjeta y ejecutar el **Cruce y Conciliación** con sugerencias.`;
+      }
+
+      if (/ritmo|burn|gasto|categor/.test(ql)) {
+        const topCat = [...m.catList].sort((a, b) => b.real - a.real)[0];
+        const topMsg = topCat ? ` La categoría con mayor consumo es **${topCat.categoria}** (${fmtMoney(topCat.real)}).` : '';
+        return `Llevas **${spendPct.toFixed(0)}%** del presupuesto de gastos ejecutado frente a un **${timePct.toFixed(0)}%** de avance del mes.${topMsg}`;
+      }
+
+      return `En **${selectedMonth}** tu **Liquidez Consolidada** es **${fmtMoney(totalLiquido)}** (**${fmtMoney(m.cuentasInfo.totalConsolidadoActual)}** en cuentas + **${fmtMoney(pf.totalMercado)}** en fiducias). Ingresos reales: **${fmtMoney(m.realIngTotal)}** vs. Plan **${fmtMoney(m.planIngTotal)}**; Gastos reales: **${fmtMoney(m.realGastoMes)}** vs. Ppto **${fmtMoney(m.planGastoMes)}**; Flujo neto: **${fmtMoney(m.flujoNetoMesReal)}**.`;
+    }
+
+
   </script>
 </body>
 </html>
