@@ -977,15 +977,35 @@
         </div>
       </div>
 
-      <!-- Bolsillo / Fiducia Linkage -->
-      <div id="qm-linkage-box" class="grid grid-cols-2 gap-2.5 mb-3 p-2.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/25 border border-indigo-200/60 dark:border-indigo-900/50">
-        <div>
-          <label class="block text-[11px] font-medium text-indigo-700 dark:text-indigo-300 mb-1">Bolsillo / Meta (Opcional)</label>
-          <select id="qm-modulo-id" class="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-xs"></select>
+      <!-- Bolsillo / Fiducia Linkage (Single or Multi-Bolsillo Allocation for Aporte Fiducia) -->
+      <div id="qm-linkage-box" class="mb-3 p-2.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/25 border border-indigo-200/60 dark:border-indigo-900/50 space-y-2.5">
+        <div id="qm-single-linkage" class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-medium text-indigo-700 dark:text-indigo-300 mb-1">Bolsillo / Meta (Opcional)</label>
+            <select id="qm-modulo-id" class="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-xs"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-indigo-700 dark:text-indigo-300 mb-1">Fiducia / FIC (Opcional)</label>
+            <select id="qm-fiducia-id" class="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-xs"></select>
+          </div>
         </div>
-        <div>
-          <label class="block text-[11px] font-medium text-indigo-700 dark:text-indigo-300 mb-1">Fiducia / FIC (Opcional)</label>
-          <select id="qm-fiducia-id" class="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-xs"></select>
+
+        <div id="qm-multi-aporte-box" class="hidden space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold text-indigo-800 dark:text-indigo-200">Distribución por Bolsillos (Un solo giro global)</div>
+              <div class="text-[10px] text-indigo-600/80 dark:text-indigo-300/80">Marca los bolsillos incluidos en este aporte y define cuánto va a cada uno</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="fillPlannedPocketAmounts()" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-200 hover:opacity-85">Usar plan</button>
+              <button type="button" onclick="syncGlobalAmountFromPockets()" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Llevar suma a Monto</button>
+            </div>
+          </div>
+          <div id="qm-pockets-checklist" class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5"></div>
+          <div id="qm-pocket-diff-bar" class="flex items-center justify-between text-[11px] pt-1.5 border-t border-indigo-200/70 dark:border-indigo-800/70 tabular-nums">
+            <span class="text-slate-600 dark:text-slate-300">Asignado bolsillos: <strong id="qm-pocket-assigned-sum">$0</strong></span>
+            <span id="qm-pocket-balance-msg" class="font-bold text-slate-500">Falta asignar: $0</span>
+          </div>
         </div>
       </div>
 
@@ -1919,6 +1939,8 @@
         const amt = Math.abs(num(m.monto));
         const sec = m.seccion;
 
+        const isPocketSubRow = m.seccion === 'Aporte Ahorro/Fiducia' && String(m.descripcion || '').includes('[Bolsillo:') && !m.cuenta_id;
+        if (isPocketSubRow) return;
         if (m.cuenta_id === cuenta.id) {
           if (sec === 'Ingreso' || sec === 'Retiro Ahorro/Fiducia') {
             delta += amt;
@@ -2051,6 +2073,8 @@
       const spendByResp = {};
 
       monthMovs.forEach(m => {
+        const isPocketSubRow = m.seccion === 'Aporte Ahorro/Fiducia' && String(m.descripcion || '').includes('[Bolsillo:') && !m.cuenta_id;
+        if (isPocketSubRow) return;
         const amt = Math.abs(num(m.monto));
         const sec = m.seccion;
         const resp = m.responsable || 'Cuenta Conjunta';
@@ -2762,6 +2786,10 @@
       if (!listEl) return;
 
       const filtered = state.movimientos
+        .filter(m => {
+          const isPocketSubRow = m.seccion === 'Aporte Ahorro/Fiducia' && String(m.descripcion || '').includes('[Bolsillo:') && !m.cuenta_id;
+          return !isPocketSubRow || search.length > 0;
+        })
         .filter(m => (m.mes_clave || String(m.fecha_iso || '').slice(0, 7)) === selectedMonth)
         .filter(m => secFilter === 'ALL' || m.seccion === secFilter)
         .filter(m => ctaFilter === 'ALL' || m.cuenta_id === ctaFilter || m.cuenta_destino_id === ctaFilter)
@@ -2967,6 +2995,7 @@
         document.getElementById('qm-fiducia-id').value = '';
         document.getElementById('qm-desc').value = '';
       }
+      renderPocketAllocationList();
       openModal('modal-quick-move');
       setTimeout(() => document.getElementById('qm-monto').focus(), 80);
     }
@@ -2980,6 +3009,15 @@
           ? 'qm-sec-btn py-2 rounded-lg bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 font-bold shadow-xs'
           : 'qm-sec-btn py-2 rounded-lg text-slate-500';
       });
+
+      const isAporte = sec === 'Aporte Ahorro/Fiducia';
+      const singleLink = document.getElementById('qm-single-linkage');
+      const multiBox = document.getElementById('qm-multi-aporte-box');
+      if (singleLink && multiBox) {
+        singleLink.classList.toggle('hidden', isAporte);
+        multiBox.classList.toggle('hidden', !isAporte);
+        if (isAporte) renderPocketAllocationList();
+      }
 
       const isTransfer = sec === 'Transferencia entre Cuentas';
       const origBox = document.getElementById('qm-cuenta-origen-box');
@@ -3027,35 +3065,264 @@
       if (ficId) document.getElementById('qm-fiducia-id').value = ficId;
     }
 
+    function renderPocketAllocationList() {
+      const container = document.getElementById('qm-pockets-checklist');
+      if (!container) return;
+      const activeMods = state.modulos.filter(m => m.estado !== 'Archivado');
+      if (activeMods.length === 0) {
+        container.innerHTML = `<div class="text-[11px] text-slate-400 py-1.5">No tienes bolsillos creados. Puedes ingresar el monto global directo o crear bolsillos en <strong>Fiducias/Metas</strong>.</div>`;
+        updatePocketAllocationSummary();
+        return;
+      }
+
+      container.innerHTML = activeMods.map(mod => {
+        const fic = state.fiducias.find(f => f.id === mod.fiducia_id);
+        const planAporte = num(mod.aporte_mensual_planeado);
+        return `
+          <div class="qm-pocket-item p-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 flex items-center justify-between gap-2" data-mod-id="${mod.id}" data-fic-id="${esc(mod.fiducia_id || '')}" data-plan="${planAporte}">
+            <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+              <input type="checkbox" onchange="onPocketCheckChange(this)" class="qm-pocket-check w-4 h-4 rounded accent-emerald-600 shrink-0" />
+              <div class="min-w-0">
+                <div class="text-xs font-bold truncate">${esc(mod.nombre)}</div>
+                <div class="text-[10px] text-slate-400 truncate">${fic ? esc(fic.nombre) : 'Sin fiducia'} · Plan: ${fmtMoney(planAporte)}</div>
+              </div>
+            </label>
+            <div class="relative w-28 shrink-0">
+              <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">$</span>
+              <input type="text" inputmode="decimal" oninput="formatCurrencyInput(this); onPocketAmountInput(this);" placeholder="0" class="qm-pocket-amount w-full pl-5 pr-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-right tabular-nums" />
+            </div>
+          </div>
+        `;
+      }).join('');
+      updatePocketAllocationSummary();
+    }
+
+    function onPocketCheckChange(chk) {
+      const row = chk.closest('.qm-pocket-item');
+      const amtInput = row.querySelector('.qm-pocket-amount');
+      const planVal = num(row.getAttribute('data-plan'));
+      if (chk.checked && parseMoney(amtInput.value) === 0 && planVal > 0) {
+        amtInput.value = formatNumberPlain(planVal);
+      } else if (!chk.checked) {
+        amtInput.value = '';
+      }
+      updatePocketAllocationSummary();
+    }
+
+    function onPocketAmountInput(inp) {
+      const row = inp.closest('.qm-pocket-item');
+      const chk = row.querySelector('.qm-pocket-check');
+      const val = parseMoney(inp.value);
+      chk.checked = val > 0;
+      updatePocketAllocationSummary();
+    }
+
+    function fillPlannedPocketAmounts() {
+      document.querySelectorAll('.qm-pocket-item').forEach(row => {
+        const chk = row.querySelector('.qm-pocket-check');
+        const inp = row.querySelector('.qm-pocket-amount');
+        const planVal = num(row.getAttribute('data-plan'));
+        if (planVal > 0) {
+          chk.checked = true;
+          inp.value = formatNumberPlain(planVal);
+        }
+      });
+      updatePocketAllocationSummary();
+    }
+
+    function syncGlobalAmountFromPockets() {
+      const totalAssigned = getAssignedPocketsList().reduce((acc, p) => acc + p.monto, 0);
+      if (totalAssigned <= 0) {
+        showToast('Selecciona bolsillos e indica sus montos primero', 'info');
+        return;
+      }
+      const montoInput = document.getElementById('qm-monto');
+      montoInput.value = formatNumberPlain(totalAssigned);
+      updatePocketAllocationSummary();
+      showToast('Monto global actualizado con la suma de bolsillos', 'success');
+    }
+
+    function getAssignedPocketsList() {
+      const list = [];
+      document.querySelectorAll('.qm-pocket-item').forEach(row => {
+        const chk = row.querySelector('.qm-pocket-check');
+        const inp = row.querySelector('.qm-pocket-amount');
+        const monto = parseMoney(inp.value);
+        if (chk.checked && monto > 0) {
+          const modId = row.getAttribute('data-mod-id');
+          const mod = state.modulos.find(m => m.id === modId);
+          list.push({
+            modulo_meta_id: modId,
+            modulo_nombre: mod ? mod.nombre : 'Bolsillo',
+            fiducia_id: row.getAttribute('data-fic-id') || '',
+            monto
+          });
+        }
+      });
+      return list;
+    }
+
+    function updatePocketAllocationSummary() {
+      const sumEl = document.getElementById('qm-pocket-assigned-sum');
+      const msgEl = document.getElementById('qm-pocket-balance-msg');
+      if (!sumEl || !msgEl) return;
+
+      const globalAmt = parseMoney(document.getElementById('qm-monto').value);
+      const assigned = getAssignedPocketsList().reduce((acc, p) => acc + p.monto, 0);
+      sumEl.textContent = fmtMoney(assigned);
+
+      if (globalAmt <= 0) {
+        msgEl.textContent = assigned > 0 ? `Listo (${assigned} asignado)` : 'Define monto global o bolsillos';
+        msgEl.className = 'font-bold text-slate-500';
+        return;
+      }
+      const diff = globalAmt - assigned;
+      if (diff === 0) {
+        msgEl.textContent = '✓ Cuadra exacto con monto global';
+        msgEl.className = 'font-bold text-emerald-600';
+      } else if (diff > 0) {
+        msgEl.textContent = `Falta asignar: ${fmtMoney(diff)}`;
+        msgEl.className = 'font-bold text-amber-600';
+      } else {
+        msgEl.textContent = `Excede global en: ${fmtMoney(Math.abs(diff))}`;
+        msgEl.className = 'font-bold text-rose-600';
+      }
+    }
+
+    document.addEventListener('input', (e) => {
+      if (e.target && e.target.id === 'qm-monto' && currentQmSection === 'Aporte Ahorro/Fiducia') {
+        updatePocketAllocationSummary();
+      }
+    });
+
     function saveQuickMove() {
+      const fecha = document.getElementById('qm-fecha').value || todayIso();
+      const existingId = document.getElementById('qm-id').value;
+      const responsable = document.getElementById('qm-responsable').value;
+      const medioPago = document.getElementById('qm-medio').value;
+      const cuentaId = document.getElementById('qm-cuenta-id').value || '';
+      const cuentaDestId = currentQmSection === 'Transferencia entre Cuentas' ? (document.getElementById('qm-cuenta-destino-id').value || '') : '';
+      const naturaleza = document.getElementById('qm-naturaleza').value;
+      const rawDesc = document.getElementById('qm-desc').value.trim();
+
+      // Multi-pocket Aporte Fiducia mode: one global movement + individual pocket/fiducia allocations without duplicating cashflow
+      if (currentQmSection === 'Aporte Ahorro/Fiducia' && !existingId) {
+        const assignedPockets = getAssignedPocketsList();
+        const assignedSum = assignedPockets.reduce((acc, p) => acc + p.monto, 0);
+        let globalMonto = parseMoney(document.getElementById('qm-monto').value);
+
+        if (globalMonto <= 0 && assignedSum > 0) {
+          globalMonto = assignedSum;
+        }
+        if (globalMonto <= 0) {
+          showToast('Ingresa un monto global o asigna montos a los bolsillos', 'error');
+          return;
+        }
+        if (assignedPockets.length > 0 && assignedSum > globalMonto) {
+          showToast('La suma de bolsillos supera el monto global ingresado', 'error');
+          return;
+        }
+
+        const cat = document.getElementById('qm-categoria').value.trim() || 'Ahorro / Fiducias';
+        const subNames = assignedPockets.map(p => p.modulo_nombre).join(', ');
+        const sub = document.getElementById('qm-subcategoria').value.trim() || (subNames || 'Aporte Consolidado Fiducia');
+        const desc = rawDesc || (assignedPockets.length > 0 ? `Consignación fiducia (${subNames})` : sub);
+        const batchId = uid('grp');
+        const createdAt = new Date().toISOString();
+        const toUpsert = [];
+
+        if (assignedPockets.length > 0) {
+          // 1. Single consolidated cashflow movement for the global amount consigned
+          const globalMov = {
+            id: uid('mov'),
+            fecha_iso: fecha,
+            mes_clave: fecha.slice(0, 7),
+            seccion: 'Aporte Ahorro/Fiducia',
+            naturaleza: naturaleza === 'N/A' ? 'Provisión/Meta' : naturaleza,
+            categoria: cat,
+            subcategoria: sub,
+            descripcion: desc,
+            monto: globalMonto,
+            responsable,
+            medio_pago: medioPago,
+            origen: 'Manual',
+            modulo_meta_id: '',
+            fiducia_id: assignedPockets[0].fiducia_id || '',
+            cuenta_id: cuentaId,
+            cuenta_destino_id: '',
+            hash_dedup: buildDedupHash(fecha, globalMonto, `${desc}|${batchId}`),
+            created_at: createdAt
+          };
+          state.movimientos.push(globalMov);
+          toUpsert.push(globalMov);
+
+          // 2. Pocket allocation records (excluded from month cashflow double-count via _alloc_batch tag)
+          assignedPockets.forEach(p => {
+            const allocMov = {
+              id: uid('mov'),
+              fecha_iso: fecha,
+              mes_clave: fecha.slice(0, 7),
+              seccion: 'Aporte Ahorro/Fiducia',
+              naturaleza: 'Provisión/Meta',
+              categoria: cat,
+              subcategoria: p.modulo_nombre,
+              descripcion: `${desc} [Bolsillo: ${p.modulo_nombre}]`,
+              monto: p.monto,
+              responsable,
+              medio_pago: medioPago,
+              origen: 'Manual',
+              modulo_meta_id: p.modulo_meta_id,
+              fiducia_id: p.fiducia_id,
+              cuenta_id: '',
+              cuenta_destino_id: '',
+              hash_dedup: buildDedupHash(fecha, p.monto, `${batchId}|${p.modulo_meta_id}`),
+              created_at: createdAt
+            };
+            state.movimientos.push(allocMov);
+            toUpsert.push(allocMov);
+          });
+
+          const unallocated = globalMonto - assignedSum;
+          selectedMonth = fecha.slice(0, 7);
+          enqueueSync('upsert_movimientos', toUpsert);
+          closeModal('modal-quick-move');
+          renderAll();
+          showToast(
+            unallocated > 0
+              ? `Aporte global ${fmtMoney(globalMonto)} guardado (${fmtMoney(unallocated)} sin asignar a bolsillo)`
+              : `Aporte global ${fmtMoney(globalMonto)} distribuido en ${assignedPockets.length} bolsillos`,
+            'success'
+          );
+          return;
+        }
+      }
+
       const monto = parseMoney(document.getElementById('qm-monto').value);
       if (monto <= 0) {
         showToast('Ingresa un monto mayor a cero', 'error');
         return;
       }
-      const fecha = document.getElementById('qm-fecha').value || todayIso();
       const cat = document.getElementById('qm-categoria').value.trim() || (currentQmSection === 'Transferencia entre Cuentas' ? 'Traslado Interno' : 'General');
       const sub = document.getElementById('qm-subcategoria').value.trim() || cat;
-      const desc = document.getElementById('qm-desc').value.trim() || sub;
-      const existingId = document.getElementById('qm-id').value;
+      const desc = rawDesc || sub;
 
       const mov = {
         id: existingId || uid('mov'),
         fecha_iso: fecha,
         mes_clave: fecha.slice(0, 7),
         seccion: currentQmSection,
-        naturaleza: document.getElementById('qm-naturaleza').value,
+        naturaleza,
         categoria: cat,
         subcategoria: sub,
         descripcion: desc,
         monto: monto,
-        responsable: document.getElementById('qm-responsable').value,
-        medio_pago: document.getElementById('qm-medio').value,
+        responsable,
+        medio_pago: medioPago,
         origen: 'Manual',
         modulo_meta_id: document.getElementById('qm-modulo-id').value || '',
         fiducia_id: document.getElementById('qm-fiducia-id').value || '',
-        cuenta_id: document.getElementById('qm-cuenta-id').value || '',
-        cuenta_destino_id: currentQmSection === 'Transferencia entre Cuentas' ? (document.getElementById('qm-cuenta-destino-id').value || '') : '',
+        cuenta_id: cuentaId,
+        cuenta_destino_id: cuentaDestId,
         hash_dedup: buildDedupHash(fecha, monto, desc),
         created_at: new Date().toISOString()
       };
