@@ -1159,8 +1159,14 @@
         <label class="block text-[11px] font-medium text-slate-500 mb-1">Categoría / Rubro</label>
         <div id="qm-cat-chips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
         <div class="grid grid-cols-2 gap-2 mt-1.5">
-          <input id="qm-categoria" type="text" placeholder="Categoría" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
-          <input id="qm-subcategoria" type="text" placeholder="Subcategoría" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+          <div>
+            <select id="qm-categoria-select" onchange="handleQmCategorySelectChange()" class="hidden w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"></select>
+            <input id="qm-categoria" type="text" placeholder="Categoría" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+          </div>
+          <div>
+            <select id="qm-subcategoria-select" onchange="handleQmSubcategorySelectChange()" class="hidden w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"></select>
+            <input id="qm-subcategoria" type="text" placeholder="Subcategoría" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+          </div>
         </div>
       </div>
 
@@ -4115,6 +4121,9 @@
         document.getElementById('qm-cuenta-destino-id').value = mov.cuenta_destino_id || '';
         document.getElementById('qm-categoria').value = mov.categoria || '';
         document.getElementById('qm-subcategoria').value = mov.subcategoria || '';
+        if (mov.seccion === 'Transferencia entre Cuentas') {
+          populateQmCategoryDropdowns(mov.categoria || '', mov.subcategoria || '');
+        }
         document.getElementById('qm-fecha').value = mov.fecha_iso || todayIso();
         document.getElementById('qm-naturaleza').value = mov.naturaleza || 'Variable';
         document.getElementById('qm-responsable').value = mov.responsable || state.config.integrante_a;
@@ -4186,10 +4195,24 @@
         if (isAporte) renderPocketAllocationList();
       }
 
-      // 2. Category / Subcategory block: hidden on Aporte Fiducia
+      // 2. Category / Subcategory block: hidden on Aporte Fiducia; dropdowns in Entre Cuentas
       const catWrap = document.getElementById('qm-cat-section-wrap');
       if (catWrap) {
         catWrap.classList.toggle('hidden', isAporte);
+      }
+      const qmCatSel = document.getElementById('qm-categoria-select');
+      const qmCatInp = document.getElementById('qm-categoria');
+      const qmSubSel = document.getElementById('qm-subcategoria-select');
+      const qmSubInp = document.getElementById('qm-subcategoria');
+      if (qmCatSel && qmCatInp && qmSubSel && qmSubInp) {
+        if (isTransfer) {
+          populateQmCategoryDropdowns(qmCatInp.value.trim(), qmSubInp.value.trim());
+        } else {
+          qmCatSel.classList.add('hidden');
+          qmSubSel.classList.add('hidden');
+          qmCatInp.classList.remove('hidden', 'mt-1.5', 'border-emerald-400');
+          qmSubInp.classList.remove('hidden', 'mt-1.5', 'border-emerald-400');
+        }
       }
 
       // 3. Medio de Pago block: hidden on Entre Cuentas
@@ -4253,9 +4276,176 @@
     function applyQuickChip(cat, sub, nat, modId, ficId) {
       document.getElementById('qm-categoria').value = cat;
       document.getElementById('qm-subcategoria').value = sub;
+      if (currentQmSection === 'Transferencia entre Cuentas') {
+        populateQmCategoryDropdowns(cat, sub);
+      }
       if (nat) document.getElementById('qm-naturaleza').value = nat;
       if (modId) document.getElementById('qm-modulo-id').value = modId;
       if (ficId) document.getElementById('qm-fiducia-id').value = ficId;
+    }
+
+    function dedupeCaseInsensitive(arr) {
+      const seen = new Set();
+      const out = [];
+      arr.forEach(item => {
+        const clean = String(item || '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push(clean);
+        }
+      });
+      return out;
+    }
+
+    function getTransferCategoriesList() {
+      const fromPlan = (state.presupuesto_egresos || []).map(e => e.categoria);
+      const fromMovs = (state.movimientos || []).map(m => m.categoria);
+      const extras = [];
+      if ((state.modulos || []).some(m => m.estado !== 'Archivado')) extras.push('Ahorro / Metas');
+      if ((state.ingresos_plan || []).length > 0) extras.push('Ingresos');
+      return dedupeCaseInsensitive([
+        'Traslado Interno',
+        ...fromPlan,
+        ...fromMovs,
+        ...extras,
+        ...getAvailableCategoriesList()
+      ]);
+    }
+
+    function getTransferSubcategoriesList(catFilter = '') {
+      const normCat = String(catFilter || '').trim().toLowerCase();
+      const list = [];
+
+      if (!normCat || normCat === 'traslado interno') {
+        list.push(
+          'Movimiento entre cuentas / fiducias',
+          'Fondeo gastos del hogar',
+          'Reembolso / Cruce pareja',
+          'Traslado a Fiducia / Ahorro'
+        );
+      }
+
+      (state.presupuesto_egresos || []).forEach(e => {
+        const eCat = String(e.categoria || '').trim().toLowerCase();
+        if (!normCat || eCat === normCat) list.push(e.subcategoria);
+      });
+
+      (state.movimientos || []).forEach(m => {
+        const mCat = String(m.categoria || '').trim().toLowerCase();
+        if (!normCat || mCat === normCat) list.push(m.subcategoria);
+      });
+
+      if (!normCat || normCat === 'ahorro / metas' || normCat === 'ahorro / fiducias') {
+        (state.modulos || []).filter(m => m.estado !== 'Archivado').forEach(m => list.push(m.nombre));
+      }
+
+      if (!normCat || normCat === 'ingresos') {
+        (state.ingresos_plan || []).forEach(i => list.push(i.concepto));
+      }
+
+      return dedupeCaseInsensitive(list);
+    }
+
+    function populateQmCategoryDropdowns(currentCat = '', currentSub = '') {
+      const catSel = document.getElementById('qm-categoria-select');
+      const catInp = document.getElementById('qm-categoria');
+      if (!catSel || !catInp) return;
+
+      const cats = getTransferCategoriesList();
+      catSel.innerHTML =
+        `<option value="">-- Selecciona categoría --</option>` +
+        cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') +
+        `<option value="__OTRO__">+ Otro (crear categoría)...</option>`;
+      catSel.classList.remove('hidden');
+
+      const matchedCat = cats.find(c => c.toLowerCase() === String(currentCat || '').trim().toLowerCase());
+      if (matchedCat) {
+        catSel.value = matchedCat;
+        catInp.value = matchedCat;
+        catInp.classList.add('hidden');
+        catInp.classList.remove('mt-1.5', 'border-emerald-400');
+      } else if (currentCat) {
+        catSel.value = '__OTRO__';
+        catInp.value = currentCat;
+        catInp.classList.remove('hidden');
+        catInp.classList.add('mt-1.5', 'border-emerald-400');
+      } else {
+        catSel.value = '';
+        catInp.value = '';
+        catInp.classList.add('hidden');
+        catInp.classList.remove('mt-1.5', 'border-emerald-400');
+      }
+
+      populateQmSubcategoryDropdown(catSel.value === '__OTRO__' ? '' : (matchedCat || ''), currentSub);
+    }
+
+    function populateQmSubcategoryDropdown(catVal = '', currentSub = '') {
+      const subSel = document.getElementById('qm-subcategoria-select');
+      const subInp = document.getElementById('qm-subcategoria');
+      if (!subSel || !subInp) return;
+
+      const subs = getTransferSubcategoriesList(catVal === '__OTRO__' ? '' : catVal);
+      subSel.innerHTML =
+        `<option value="">-- Selecciona subcategoría --</option>` +
+        subs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('') +
+        `<option value="__OTRO__">+ Otro (crear subcategoría)...</option>`;
+      subSel.classList.remove('hidden');
+
+      const matchedSub = subs.find(s => s.toLowerCase() === String(currentSub || '').trim().toLowerCase());
+      if (matchedSub) {
+        subSel.value = matchedSub;
+        subInp.value = matchedSub;
+        subInp.classList.add('hidden');
+        subInp.classList.remove('mt-1.5', 'border-emerald-400');
+      } else if (currentSub) {
+        subSel.value = '__OTRO__';
+        subInp.value = currentSub;
+        subInp.classList.remove('hidden');
+        subInp.classList.add('mt-1.5', 'border-emerald-400');
+      } else {
+        subSel.value = '';
+        subInp.value = '';
+        subInp.classList.add('hidden');
+        subInp.classList.remove('mt-1.5', 'border-emerald-400');
+      }
+    }
+
+    function handleQmCategorySelectChange() {
+      const catSel = document.getElementById('qm-categoria-select');
+      const catInp = document.getElementById('qm-categoria');
+      if (!catSel || !catInp) return;
+      const val = catSel.value;
+      if (val === '__OTRO__') {
+        catInp.classList.remove('hidden');
+        catInp.classList.add('mt-1.5', 'border-emerald-400');
+        catInp.value = '';
+        catInp.focus();
+        populateQmSubcategoryDropdown('', '');
+      } else {
+        catInp.classList.add('hidden');
+        catInp.classList.remove('mt-1.5', 'border-emerald-400');
+        catInp.value = val;
+        populateQmSubcategoryDropdown(val, '');
+      }
+    }
+
+    function handleQmSubcategorySelectChange() {
+      const subSel = document.getElementById('qm-subcategoria-select');
+      const subInp = document.getElementById('qm-subcategoria');
+      if (!subSel || !subInp) return;
+      const val = subSel.value;
+      if (val === '__OTRO__') {
+        subInp.classList.remove('hidden');
+        subInp.classList.add('mt-1.5', 'border-emerald-400');
+        subInp.value = '';
+        subInp.focus();
+      } else {
+        subInp.classList.add('hidden');
+        subInp.classList.remove('mt-1.5', 'border-emerald-400');
+        subInp.value = val;
+      }
     }
 
     function renderPocketAllocationList() {
@@ -4491,8 +4681,16 @@
         showToast('Ingresa un monto distinto de cero', 'error');
         return;
       }
-      const cat = document.getElementById('qm-categoria').value.trim() || (currentQmSection === 'Transferencia entre Cuentas' ? 'Traslado Interno' : 'General');
-      const sub = document.getElementById('qm-subcategoria').value.trim() || cat;
+      let catRaw = document.getElementById('qm-categoria').value.trim();
+      let subRaw = document.getElementById('qm-subcategoria').value.trim();
+      if (currentQmSection === 'Transferencia entre Cuentas') {
+        const catSelVal = document.getElementById('qm-categoria-select')?.value || '';
+        const subSelVal = document.getElementById('qm-subcategoria-select')?.value || '';
+        catRaw = catSelVal === '__OTRO__' ? catRaw : (catRaw || catSelVal);
+        subRaw = subSelVal === '__OTRO__' ? subRaw : (subRaw || subSelVal);
+      }
+      const cat = catRaw || (currentQmSection === 'Transferencia entre Cuentas' ? 'Traslado Interno' : 'General');
+      const sub = subRaw || cat;
       const desc = rawDesc || sub;
 
       const mov = {
