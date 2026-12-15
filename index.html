@@ -254,7 +254,7 @@
           <button onclick="changeMonth(-1)" aria-label="Mes anterior" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 transition">
             <i data-lucide="chevron-left" class="w-4 h-4"></i>
           </button>
-          <span id="hdr-month-label" class="px-2 text-xs font-bold capitalize min-w-[84px] text-center tabular-nums">Dic 2026</span>
+          <span id="hdr-month-label" class="px-2 text-xs font-bold min-w-[92px] text-center tabular-nums leading-tight">Dic 2026</span>
           <button onclick="changeMonth(1)" aria-label="Mes siguiente" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 transition">
             <i data-lucide="chevron-right" class="w-4 h-4"></i>
           </button>
@@ -998,14 +998,15 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs text-slate-500 mb-1">Día corte mes</label>
-              <input id="cfg-dia-inicio" type="number" min="1" max="28" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+              <label class="block text-xs text-slate-500 mb-1">Día corte mes (1–28)</label>
+              <input id="cfg-dia-inicio" type="number" min="1" max="28" oninput="updateCyclePreviewHint()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold tabular-nums" />
             </div>
             <div>
               <label class="block text-xs text-slate-500 mb-1">Fecha Inicio Saldos</label>
               <input id="cfg-fecha-inicio" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
             </div>
           </div>
+          <div id="cfg-cycle-preview" class="text-[11px] px-3 py-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-900/50 text-emerald-800 dark:text-emerald-200"></div>
           <button onclick="saveHouseholdProfile()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold">
             Actualizar Perfil
           </button>
@@ -1892,6 +1893,7 @@
     let syncQueue = [];
     let activeTab = 'flujo';
     let selectedMonth = getCurrentMonthKey();
+    let hasUserNavigatedPeriod = false;
     let ingresoFilterPersona = 'ALL';
     let charts = { budget: null, responsable: null, fiducias: null };
     let importState = { rawRows: [], headers: [], preview: [] };
@@ -1901,6 +1903,7 @@
     // =========================================================================
     document.addEventListener('DOMContentLoaded', async () => {
       loadFromLocalStorage();
+      selectedMonth = getCurrentPeriodKey();
       applyTheme(state.config.modo_tema || 'light');
       updateHeaderUI();
       lucide.createIcons();
@@ -2106,6 +2109,9 @@
       if (Array.isArray(remote.tarjetas_credito) && (remote.tarjetas_credito.length > 0 || state.tarjetas_credito.length === 0)) state.tarjetas_credito = remote.tarjetas_credito;
       if (Array.isArray(remote.reglas) && (remote.reglas.length > 0 || state.reglas.length === 0)) state.reglas = remote.reglas;
       normalizeStateRecords();
+      if (!hasUserNavigatedPeriod) {
+        selectedMonth = getCurrentPeriodKey();
+      }
       applyTheme(state.config.modo_tema || 'light');
     }
 
@@ -2351,7 +2357,7 @@
         loadStarterCoupleTemplate(intA, intB);
       }
 
-      selectedMonth = fechaCorte.slice(0, 7);
+      selectedMonth = getPeriodKeyForDate(fechaCorte);
       saveToLocalStorage();
       if (connSettings.mode === 'cloud') {
         await pushFullStateToCloud(false);
@@ -2454,7 +2460,100 @@
       }
     }
 
+    function toIsoDateLocal(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function parseLocalDate(isoStr) {
+      const clean = normDateIso(isoStr);
+      if (!clean) return new Date();
+      const [y, m, d] = clean.split('-').map(Number);
+      return new Date(y, (m || 1) - 1, d || 1);
+    }
+
+    function capShortMonth(idx) {
+      const raw = MESES_ES[((idx % 12) + 12) % 12] || 'ene';
+      return raw.charAt(0).toUpperCase() + raw.slice(1, 3);
+    }
+
+    function getCycleStartDay(customVal = null) {
+      const raw = customVal !== null && customVal !== undefined ? customVal : state.config?.dia_inicio_mes;
+      const parsed = parseInt(raw, 10);
+      if (isNaN(parsed) || parsed < 1) return 1;
+      return Math.min(parsed, 28);
+    }
+
+    function getPeriodRange(monthKey, customStartDay = null) {
+      const safeKey = normMonthKey(monthKey) || getCurrentMonthKey();
+      const [y, m] = safeKey.split('-').map(Number);
+      const startDay = getCycleStartDay(customStartDay);
+
+      let startDate, endDate, prevDayDate, label, yearLabel;
+      if (startDay <= 1) {
+        startDate = new Date(y, m - 1, 1);
+        endDate = new Date(y, m, 0);
+        prevDayDate = new Date(y, m - 1, 0);
+        label = `${capShortMonth(m - 1)} ${y}`;
+        yearLabel = '';
+      } else {
+        startDate = new Date(y, m - 1, startDay);
+        endDate = new Date(y, m, startDay - 1);
+        prevDayDate = new Date(y, m - 1, startDay - 1);
+        const startMon = capShortMonth(startDate.getMonth());
+        const endMon = capShortMonth(endDate.getMonth());
+        label = `${startDate.getDate()} ${startMon} – ${endDate.getDate()} ${endMon}`;
+        yearLabel = startDate.getFullYear() === endDate.getFullYear()
+          ? String(startDate.getFullYear())
+          : `${startDate.getFullYear()}–${String(endDate.getFullYear()).slice(-2)}`;
+      }
+
+      const startIso = toIsoDateLocal(startDate);
+      const endIso = toIsoDateLocal(endDate);
+      const prevDayIso = toIsoDateLocal(prevDayDate);
+      const totalDays = Math.max(Math.round((endDate - startDate) / 86400000) + 1, 1);
+
+      return {
+        periodKey: safeKey,
+        startDay,
+        startDate,
+        endDate,
+        startIso,
+        endIso,
+        prevDayIso,
+        totalDays,
+        label,
+        yearLabel,
+        fullLabel: yearLabel ? `${label} (${yearLabel})` : label
+      };
+    }
+
+    function getPeriodKeyForDate(dateIso, customStartDay = null) {
+      const clean = normDateIso(dateIso) || todayIso();
+      const [y, m, d] = clean.split('-').map(Number);
+      const startDay = getCycleStartDay(customStartDay);
+      if (startDay <= 1 || d >= startDay) {
+        return `${y}-${String(m).padStart(2, '0')}`;
+      }
+      const prev = new Date(y, m - 2, 1);
+      return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getCurrentPeriodKey(customStartDay = null) {
+      return getPeriodKeyForDate(todayIso(), customStartDay);
+    }
+
+    function isMovementInPeriod(mov, periodKey) {
+      const range = getPeriodRange(periodKey);
+      const fIso = normDateIso(mov.fecha_iso);
+      if (fIso) {
+        return fIso >= range.startIso && fIso <= range.endIso;
+      }
+      const mk = normMonthKey(mov.mes_clave);
+      return mk === periodKey;
+    }
+
     function changeMonth(delta) {
+      hasUserNavigatedPeriod = true;
       const [y, m] = selectedMonth.split('-').map(Number);
       const d = new Date(y, m - 1 + delta, 1);
       selectedMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -2464,16 +2563,37 @@
 
     function updateHeaderUI() {
       document.getElementById('hdr-pareja-nombre').textContent = state.config.nombre_pareja || 'Nexo Finanzas';
-      const [y, m] = selectedMonth.split('-').map(Number);
-      const label = `${MESES_ES[m - 1].slice(0, 3)} ${y}`;
-      document.getElementById('hdr-month-label').textContent = label;
+      const range = getPeriodRange(selectedMonth);
+      const lblEl = document.getElementById('hdr-month-label');
+      if (lblEl) {
+        lblEl.title = `Ciclo activo: ${range.startIso} a ${range.endIso}`;
+        if (range.startDay > 1) {
+          lblEl.innerHTML = `<span class="block whitespace-nowrap">${esc(range.label)}</span><span class="block text-[9px] font-medium text-slate-400 leading-none">${esc(range.yearLabel)}</span>`;
+        } else {
+          lblEl.textContent = range.label;
+        }
+      }
       const corteBadge = document.getElementById('hdr-fecha-corte-badge');
       if (corteBadge) {
+        const cycleNote = range.startDay > 1 ? ` · Ciclo: ${range.label}` : '';
         corteBadge.textContent = state.config.fecha_inicio_saldos
-          ? `Corte inicial: ${state.config.fecha_inicio_saldos}`
-          : 'Sin fecha corte';
+          ? `Corte inicial: ${state.config.fecha_inicio_saldos}${cycleNote}`
+          : (range.startDay > 1 ? `Ciclo: ${range.label}` : 'Sin fecha corte');
       }
       updateSyncPill(syncQueue.length > 0 ? 'pending' : (connSettings.mode === 'cloud' ? 'synced' : 'local'));
+    }
+
+    function updateCyclePreviewHint() {
+      const box = document.getElementById('cfg-cycle-preview');
+      if (!box) return;
+      const inp = document.getElementById('cfg-dia-inicio');
+      const dayVal = getCycleStartDay(inp ? inp.value : state.config.dia_inicio_mes);
+      const sample = getPeriodRange(selectedMonth, dayVal);
+      if (dayVal <= 1) {
+        box.innerHTML = `<strong>Ciclo mensual calendario:</strong> del día <strong>1</strong> al último día de cada mes (ejemplo activo: <strong>${esc(sample.label)}</strong> · ${sample.startIso} a ${sample.endIso}).`;
+      } else {
+        box.innerHTML = `<strong>Ciclo mensual automático:</strong> inicia el día <strong>${dayVal}</strong> de cada mes y cierra el día <strong>${dayVal - 1}</strong> del mes siguiente (ejemplo activo: <strong>${esc(sample.fullLabel)}</strong> · ${sample.startIso} a ${sample.endIso}).`;
+      }
     }
 
     // =========================================================================
@@ -2527,11 +2647,10 @@
     }
 
     function getAllCuentasAnalytics(selectedMonthKey) {
-      const [y, m] = selectedMonthKey.split('-').map(Number);
-      const prevMonthEnd = new Date(y, m - 1, 0).toISOString().slice(0, 10);
-      const currMonthEnd = new Date(y, m, 0).toISOString().slice(0, 10);
+      const range = getPeriodRange(selectedMonthKey);
       const today = todayIso();
-      const refDate = selectedMonthKey === getCurrentMonthKey() ? today : currMonthEnd;
+      const isCurrentCycle = today >= range.startIso && today <= range.endIso;
+      const refDate = isCurrentCycle ? today : range.endIso;
 
       const activeCuentas = state.cuentas.filter(c => c.estado !== 'Archivada');
       let totalConsolidadoActual = 0;
@@ -2540,15 +2659,15 @@
 
       const details = activeCuentas.map(c => {
         const curr = getCuentaBalanceUpTo(c, refDate);
-        const startOfMonth = getCuentaBalanceUpTo(c, prevMonthEnd);
+        const startOfMonth = getCuentaBalanceUpTo(c, range.prevDayIso);
         const incluir = c.incluir_en_flujo !== false && String(c.incluir_en_flujo).toUpperCase() !== 'FALSE';
 
         totalConsolidadoActual += curr.saldoActual;
         if (incluir) {
           totalFlujoOperativoActual += curr.saldoActual;
-          // Si la cuenta arrancó dentro de este mismo mes, su saldo inicial del mes es su saldo_inicial
-          const cutoffMonth = (curr.cutoff || '').slice(0, 7);
-          saldoInicioMesFlujo += (cutoffMonth >= selectedMonthKey) ? curr.saldoInicial : startOfMonth.saldoActual;
+          // Si la cuenta arrancó dentro de este mismo ciclo (o después), su saldo inicial del ciclo es su saldo_inicial
+          const cutoffIso = normDateIso(curr.cutoff) || '1900-01-01';
+          saldoInicioMesFlujo += (cutoffIso >= range.startIso) ? curr.saldoInicial : startOfMonth.saldoActual;
         }
 
         return Object.assign({}, c, {
@@ -2659,12 +2778,12 @@
 
       const planAhorroMes = planAhorroManual + planBolsillosProgramados;
 
-      // 3. Actual Movements for Month (respecting global cutoff if set)
-      const globalCutoff = state.config.fecha_inicio_saldos || '1900-01-01';
+      // 3. Actual Movements for Active Cycle (respecting global cutoff if set)
+      const periodRange = getPeriodRange(monthKey);
+      const globalCutoff = normDateIso(state.config.fecha_inicio_saldos) || '1900-01-01';
       const monthMovs = state.movimientos.filter(m => {
-        const mk = m.mes_clave || String(m.fecha_iso || '').slice(0, 7);
-        const fIso = String(m.fecha_iso || '');
-        if (mk !== monthKey && !fIso.startsWith(monthKey)) return false;
+        if (!isMovementInPeriod(m, monthKey)) return false;
+        const fIso = normDateIso(m.fecha_iso);
         if (fIso && globalCutoff && fIso < globalCutoff) return false;
         return true;
       });
@@ -2736,6 +2855,7 @@
       const tasaAhorroReal = realIngTotal > 0 ? (realAporteAhorro / realIngTotal) * 100 : 0;
 
       return {
+        periodRange,
         cuentasInfo,
         planIngTotal, planIngFijo, planIngVar, planIngByPerson,
         planGastoMes, planAhorroMes,
@@ -2959,9 +3079,15 @@
 
       // Burn Rate
       const spendPct = m.planGastoMes > 0 ? (m.realGastoMes / m.planGastoMes) * 100 : 0;
-      const timePct = calcMonthTimeProgress(selectedMonth, Number(state.config.dia_inicio_mes) || 1);
+      const timePct = calcMonthTimeProgress(selectedMonth, getCycleStartDay());
       document.getElementById('burn-spend-pct').textContent = `${spendPct.toFixed(0)}%`;
       document.getElementById('burn-time-pct').textContent = `${timePct.toFixed(0)}%`;
+      const burnHintEl = document.getElementById('burn-hint');
+      if (burnHintEl && m.periodRange) {
+        burnHintEl.textContent = m.periodRange.startDay > 1
+          ? `Ciclo ${m.periodRange.fullLabel} (${m.periodRange.totalDays} días): la línea vertical marca el avance del ciclo frente al consumo.`
+          : 'La línea vertical marca el avance del calendario frente al consumo mensual.';
+      }
 
       const bar = document.getElementById('burn-spend-bar');
       bar.style.width = `${Math.min(spendPct, 100)}%`;
@@ -3935,7 +4061,7 @@
           const isPocketSubRow = m.seccion === 'Aporte Ahorro/Fiducia' && String(m.descripcion || '').includes('[Bolsillo:') && !m.cuenta_id;
           return !isPocketSubRow || search.length > 0;
         })
-        .filter(m => (m.mes_clave || String(m.fecha_iso || '').slice(0, 7)) === selectedMonth)
+        .filter(m => isMovementInPeriod(m, selectedMonth))
         .filter(m => secFilter === 'ALL' || m.seccion === secFilter)
         .filter(m => ctaFilter === 'ALL' || m.cuenta_id === ctaFilter || m.cuenta_destino_id === ctaFilter)
         .filter(m => !search || `${m.categoria} ${m.subcategoria} ${m.descripcion} ${m.responsable}`.toLowerCase().includes(search))
@@ -3985,7 +4111,8 @@
       document.getElementById('cfg-int-a').value = state.config.integrante_a || '';
       document.getElementById('cfg-int-b').value = state.config.integrante_b || '';
       document.getElementById('cfg-moneda').value = `${state.config.moneda || 'COP'}|${state.config.locale || 'es-CO'}`;
-      document.getElementById('cfg-dia-inicio').value = state.config.dia_inicio_mes || '1';
+      document.getElementById('cfg-dia-inicio').value = getCycleStartDay();
+      updateCyclePreviewHint();
       document.getElementById('cfg-fecha-inicio').value = state.config.fecha_inicio_saldos || '';
       document.getElementById('rules-count-badge').textContent = state.reglas.length;
       document.getElementById('cfg-queue-count').textContent = syncQueue.length;
@@ -4664,7 +4791,7 @@
             toUpsert.push(allocMov);
           });
 
-          selectedMonth = fecha.slice(0, 7);
+          selectedMonth = getPeriodKeyForDate(fecha);
           enqueueSync('upsert_movimientos', toUpsert);
           closeModal('modal-quick-move');
           renderAll();
@@ -4718,7 +4845,7 @@
       if (idx >= 0) state.movimientos[idx] = mov;
       else state.movimientos.push(mov);
 
-      selectedMonth = mov.mes_clave;
+      selectedMonth = getPeriodKeyForDate(mov.fecha_iso);
       enqueueSync('upsert_movimientos', [mov]);
       closeModal('modal-quick-move');
       renderAll();
@@ -5584,12 +5711,16 @@
       state.config.integrante_b = document.getElementById('cfg-int-b').value.trim() || 'Integrante B';
       state.config.moneda = moneda;
       state.config.locale = locale;
-      state.config.dia_inicio_mes = document.getElementById('cfg-dia-inicio').value || '1';
+      const clampedDay = getCycleStartDay(document.getElementById('cfg-dia-inicio').value);
+      state.config.dia_inicio_mes = String(clampedDay);
+      document.getElementById('cfg-dia-inicio').value = clampedDay;
       state.config.fecha_inicio_saldos = document.getElementById('cfg-fecha-inicio').value || '';
 
       enqueueSync('save_config', state.config);
+      updateCyclePreviewHint();
       renderAll();
-      showToast('Perfil del hogar actualizado', 'success');
+      const updatedRange = getPeriodRange(selectedMonth);
+      showToast(`Perfil actualizado · Ciclo: ${updatedRange.fullLabel}`, 'success');
     }
 
     function exportFamilyTemplate() {
@@ -5831,14 +5962,13 @@
     }
 
     function calcMonthTimeProgress(monthKey, startDay) {
-      const now = new Date();
-      const currentKey = getCurrentMonthKey();
-      if (monthKey < currentKey) return 100;
-      if (monthKey > currentKey) return 0;
-      const [y, m] = monthKey.split('-').map(Number);
-      const daysInMonth = new Date(y, m, 0).getDate();
-      const day = Math.max(now.getDate() - startDay + 1, 1);
-      return Math.min(Math.max((day / daysInMonth) * 100, 3), 100);
+      const range = getPeriodRange(monthKey, startDay);
+      const today = todayIso();
+      if (today > range.endIso) return 100;
+      if (today < range.startIso) return 0;
+      const todayDt = parseLocalDate(today);
+      const elapsedDays = Math.floor((todayDt - range.startDate) / 86400000) + 1;
+      return Math.min(Math.max((elapsedDays / range.totalDays) * 100, 3), 100);
     }
 
     function getCurrentMonthKey() {
@@ -5936,8 +6066,7 @@
       const systemMonthMovs = state.movimientos.filter(m => {
         const isPocketSubRow = m.seccion === 'Aporte Ahorro/Fiducia' && String(m.descripcion || '').includes('[Bolsillo:') && !m.cuenta_id;
         if (isPocketSubRow) return false;
-        const mk = m.mes_clave || String(m.fecha_iso || '').slice(0, 7);
-        if (mk !== selectedMonth) return false;
+        if (!isMovementInPeriod(m, selectedMonth)) return false;
         if (cuentaId && m.cuenta_id && m.cuenta_id !== cuentaId) return false;
         return true;
       });
@@ -6201,7 +6330,7 @@
         };
 
         state.movimientos.push(mov);
-        selectedMonth = mov.mes_clave;
+        selectedMonth = getPeriodKeyForDate(mov.fecha_iso);
         enqueueSync('upsert_movimientos', [mov]);
         renderAll();
         return `Listo, registré el movimiento en **${mov.mes_clave}**:\n• **Sección:** ${mov.seccion}\n• **Categoría:** ${mov.categoria}\n• **Monto:** ${fmtMoney(mov.monto)}\n• **Descripción:** ${mov.descripcion}\nYa quedó reflejado en tus tableros y en cola de sincronización.`;
@@ -6220,7 +6349,7 @@
 
       if (/concil|extracto|tarjeta|diferencia|cruce/.test(ql)) {
         const diff = m.saldoBancoReportado - m.saldoFinalRealCalc;
-        return `Para el mes **${selectedMonth}**, el saldo calculado en cuentas es **${fmtMoney(m.saldoFinalRealCalc)}** frente a **${fmtMoney(m.saldoBancoReportado)}** reportado en banco (diferencia: **${fmtMoney(diff)}**). Ve a **Movs/Ajustes → Importar Banco** para ver el instructivo, cargar tu extracto y ejecutar **Cruzar**.`;
+        return `Para el ciclo **${getPeriodRange(selectedMonth).fullLabel}**, el saldo calculado en cuentas es **${fmtMoney(m.saldoFinalRealCalc)}** frente a **${fmtMoney(m.saldoBancoReportado)}** reportado en banco (diferencia: **${fmtMoney(diff)}**). Ve a **Movs/Ajustes → Importar Banco** para ver el instructivo, cargar tu extracto y ejecutar **Cruzar**.`;
       }
 
       if (/4x1000|4 x 1000|gravamen|gmf|debitar|de que cuenta|qué cuenta|optimiz/.test(ql)) {
@@ -6239,19 +6368,19 @@
           return `${idx + 1}. **${c.nombre}** (${c.titular}): **${fmtMoney(c.saldoActual)}** — *${ex}*`;
         }).join('\n');
         const top = sortedCtas[0];
-        return `Para minimizar el **4x1000 (GMF)** en **${selectedMonth}**, prioriza debitar directamente desde **${top.nombre}** (${fmtMoney(top.saldoActual)}) sin hacer traslados intermedios entre cuentas:\n${lines}\n\n*Tip operativo:* Cada rubro en **Plan vs Ejecución** ya te indica automáticamente de qué cuenta debitarlo según su saldo y exención.`;
+        return `Para minimizar el **4x1000 (GMF)** en **${getPeriodRange(selectedMonth).fullLabel}**, prioriza debitar directamente desde **${top.nombre}** (${fmtMoney(top.saldoActual)}) sin hacer traslados intermedios entre cuentas:\n${lines}\n\n*Tip operativo:* Cada rubro en **Plan vs Ejecución** ya te indica automáticamente de qué cuenta debitarlo según su saldo y exención.`;
       }
 
       if (/ritmo|burn|gasto|categor/.test(ql)) {
         const spendPct = m.planGastoMes > 0 ? (m.realGastoMes / m.planGastoMes) * 100 : 0;
-        const timePct = calcMonthTimeProgress(selectedMonth, Number(state.config.dia_inicio_mes) || 1);
+        const timePct = calcMonthTimeProgress(selectedMonth, getCycleStartDay());
         const topCat = [...m.catList].sort((a, b) => b.real - a.real)[0];
         const topMsg = topCat ? ` La categoría con mayor consumo es **${topCat.categoria}** (${fmtMoney(topCat.real)}).` : '';
         return `Llevas **${spendPct.toFixed(0)}%** del presupuesto de gastos ejecutado frente a un **${timePct.toFixed(0)}%** de avance del mes.${topMsg}`;
       }
 
       const totalLiquido = m.cuentasInfo.totalConsolidadoActual + pf.totalMercado;
-      return `En **${selectedMonth}** tu **Liquidez Consolidada** es **${fmtMoney(totalLiquido)}** (**${fmtMoney(m.cuentasInfo.totalConsolidadoActual)}** en cuentas + **${fmtMoney(pf.totalMercado)}** en fiducias). Ingresos reales: **${fmtMoney(m.realIngTotal)}** vs. Plan **${fmtMoney(m.planIngTotal)}**; Gastos reales: **${fmtMoney(m.realGastoMes)}** vs. Ppto **${fmtMoney(m.planGastoMes)}**; Flujo neto: **${fmtMoney(m.flujoNetoMesReal)}**.`;
+      return `En **${getPeriodRange(selectedMonth).fullLabel}** tu **Liquidez Consolidada** es **${fmtMoney(totalLiquido)}** (**${fmtMoney(m.cuentasInfo.totalConsolidadoActual)}** en cuentas + **${fmtMoney(pf.totalMercado)}** en fiducias). Ingresos reales: **${fmtMoney(m.realIngTotal)}** vs. Plan **${fmtMoney(m.planIngTotal)}**; Gastos reales: **${fmtMoney(m.realGastoMes)}** vs. Ppto **${fmtMoney(m.planGastoMes)}**; Flujo neto: **${fmtMoney(m.flujoNetoMesReal)}**.`;
     }
 
 
@@ -6388,7 +6517,7 @@
       };
 
       state.movimientos.push(mov);
-      selectedMonth = mov.mes_clave;
+      selectedMonth = getPeriodKeyForDate(mov.fecha_iso);
       enqueueSync('upsert_movimientos', [mov]);
       closeModal('modal-real-ingreso');
       renderAll();
@@ -6539,7 +6668,7 @@
       };
 
       state.movimientos.push(mov);
-      selectedMonth = mov.mes_clave;
+      selectedMonth = getPeriodKeyForDate(mov.fecha_iso);
       enqueueSync('upsert_movimientos', [mov]);
       closeModal('modal-real-gasto');
       renderAll();
