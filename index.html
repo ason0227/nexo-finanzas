@@ -405,15 +405,22 @@
           </table>
         </div>
 
-        <div id="cashflow-reconciliation-box" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div>
-            <span class="text-slate-500">Saldo real reportado en bancos:</span>
-            <strong id="cf-bank-reported" class="ml-1 tabular-nums">$0</strong>
+        <div id="cashflow-reconciliation-box" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-1.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="text-slate-500">Saldo real reportado en bancos:</span>
+              <strong id="cf-bank-reported" class="ml-0.5 tabular-nums text-slate-400">Sin corte reportado</strong>
+              <span id="cf-bank-meta" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div>
+                <span class="text-slate-500">Diferencia por conciliar:</span>
+                <strong id="cf-bank-diff" class="ml-1 tabular-nums text-slate-400">—</strong>
+              </div>
+              <button type="button" onclick="openSaldoCorteModal('Cuenta')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold transition">+ Corte Cuenta</button>
+            </div>
           </div>
-          <div>
-            <span class="text-slate-500">Diferencia por conciliar:</span>
-            <strong id="cf-bank-diff" class="ml-1 tabular-nums">$0</strong>
-          </div>
+          <div id="cf-bank-hint" class="text-[11px] text-slate-400"></div>
         </div>
         <div id="cf-tc-note" class="text-[11px] text-slate-400 hidden"></div>
       </div>
@@ -1443,7 +1450,7 @@
         <h3 class="text-base font-bold">Conciliación de Flujo del Mes</h3>
         <button onclick="closeModal('modal-cashflow')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
-      <p class="text-[11px] text-slate-400">Si dejas el saldo inicial en 0, la app lo calcula automáticamente sumando tus cuentas bancarias a inicio de mes.</p>
+      <p class="text-[11px] text-slate-400">Si dejas los campos en 0, la app toma automáticamente tus saldos iniciales de cuenta y la suma de los últimos cortes registrados con <strong>+ Corte Cuenta</strong> en el ciclo activo.</p>
       <div>
         <label class="block text-xs text-slate-500 mb-1">Saldo Inicial Esperado (Opcional / Sobrescribe)</label>
         <input id="cf-in-esp" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold tabular-nums" />
@@ -2700,6 +2707,80 @@
       return raw;
     }
 
+    function getBankReconciliationSummary(monthKey, cuentasInfo, cfRec, saldoFinalRealCalc) {
+      const range = getPeriodRange(monthKey);
+      const cortes = Array.isArray(state.controles_saldo) ? state.controles_saldo : [];
+      const flujoAccounts = (cuentasInfo.details || []).filter(c => c.incluir);
+
+      let reportedAccountsCount = 0;
+      let reportedSum = 0;
+      let appSumForReported = 0;
+      let latestDate = '';
+
+      flujoAccounts.forEach(c => {
+        const lastCorte = cortes
+          .filter(x => {
+            if (x.tipo !== 'Cuenta' || x.ref_id !== c.id) return false;
+            const d = normDateIso(x.fecha_iso);
+            return d >= range.startIso && d <= range.endIso;
+          })
+          .sort((a, b) => normDateIso(b.fecha_iso).localeCompare(normDateIso(a.fecha_iso)))[0];
+
+        if (lastCorte) {
+          reportedAccountsCount += 1;
+          reportedSum += num(lastCorte.saldo_reportado);
+          appSumForReported += c.saldoActual;
+          const d = normDateIso(lastCorte.fecha_iso);
+          if (d > latestDate) latestDate = d;
+        }
+      });
+
+      const totalAccountsCount = flujoAccounts.length;
+      const manualVal = num(cfRec.saldo_cuenta_cierre_real);
+
+      if (reportedAccountsCount > 0) {
+        const isPartial = totalAccountsCount > 0 && reportedAccountsCount < totalAccountsCount;
+        const appBaseline = isPartial ? appSumForReported : saldoFinalRealCalc;
+        return {
+          hasData: true,
+          source: 'cortes',
+          isPartial,
+          reportedAccountsCount,
+          totalAccountsCount,
+          reportedBalance: reportedSum,
+          appBaseline,
+          diff: reportedSum - appBaseline,
+          latestDate
+        };
+      }
+
+      if (manualVal !== 0) {
+        return {
+          hasData: true,
+          source: 'manual',
+          isPartial: false,
+          reportedAccountsCount: 0,
+          totalAccountsCount,
+          reportedBalance: manualVal,
+          appBaseline: saldoFinalRealCalc,
+          diff: manualVal - saldoFinalRealCalc,
+          latestDate: ''
+        };
+      }
+
+      return {
+        hasData: false,
+        source: 'none',
+        isPartial: false,
+        reportedAccountsCount: 0,
+        totalAccountsCount,
+        reportedBalance: null,
+        appBaseline: saldoFinalRealCalc,
+        diff: null,
+        latestDate: ''
+      };
+    }
+
     function getMonthMetrics(monthKey) {
       const cuentasInfo = getAllCuentasAnalytics(monthKey);
 
@@ -2847,12 +2928,12 @@
       const saldoIniReal = num(cfRec.saldo_inicial_real) !== 0
         ? num(cfRec.saldo_inicial_real)
         : cuentasInfo.saldoInicioMesFlujo;
-      const saldoBancoReportado = num(cfRec.saldo_cuenta_cierre_real);
-
       const flujoNetoMesReal = realIngTotal - realGastoMes - realAporteAhorro;
       const saldoFinalEsp = saldoIniEsp + planIngTotal - planGastoMes - planAhorroMes;
       const saldoFinalRealCalc = saldoIniReal + realIngTotal - realGastoMes - realAporteAhorro + realRetiroAhorro;
       const tasaAhorroReal = realIngTotal > 0 ? (realAporteAhorro / realIngTotal) * 100 : 0;
+      const bankRecon = getBankReconciliationSummary(monthKey, cuentasInfo, cfRec, saldoFinalRealCalc);
+      const saldoBancoReportado = bankRecon.hasData ? bankRecon.reportedBalance : 0;
 
       return {
         periodRange,
@@ -2862,7 +2943,7 @@
         realIngTotal, realIngFijo, realIngVar,
         realGastoMes, realAporteAhorro, realRetiroAhorro, realPagoTC,
         flujoNetoMesReal, tasaAhorroReal,
-        cfRec, saldoIniEsp, saldoIniReal, saldoFinalEsp, saldoFinalRealCalc, saldoBancoReportado,
+        cfRec, saldoIniEsp, saldoIniReal, saldoFinalEsp, saldoFinalRealCalc, saldoBancoReportado, bankRecon,
         catList: Object.values(catBudgetMap),
         spendByResp,
         monthMovs
@@ -3134,11 +3215,45 @@
         `;
       }).join('');
 
-      document.getElementById('cf-bank-reported').textContent = fmtMoney(m.saldoBancoReportado);
-      const bankDiff = m.saldoBancoReportado - m.saldoFinalRealCalc;
+      const repEl = document.getElementById('cf-bank-reported');
+      const metaEl = document.getElementById('cf-bank-meta');
       const diffEl = document.getElementById('cf-bank-diff');
-      diffEl.textContent = `${bankDiff >= 0 ? '+' : ''}${fmtMoney(bankDiff)}`;
-      diffEl.className = `ml-1 tabular-nums ${Math.abs(bankDiff) < 1 ? 'text-emerald-600' : 'text-amber-600'}`;
+      const hintEl = document.getElementById('cf-bank-hint');
+      const recon = m.bankRecon;
+
+      if (!recon || !recon.hasData) {
+        repEl.textContent = 'Sin corte reportado';
+        repEl.className = 'ml-0.5 tabular-nums font-semibold text-slate-400';
+        if (metaEl) metaEl.classList.add('hidden');
+        diffEl.textContent = '—';
+        diffEl.className = 'ml-1 tabular-nums text-slate-400';
+        if (hintEl) {
+          hintEl.textContent = 'Se actualiza automáticamente con los cortes registrados con "+ Corte Cuenta" (en Flujo o Saldos y Metas).';
+        }
+      } else {
+        repEl.textContent = fmtMoney(recon.reportedBalance);
+        repEl.className = 'ml-0.5 tabular-nums text-slate-900 dark:text-slate-100';
+        if (metaEl) {
+          metaEl.classList.remove('hidden');
+          if (recon.source === 'cortes') {
+            metaEl.textContent = `${recon.reportedAccountsCount}/${recon.totalAccountsCount} cuentas${recon.latestDate ? ' · ' + recon.latestDate : ''}`;
+          } else {
+            metaEl.textContent = 'Manual / Extracto';
+          }
+        }
+        const bankDiff = recon.diff;
+        diffEl.textContent = `${bankDiff >= 0 ? '+' : ''}${fmtMoney(bankDiff)}`;
+        diffEl.className = `ml-1 tabular-nums ${Math.abs(bankDiff) < 1 ? 'text-emerald-600' : 'text-amber-600'}`;
+        if (hintEl) {
+          if (recon.source === 'cortes' && recon.isPartial) {
+            hintEl.textContent = `Conciliación parcial (${recon.reportedAccountsCount} de ${recon.totalAccountsCount} cuentas con corte en este ciclo): compara solo las cuentas ya reportadas. Registra las restantes para el cuadre total.`;
+          } else if (recon.source === 'cortes') {
+            hintEl.textContent = `Conectado automáticamente a tus últimos cortes de cuenta del ciclo (${recon.reportedAccountsCount}/${recon.totalAccountsCount} cuentas incluidas en flujo).`;
+          } else {
+            hintEl.textContent = 'Valor ingresado manualmente en Conciliar / Importar Banco. Al registrar cortes por cuenta, se calculará automáticamente.';
+          }
+        }
+      }
 
       const tcNote = document.getElementById('cf-tc-note');
       if (m.realPagoTC > 0) {
@@ -6348,8 +6463,14 @@
       }
 
       if (/concil|extracto|tarjeta|diferencia|cruce/.test(ql)) {
-        const diff = m.saldoBancoReportado - m.saldoFinalRealCalc;
-        return `Para el ciclo **${getPeriodRange(selectedMonth).fullLabel}**, el saldo calculado en cuentas es **${fmtMoney(m.saldoFinalRealCalc)}** frente a **${fmtMoney(m.saldoBancoReportado)}** reportado en banco (diferencia: **${fmtMoney(diff)}**). Ve a **Movs/Ajustes → Importar Banco** para ver el instructivo, cargar tu extracto y ejecutar **Cruzar**.`;
+        const recon = m.bankRecon;
+        if (!recon || !recon.hasData) {
+          return `Para el ciclo **${getPeriodRange(selectedMonth).fullLabel}**, el saldo calculado en cuentas es **${fmtMoney(m.saldoFinalRealCalc)}** y aún no has registrado cortes de banco. Pulsa **+ Corte Cuenta** en **Flujo** o **Saldos y Metas** para conciliar automáticamente, o carga tu extracto en **Movs/Ajustes → Importar Banco**.`;
+        }
+        const scopeTxt = recon.source === 'cortes'
+          ? `(${recon.reportedAccountsCount}/${recon.totalAccountsCount} cuentas con corte)`
+          : '(reporte manual)';
+        return `Para el ciclo **${getPeriodRange(selectedMonth).fullLabel}**, el saldo reportado en banco ${scopeTxt} es **${fmtMoney(recon.reportedBalance)}** frente a **${fmtMoney(recon.appBaseline)}** en la app (diferencia: **${fmtMoney(recon.diff)}**).`;
       }
 
       if (/4x1000|4 x 1000|gravamen|gmf|debitar|de que cuenta|qué cuenta|optimiz/.test(ql)) {
@@ -6685,7 +6806,12 @@
       document.getElementById('sc-tc-nombre-wrap').classList.toggle('hidden', kind !== 'Tarjeta');
       if (kind === 'Cuenta') populateCuentaSelect('sc-cuenta-id', false);
       document.getElementById('sc-tc-nombre').value = '';
-      document.getElementById('sc-fecha').value = todayIso();
+      const activeRange = getPeriodRange(selectedMonth);
+      const todayStr = todayIso();
+      const defaultCorteDate = (todayStr >= activeRange.startIso && todayStr <= activeRange.endIso)
+        ? todayStr
+        : (todayStr < activeRange.startIso ? activeRange.startIso : activeRange.endIso);
+      document.getElementById('sc-fecha').value = defaultCorteDate;
       document.getElementById('sc-saldo').value = '';
       document.getElementById('sc-nota').value = '';
       openModal('modal-saldo-corte');
@@ -6746,10 +6872,15 @@
       const rows = [];
 
       // 1. Cuentas bancarias: saldo calculado en app vs último reporte de corte
+      const monRange = getPeriodRange(selectedMonth);
       cInfo.details.forEach(c => {
         const lastCorte = cortes
-          .filter(x => x.tipo === 'Cuenta' && x.ref_id === c.id)
-          .sort((a, b) => String(b.fecha_iso).localeCompare(String(a.fecha_iso)))[0];
+          .filter(x => {
+            if (x.tipo !== 'Cuenta' || x.ref_id !== c.id) return false;
+            const d = normDateIso(x.fecha_iso);
+            return d >= monRange.startIso && d <= monRange.endIso;
+          })
+          .sort((a, b) => normDateIso(b.fecha_iso).localeCompare(normDateIso(a.fecha_iso)))[0];
         const repVal = lastCorte ? num(lastCorte.saldo_reportado) : null;
         const diff = repVal !== null ? (repVal - c.saldoActual) : null;
         rows.push(`
