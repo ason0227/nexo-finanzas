@@ -453,69 +453,101 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- TAB 2: PLAN MENSUAL (INGRESOS 2 PERSONAS + EGRESOS GASTOS/AHORROS)  -->
+    <!-- TAB 2: EJECUCIÓN MENSUAL (PLAN VS REAL, VARIACIONES Y TOTALIZADORES) -->
     <!-- =================================================================== -->
     <section id="tab-plan" class="space-y-4 hidden">
-      <!-- Balance Presupuestal Cero / Superávit -->
-      <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-4 shadow-md space-y-3">
-        <div class="flex items-center justify-between">
+      <!-- PANEL SUPERIOR CONSOLIDADO: TODOS LOS TOTALIZADORES A PRIMERA VISTA -->
+      <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl p-4 shadow-md space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Balance del Presupuesto Mensual</span>
-            <h2 id="plan-balance-neto" class="text-2xl font-extrabold tabular-nums mt-0.5">$0</h2>
+            <span class="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold">Ejecución Presupuestal — Plan vs. Real</span>
+            <div class="flex items-baseline gap-3 mt-0.5">
+              <div>
+                <span class="text-[10px] text-slate-400 block">Balance Plan</span>
+                <h2 id="plan-balance-neto" class="text-xl font-extrabold tabular-nums">$0</h2>
+              </div>
+              <div class="pl-3 border-l border-white/15">
+                <span class="text-[10px] text-slate-400 block">Flujo Real Ejecutado</span>
+                <div id="exec-balance-real" class="text-xl font-extrabold tabular-nums text-emerald-300">$0</div>
+              </div>
+            </div>
           </div>
           <span id="plan-balance-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300">Equilibrado</span>
         </div>
-        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-xs tabular-nums">
-          <div>
-            <div class="text-slate-400 text-[11px]">Ingresos Plan</div>
-            <div id="plan-sum-ing" class="font-bold text-emerald-400">$0</div>
+
+        <!-- Resumen Totalizadores: Ingresos, Gastos Mensuales, Ahorro/Metas y Total General Egresos -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2.5 border-t border-white/10 text-xs tabular-nums">
+          <div class="p-2.5 rounded-xl bg-white/5 space-y-0.5">
+            <div class="text-slate-400 text-[10px] uppercase font-semibold">Ingresos</div>
+            <div class="text-xs font-extrabold text-emerald-400">Real: <span id="top-ing-real">$0</span></div>
+            <div class="text-[11px] text-slate-300">Plan: <span id="plan-sum-ing">$0</span></div>
+            <div id="top-ing-var" class="text-[10px] font-bold text-slate-400">Var: $0 (0%)</div>
           </div>
-          <div>
-            <div class="text-slate-400 text-[11px]">Gastos Mes</div>
-            <div id="plan-sum-gas" class="font-bold text-rose-300">$0</div>
+          <div class="p-2.5 rounded-xl bg-white/5 space-y-0.5">
+            <div class="text-slate-400 text-[10px] uppercase font-semibold">Gastos Mensuales</div>
+            <div class="text-xs font-extrabold text-rose-300">Real: <span id="top-gas-real">$0</span></div>
+            <div class="text-[11px] text-slate-300">Plan: <span id="plan-sum-gas">$0</span></div>
+            <div id="top-gas-var" class="text-[10px] font-bold text-slate-400">Var: $0 (0%)</div>
           </div>
-          <div>
-            <div class="text-slate-400 text-[11px]">Ahorro / Metas</div>
-            <div id="plan-sum-aho" class="font-bold text-indigo-300">$0</div>
+          <div class="p-2.5 rounded-xl bg-white/5 space-y-0.5">
+            <div class="text-slate-400 text-[10px] uppercase font-semibold">Ahorro / Metas</div>
+            <div class="text-xs font-extrabold text-indigo-300">Real: <span id="top-aho-real">$0</span></div>
+            <div class="text-[11px] text-slate-300">Plan: <span id="plan-sum-aho">$0</span></div>
+            <div id="top-aho-var" class="text-[10px] font-bold text-slate-400">Var: $0 (0%)</div>
           </div>
+          <div class="p-2.5 rounded-xl bg-white/10 border border-white/10 space-y-0.5">
+            <div class="text-amber-300 text-[10px] uppercase font-semibold">Total Egresos</div>
+            <div class="text-xs font-extrabold text-white">Real: <span id="top-egr-total-real">$0</span></div>
+            <div class="text-[11px] text-slate-300">Plan: <span id="top-egr-total-plan">$0</span></div>
+            <div id="top-egr-total-var" class="text-[10px] font-bold text-slate-300">Var: $0 (0%)</div>
+          </div>
+        </div>
+
+        <!-- Accesos rápidos integrados (reemplazan el botón flotante "+") -->
+        <div class="flex flex-wrap gap-1.5 pt-1 text-[11px] font-semibold">
+          <button type="button" onclick="openQuickMoveModalWithSection('Transferencia entre Cuentas')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center gap-1">
+            <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-emerald-300"></i> Traslado entre Cuentas
+          </button>
+          <button type="button" onclick="openQuickMoveModalWithSection('Transferencia/Pago TC')" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center gap-1">
+            <i data-lucide="credit-card" class="w-3.5 h-3.5 text-amber-300"></i> Pago Tarjeta TC
+          </button>
+          <button type="button" onclick="openQuickMoveModalWithSection('Aporte Ahorro/Fiducia')" class="px-2.5 py-1.5 rounded-xl bg-indigo-500/30 hover:bg-indigo-500/40 text-indigo-100 flex items-center gap-1">
+            <i data-lucide="landmark" class="w-3.5 h-3.5 text-indigo-300"></i> Cruce Bolsillos / Fiducias
+          </button>
         </div>
       </div>
 
-      <!-- SECCIÓN A: INGRESOS DETALLADOS DE LAS 2 PERSONAS (FIJO Y VARIABLE) -->
+      <!-- SECCIÓN A: INGRESOS DE LA PAREJA (PLAN VS REAL) -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-sm font-bold flex items-center gap-2">
-              <i data-lucide="badge-dollar-sign" class="w-4 h-4 text-emerald-600"></i> Ingresos de la Pareja (Fijo y Variable)
-            </h2>
-            <p class="text-[11px] text-slate-400">Detalle esperado por persona, fecha de pago y naturaleza</p>
-          </div>
-          <button onclick="openIngresoModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Ingreso
-          </button>
-        </div>
-
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="ingresos-filter-pills"></div>
-          <button type="button" onclick="openRealIngresoModal(null)" class="px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold flex items-center gap-1">
-            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Registrar Real (No Planeado / Extra)
-          </button>
-        </div>
-        <div id="ingresos-plan-list" class="space-y-2"></div>
-        <div id="ingresos-plan-totalizador" class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs tabular-nums">
-          <span class="font-bold text-slate-600 dark:text-slate-300">Total Ingresos Planificados (vista actual)</span>
-          <span id="ingresos-plan-total-val" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">$0</span>
-        </div>
-      </div>
-
-      <!-- SECCIÓN B1: EGRESOS — GASTOS MENSUALES (FIJOS Y VARIABLES) -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
           <div>
             <h2 class="text-sm font-bold flex items-center gap-2">
-              <i data-lucide="receipt" class="w-4 h-4 text-rose-500"></i> Egresos: Gastos Mensuales
+              <i data-lucide="badge-dollar-sign" class="w-4 h-4 text-emerald-600"></i> Ingresos de la Pareja (Plan vs. Real)
             </h2>
-            <p class="text-[11px] text-slate-400">Gastos operativos fijos y variables del hogar</p>
+            <p class="text-[11px] text-slate-400">Registra el real alineado a cada ingreso planeado o agrega un ingreso no planeado</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openRealIngresoModal(null)" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold flex items-center gap-1">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Real Extra
+            </button>
+            <button onclick="openIngresoModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Plan
+            </button>
+          </div>
+        </div>
+
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="ingresos-filter-pills"></div>
+        <div id="ingresos-plan-list" class="space-y-2"></div>
+      </div>
+
+      <!-- SECCIÓN B1: EGRESOS — GASTOS MENSUALES (PLAN VS REAL) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold flex items-center gap-2">
+              <i data-lucide="receipt" class="w-4 h-4 text-rose-500"></i> Egresos: Gastos Mensuales (Plan vs. Real)
+            </h2>
+            <p class="text-[11px] text-slate-400">Ejecución rubro por rubro con medio de pago (Cuenta, TC o Efectivo)</p>
           </div>
           <div class="flex items-center gap-1.5">
             <button type="button" onclick="openRealGastoModal(null)" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[11px] font-bold flex items-center gap-1">
@@ -527,36 +559,27 @@
           </div>
         </div>
         <div id="egresos-gastos-list" class="space-y-2"></div>
-        <div id="egresos-gastos-totalizador" class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs tabular-nums">
-          <span class="font-bold text-slate-600 dark:text-slate-300">Total Gastos Mensuales Planificados</span>
-          <span id="egresos-gastos-total-val" class="text-sm font-extrabold text-rose-600 dark:text-rose-400">$0</span>
-        </div>
       </div>
 
-      <!-- SECCIÓN B2: EGRESOS — AHORROS Y PROVISIONES PARA METAS DE LARGO PLAZO -->
+      <!-- SECCIÓN B2: EGRESOS — AHORRO Y METAS DE LARGO PLAZO (PLAN VS REAL) -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-bold flex items-center gap-2">
-              <i data-lucide="piggy-bank" class="w-4 h-4 text-indigo-500"></i> Egresos: Ahorro y Metas de Largo Plazo
+              <i data-lucide="piggy-bank" class="w-4 h-4 text-indigo-500"></i> Egresos: Ahorro y Metas de Largo Plazo (Plan vs. Real)
             </h2>
-            <p class="text-[11px] text-slate-400">Cuotas mensuales enviadas a bolsillos y fiducias</p>
+            <p class="text-[11px] text-slate-400">Aportes (+) y retiros (-) por bolsillo y fiducia custodio</p>
           </div>
-          <button onclick="openEgresoModal(null, 'Ahorro / Largo Plazo')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Ahorro
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openQuickMoveModalWithSection('Aporte Ahorro/Fiducia')" class="px-2.5 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold flex items-center gap-1">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Real Global / Bolsillo
+            </button>
+            <button onclick="openEgresoModal(null, 'Ahorro / Largo Plazo')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Plan
+            </button>
+          </div>
         </div>
         <div id="egresos-ahorros-list" class="space-y-2"></div>
-        <div id="egresos-ahorros-totalizador" class="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-1 text-xs tabular-nums">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-slate-600 dark:text-slate-300">Total Ahorro y Metas de Largo Plazo</span>
-            <span id="egresos-ahorros-total-val" class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400">$0</span>
-          </div>
-          <div class="flex items-center justify-between text-[11px] text-slate-500">
-            <span>Total General Egresos (Gastos + Ahorro/Metas)</span>
-            <strong id="egresos-general-total-val" class="text-slate-900 dark:text-white">$0</strong>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -992,25 +1015,17 @@
     </div>
   </main>
 
-  <!-- BOTTOM NAVIGATION BAR WITH CENTER FAB -->
+  <!-- BOTTOM NAVIGATION BAR (4 TABS UNIFICADOS SIN "+") -->
   <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 nav-safe">
-    <div class="max-w-3xl mx-auto px-2 pt-1.5 grid grid-cols-5 items-center">
+    <div class="max-w-3xl mx-auto px-2 pt-1.5 grid grid-cols-4 items-center">
       <button onclick="switchTab('flujo')" id="nav-flujo" class="nav-item flex flex-col items-center gap-0.5 py-1 text-emerald-600 dark:text-emerald-400">
         <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
         <span class="text-[10px] font-bold">Flujo</span>
       </button>
       <button onclick="switchTab('plan')" id="nav-plan" class="nav-item flex flex-col items-center gap-0.5 py-1 text-slate-400">
-        <i data-lucide="clipboard-list" class="w-5 h-5"></i>
-        <span class="text-[10px] font-semibold">Plan</span>
+        <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Ejecución</span>
       </button>
-
-      <!-- Center Quick Add FAB -->
-      <div class="flex justify-center -mt-6">
-        <button onclick="openQuickMoveModal()" aria-label="Registrar movimiento rápido" class="w-14 h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white shadow-lg shadow-emerald-600/30 flex items-center justify-center transition">
-          <i data-lucide="plus" class="w-7 h-7"></i>
-        </button>
-      </div>
-
       <button onclick="switchTab('metas')" id="nav-metas" class="nav-item flex flex-col items-center gap-0.5 py-1 text-slate-400">
         <i data-lucide="landmark" class="w-5 h-5"></i>
         <span class="text-[10px] font-semibold">Fiducias/Metas</span>
@@ -2693,7 +2708,7 @@
       const parejaBox = document.getElementById('flujo-ingresos-pareja');
       const persons = Object.keys(m.planIngByPerson);
       if (persons.length === 0) {
-        parejaBox.innerHTML = `<p class="text-xs text-slate-400 col-span-2">Configura los ingresos fijos y variables de la pareja en la pestaña <strong>Plan</strong>.</p>`;
+        parejaBox.innerHTML = `<p class="text-xs text-slate-400 col-span-2">Configura los ingresos fijos y variables de la pareja en la pestaña <strong>Ejecución</strong>.</p>`;
       } else {
         parejaBox.innerHTML = persons.map(p => {
           const d = m.planIngByPerson[p];
@@ -2811,22 +2826,61 @@
     }
 
     // -------------------------------------------------------------------------
-    // RENDER TAB 2: PLAN MENSUAL
+    // RENDER TAB 2: EJECUCIÓN MENSUAL (PLAN VS REAL, VARIACIONES Y TOTALIZADORES)
     // -------------------------------------------------------------------------
+    function formatVarianceBadge(planVal, realVal, isExpense = false) {
+      const diff = realVal - planVal;
+      const pct = planVal !== 0 ? ((diff / Math.abs(planVal)) * 100) : (realVal !== 0 ? 100 : 0);
+      const sign = diff > 0 ? '+' : '';
+      const pctStr = `${diff > 0 ? '+' : ''}${pct.toFixed(0)}%`;
+      // For expenses: spending less than plan (diff <= 0) is favorable (emerald); spending more (diff > 0) is unfavorable (rose)
+      // For income/savings: executing >= plan (diff >= 0) is favorable (emerald)
+      const favorable = isExpense ? diff <= 0 : diff >= 0;
+      const colorCls = diff === 0
+        ? 'text-slate-400'
+        : (favorable ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400');
+      return `<span class="font-bold tabular-nums ${colorCls}">${sign}${fmtMoney(diff)} (${pctStr})</span>`;
+    }
+
+    function openQuickMoveModalWithSection(sec, modId = '', ficId = '') {
+      openQuickMoveModal(null);
+      setQuickMoveSection(sec);
+      if (modId) {
+        const modSel = document.getElementById('qm-modulo-id');
+        if (modSel) modSel.value = modId;
+        const chkRow = document.querySelector(`.qm-pocket-item[data-mod-id="${modId}"]`);
+        if (chkRow) {
+          const chk = chkRow.querySelector('.qm-pocket-check');
+          if (chk && !chk.checked) {
+            chk.checked = true;
+            onPocketCheckChange(chk);
+          }
+        }
+      }
+      if (ficId) {
+        const ficSel = document.getElementById('qm-fiducia-id');
+        if (ficSel) ficSel.value = ficId;
+      }
+    }
+
     function renderPlanTab() {
       const m = getMonthMetrics(selectedMonth);
-      const balance = m.planIngTotal - m.planGastoMes - m.planAhorroMes;
+      const balancePlan = m.planIngTotal - m.planGastoMes - m.planAhorroMes;
+      const netAhorroReal = m.realAporteAhorro - m.realRetiroAhorro;
+      const balanceReal = m.realIngTotal - m.realGastoMes - netAhorroReal;
 
-      document.getElementById('plan-balance-neto').textContent = fmtMoney(balance);
-      document.getElementById('plan-sum-ing').textContent = fmtMoney(m.planIngTotal);
-      document.getElementById('plan-sum-gas').textContent = fmtMoney(m.planGastoMes);
-      document.getElementById('plan-sum-aho').textContent = fmtMoney(m.planAhorroMes);
+      document.getElementById('plan-balance-neto').textContent = fmtMoney(balancePlan);
+      const execRealEl = document.getElementById('exec-balance-real');
+      if (execRealEl) {
+        execRealEl.textContent = fmtMoney(balanceReal);
+        execRealEl.className = `text-xl font-extrabold tabular-nums ${balanceReal >= 0 ? 'text-emerald-300' : 'text-rose-300'}`;
+      }
 
       const badge = document.getElementById('plan-balance-badge');
-      if (balance > 0) {
+      if (balancePlan > 0) {
         badge.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300';
-        badge.textContent = 'Superávit por asignar';
-      } else if (balance === 0) {
+        badge.textContent = 'Superávit Planeado';
+      } else if (balancePlan === 0) {
         badge.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-sky-500/20 text-sky-300';
         badge.textContent = 'Presupuesto Base Cero';
       } else {
@@ -2834,6 +2888,7 @@
         badge.textContent = 'Déficit Planeado';
       }
 
+      // Filter pills for Ingresos
       const people = ['ALL', state.config.integrante_a, state.config.integrante_b, 'Cuenta Conjunta'].filter((v, i, a) => v && a.indexOf(v) === i);
       document.getElementById('ingresos-filter-pills').innerHTML = people.map(p => `
         <button onclick="setIngresoFilter('${esc(p)}')" class="shrink-0 px-3 py-1 rounded-full text-xs font-semibold ${ingresoFilterPersona === p ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
@@ -2841,24 +2896,42 @@
         </button>
       `).join('');
 
+      // Actual movements in selectedMonth
+      const globalCutoff = state.config.fecha_inicio_saldos || '1900-01-01';
+      const monthMovs = state.movimientos.filter(mv => {
+        const mk = mv.mes_clave || String(mv.fecha_iso || '').slice(0, 7);
+        return mk === selectedMonth && String(mv.fecha_iso || '') >= globalCutoff;
+      });
+
+      // 1. INGRESOS (Plan vs Real per item + unplanned real incomes)
       const ingList = document.getElementById('ingresos-plan-list');
       const filteredIng = state.ingresos_plan.filter(i => {
         if (ingresoFilterPersona !== 'ALL' && normalizePersonaKey(i.persona) !== normalizePersonaKey(ingresoFilterPersona)) return false;
         return true;
       });
 
-      let filteredIngSum = 0;
-      if (filteredIng.length === 0) {
-        ingList.innerHTML = `<p class="text-xs text-slate-400 py-2">No hay ingresos registrados para este filtro. Pulsa <strong>+ Ingreso</strong>.</p>`;
-      } else {
-        ingList.innerHTML = filteredIng.map(item => {
-          const isOtherPuntual = item.frecuencia === 'Puntual' && item.mes_clave && item.mes_clave !== selectedMonth;
-          const mult = item.frecuencia === 'Quincenal' ? 2 : 1;
-          const monthlyVal = isOtherPuntual ? 0 : (num(item.monto_esperado) * mult);
-          filteredIngSum += monthlyVal;
-          const isFijo = item.naturaleza === 'Fijo';
-          return `
-            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 ${isOtherPuntual ? 'opacity-50' : ''}">
+      const ingMovs = monthMovs.filter(mv => mv.seccion === 'Ingreso');
+      const matchedIngMovIds = new Set();
+
+      const ingRowsHtml = filteredIng.map(item => {
+        const isOtherPuntual = item.frecuencia === 'Puntual' && item.mes_clave && item.mes_clave !== selectedMonth;
+        const mult = item.frecuencia === 'Quincenal' ? 2 : 1;
+        const planVal = isOtherPuntual ? 0 : (num(item.monto_esperado) * mult);
+
+        const itemConceptNorm = String(item.concepto || '').trim().toLowerCase();
+        const itemPersonaNorm = normalizePersonaKey(item.persona);
+        const matchingMovs = ingMovs.filter(mv => {
+          const sameConcept = String(mv.subcategoria || mv.descripcion || '').trim().toLowerCase() === itemConceptNorm;
+          const samePerson = normalizePersonaKey(mv.responsable) === itemPersonaNorm;
+          return sameConcept && (samePerson || itemPersonaNorm === 'Cuenta Conjunta');
+        });
+        matchingMovs.forEach(mv => matchedIngMovIds.add(mv.id));
+        const realVal = matchingMovs.reduce((acc, mv) => acc + Math.abs(num(mv.monto)), 0);
+        const isFijo = item.naturaleza === 'Fijo';
+
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-2 ${isOtherPuntual ? 'opacity-50' : ''}">
+            <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-xs font-bold truncate">${esc(item.concepto)}</span>
@@ -2866,60 +2939,103 @@
                   <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 font-medium">${esc(item.persona)}</span>
                 </div>
                 <div class="text-[11px] text-slate-400 mt-0.5">
-                  Fecha/Día: <strong>${esc(item.dia_o_fecha || '-')}</strong> · ${esc(item.frecuencia)}${item.mes_clave ? ` (${item.mes_clave})` : ''}
+                  Día/Fecha: <strong>${esc(item.dia_o_fecha || '-')}</strong> · ${esc(item.frecuencia)}${item.mes_clave ? ` (${item.mes_clave})` : ''}
                 </div>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-xs font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">${fmtMoney(monthlyVal)}</span>
-                <button type="button" onclick="openRealIngresoModal('${item.id}')" title="Registrar ingreso real alineado" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">+ Real</button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openRealIngresoModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">+ Real</button>
                 <button onclick="openIngresoModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                 <button onclick="deleteIngresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
-          `;
-        }).join('');
-      }
-      const ingTotalEl = document.getElementById('ingresos-plan-total-val');
-      if (ingTotalEl) ingTotalEl.textContent = fmtMoney(filteredIngSum);
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px] tabular-nums">
+              <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>${fmtMoney(planVal)}</strong></div>
+              <div><span class="text-slate-400 block text-[10px]">Real</span><strong class="text-emerald-600 dark:text-emerald-400">${fmtMoney(realVal)}</strong></div>
+              <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(planVal, realVal, false)}</div>
+            </div>
+          </div>
+        `;
+      });
 
+      // Unplanned real incomes in selectedMonth
+      const unplannedIngMovs = ingMovs.filter(mv => {
+        if (matchedIngMovIds.has(mv.id)) return false;
+        if (ingresoFilterPersona !== 'ALL' && normalizePersonaKey(mv.responsable) !== normalizePersonaKey(ingresoFilterPersona)) return false;
+        return true;
+      });
+      const unplannedIngHtml = unplannedIngMovs.map(mv => {
+        const realVal = Math.abs(num(mv.monto));
+        return `
+          <div class="p-3 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/50 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold truncate">${esc(mv.subcategoria || mv.descripcion)}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300">No planeado</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700">${esc(mv.responsable)}</span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${esc(mv.fecha_iso)} · ${esc(mv.categoria)}</div>
+              </div>
+              <button onclick="deleteMovimiento('${mv.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-emerald-200/60 dark:border-emerald-900/50 text-[11px] tabular-nums">
+              <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>$0</strong></div>
+              <div><span class="text-slate-400 block text-[10px]">Real</span><strong class="text-emerald-600 dark:text-emerald-400">${fmtMoney(realVal)}</strong></div>
+              <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(0, realVal, false)}</div>
+            </div>
+          </div>
+        `;
+      });
+
+      const combinedIngHtml = ingRowsHtml.join('') + unplannedIngHtml.join('');
+      ingList.innerHTML = combinedIngHtml || `<p class="text-xs text-slate-400 py-2">No hay ingresos registrados para este filtro. Pulsa <strong>+ Plan</strong> o <strong>Real Extra</strong>.</p>`;
+
+      // 2. EGRESOS: GASTOS MENSUALES (Plan vs Real per item + unplanned real expenses)
       const gastosItems = state.presupuesto_egresos.filter(e => {
         if (e.bloque === 'Ahorro / Largo Plazo') return false;
         const isPuntual = e.tipo_gasto === 'Gasto Puntual' || Boolean(e.mes_clave);
         return !isPuntual || String(e.mes_clave || '') === selectedMonth;
       });
-      renderEgresoGroup('egresos-gastos-list', gastosItems, 'Gasto Mensual');
+      const gasMovs = monthMovs.filter(mv => mv.seccion === 'Gasto Mensual');
+      renderEgresoGroup('egresos-gastos-list', gastosItems, 'Gasto Mensual', gasMovs);
 
-      const gasSum = gastosItems.reduce((acc, it) => acc + num(it.monto_presupuestado), 0);
-      const gasTotalEl = document.getElementById('egresos-gastos-total-val');
-      if (gasTotalEl) {
-        gasTotalEl.textContent = fmtMoney(gasSum);
-        gasTotalEl.className = `text-sm font-extrabold tabular-nums ${gasSum < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
-      }
-
+      // 3. EGRESOS: AHORRO Y METAS DE LARGO PLAZO (Plan vs Real per item/bolsillo)
       const ahorroItems = state.presupuesto_egresos.filter(e => {
         if (e.bloque !== 'Ahorro / Largo Plazo') return false;
         const isPuntual = e.tipo_gasto === 'Gasto Puntual' || Boolean(e.mes_clave);
         return !isPuntual || String(e.mes_clave || '') === selectedMonth;
       });
-      const totalAhoRendered = renderAhorroProgramadoGroup('egresos-ahorros-list', ahorroItems);
+      const ahoMovs = monthMovs.filter(mv => mv.seccion === 'Aporte Ahorro/Fiducia' || mv.seccion === 'Retiro Ahorro/Fiducia');
+      const totalAhoPlan = renderAhorroProgramadoGroup('egresos-ahorros-list', ahorroItems, ahoMovs);
 
-      const ahoTotalEl = document.getElementById('egresos-ahorros-total-val');
-      if (ahoTotalEl) {
-        ahoTotalEl.textContent = fmtMoney(totalAhoRendered);
-        ahoTotalEl.className = `text-sm font-extrabold tabular-nums ${totalAhoRendered < 0 ? 'text-amber-600 dark:text-amber-400' : 'text-indigo-600 dark:text-indigo-400'}`;
-      }
-      const genTotalEl = document.getElementById('egresos-general-total-val');
-      if (genTotalEl) genTotalEl.textContent = fmtMoney(gasSum + totalAhoRendered);
+      // 4. POPULATE ALL TOP TOTALIZADORES (AT FIRST GLANCE)
+      const gasPlanSum = gastosItems.reduce((acc, it) => acc + num(it.monto_presupuestado), 0);
+      const totalEgrPlan = gasPlanSum + totalAhoPlan;
+      const totalEgrReal = m.realGastoMes + netAhorroReal;
+
+      document.getElementById('plan-sum-ing').textContent = fmtMoney(m.planIngTotal);
+      document.getElementById('top-ing-real').textContent = fmtMoney(m.realIngTotal);
+      document.getElementById('top-ing-var').innerHTML = `Var: ${formatVarianceBadge(m.planIngTotal, m.realIngTotal, false)}`;
+
+      document.getElementById('plan-sum-gas').textContent = fmtMoney(gasPlanSum);
+      document.getElementById('top-gas-real').textContent = fmtMoney(m.realGastoMes);
+      document.getElementById('top-gas-var').innerHTML = `Var: ${formatVarianceBadge(gasPlanSum, m.realGastoMes, true)}`;
+
+      document.getElementById('plan-sum-aho').textContent = fmtMoney(totalAhoPlan);
+      document.getElementById('top-aho-real').textContent = fmtMoney(netAhorroReal);
+      document.getElementById('top-aho-var').innerHTML = `Var: ${formatVarianceBadge(totalAhoPlan, netAhorroReal, false)}`;
+
+      document.getElementById('top-egr-total-plan').textContent = fmtMoney(totalEgrPlan);
+      document.getElementById('top-egr-total-real').textContent = fmtMoney(totalEgrReal);
+      document.getElementById('top-egr-total-var').innerHTML = `Var: ${formatVarianceBadge(totalEgrPlan, totalEgrReal, true)}`;
     }
 
-    function renderAhorroProgramadoGroup(containerId, items) {
+    function renderAhorroProgramadoGroup(containerId, items, ahoMovs = []) {
       const container = document.getElementById(containerId);
       if (!container) return 0;
 
       const activeMods = state.modulos.filter(mod => mod.estado !== 'Archivado');
       const linkedModIds = new Set(items.filter(i => i.modulo_meta_id).map(i => i.modulo_meta_id));
-
-      // Include ALL active bolsillos not yet represented by a manual egreso row (including $0 planned so user sees all pockets)
       const unlinkedMods = activeMods.filter(mod => !linkedModIds.has(mod.id));
       const hasAnyPockets = activeMods.length > 0;
 
@@ -2932,54 +3048,82 @@
         return !isGenericPlaceholder;
       });
 
-      let groupTotal = 0;
+      const getRealForModule = (modId) => {
+        if (!modId) return 0;
+        return ahoMovs
+          .filter(mv => mv.modulo_meta_id === modId)
+          .reduce((acc, mv) => {
+            const s = num(mv.monto);
+            if (mv.seccion === 'Retiro Ahorro/Fiducia') return acc - Math.abs(s);
+            return acc + s;
+          }, 0);
+      };
+
+      let groupPlanTotal = 0;
 
       const manualHtml = visibleManualItems.map(item => {
-        const val = num(item.monto_presupuestado);
-        groupTotal += val;
-        const isNeg = val < 0;
+        const planVal = num(item.monto_presupuestado);
+        groupPlanTotal += planVal;
+        const isNeg = planVal < 0;
         const linkedMod = state.modulos.find(mod => mod.id === item.modulo_meta_id);
         const fic = linkedMod ? state.fiducias.find(f => f.id === linkedMod.fiducia_id) : null;
+        const realVal = getRealForModule(item.modulo_meta_id);
+
         return `
-          <div class="p-3 rounded-xl ${isNeg ? 'bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/50' : 'bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800'} flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-xs font-bold">${esc(item.categoria)}</span>
-                <span class="text-xs text-slate-500">· ${esc(item.subcategoria)}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full ${isNeg ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold' : 'bg-slate-200 dark:bg-slate-700'}">${isNeg ? 'Retiro / Uso (-)' : esc(item.tipo_gasto)}</span>
-                ${item.mes_clave ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700">${esc(item.mes_clave)}</span>` : ''}
+          <div class="p-3 rounded-xl ${isNeg ? 'bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/50' : 'bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800'} space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold">${esc(item.categoria)}</span>
+                  <span class="text-xs text-slate-500">· ${esc(item.subcategoria)}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full ${isNeg ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold' : 'bg-slate-200 dark:bg-slate-700'}">${isNeg ? 'Retiro / Uso (-)' : esc(item.tipo_gasto)}</span>
+                  ${item.mes_clave ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700">${esc(item.mes_clave)}</span>` : ''}
+                </div>
+                ${linkedMod ? `<div class="text-[11px] text-indigo-500 mt-0.5">Bolsillo: ${esc(linkedMod.nombre)}${fic ? ` · Custodia: ${esc(fic.nombre)}` : ''}</div>` : ''}
               </div>
-              ${linkedMod ? `<div class="text-[11px] text-indigo-500 mt-0.5">Bolsillo: ${esc(linkedMod.nombre)}${fic ? ` · Custodia: ${esc(fic.nombre)}` : ''}</div>` : ''}
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openQuickMoveModalWithSection('Aporte Ahorro/Fiducia', '${esc(item.modulo_meta_id || '')}', '${esc(linkedMod ? linkedMod.fiducia_id || '' : '')}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold">+ Real</button>
+                <button onclick="openEgresoModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button onclick="deleteEgresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-xs font-extrabold tabular-nums ${isNeg ? 'text-amber-700 dark:text-amber-300' : ''}">${fmtMoney(val)}</span>
-              <button type="button" onclick="openRealGastoModal('${item.id}')" title="Registrar gasto real alineado" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[10px] font-bold">+ Real</button>
-              <button onclick="openEgresoModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-              <button onclick="deleteEgresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px] tabular-nums">
+              <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>${fmtMoney(planVal)}</strong></div>
+              <div><span class="text-slate-400 block text-[10px]">Real Mes</span><strong class="text-indigo-600 dark:text-indigo-400">${fmtMoney(realVal)}</strong></div>
+              <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(planVal, realVal, false)}</div>
             </div>
           </div>
         `;
       }).join('');
 
       const programmedHtml = unlinkedMods.map(mod => {
-        const val = num(mod.aporte_mensual_planeado);
-        groupTotal += val;
-        const isNeg = val < 0;
+        const planVal = num(mod.aporte_mensual_planeado);
+        groupPlanTotal += planVal;
+        const isNeg = planVal < 0;
         const fic = state.fiducias.find(f => f.id === mod.fiducia_id);
+        const realVal = getRealForModule(mod.id);
+
         return `
-          <div class="p-3 rounded-xl ${isNeg ? 'bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/50' : 'bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/60 dark:border-indigo-900/50'} flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-xs font-bold text-indigo-950 dark:text-indigo-100">${esc(mod.nombre)}</span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">Bolsillo Activo</span>
+          <div class="p-3 rounded-xl ${isNeg ? 'bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/50' : 'bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/60 dark:border-indigo-900/50'} space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold text-indigo-950 dark:text-indigo-100">${esc(mod.nombre)}</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">Bolsillo Activo</span>
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  ${fic ? `Custodia: <strong>${esc(fic.nombre)}</strong> · ` : ''}${esc(mod.categoria_bolsillo)}
+                </div>
               </div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                ${fic ? `Custodia: <strong>${esc(fic.nombre)}</strong> · ` : ''}${esc(mod.categoria_bolsillo)}
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openQuickMoveModalWithSection('Aporte Ahorro/Fiducia', '${mod.id}', '${esc(mod.fiducia_id || '')}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold">+ Real</button>
+                <button onclick="openModuloModal('${mod.id}')" title="Editar aporte mensual programado" class="p-1.5 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-xs font-extrabold tabular-nums ${isNeg ? 'text-amber-700 dark:text-amber-300' : 'text-indigo-700 dark:text-indigo-300'}">${fmtMoney(val)}</span>
-              <button onclick="openModuloModal('${mod.id}')" title="Editar aporte mensual programado" class="p-1.5 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-indigo-200/60 dark:border-indigo-900/50 text-[11px] tabular-nums">
+              <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>${fmtMoney(planVal)}</strong></div>
+              <div><span class="text-slate-400 block text-[10px]">Real Mes</span><strong class="text-indigo-600 dark:text-indigo-400">${fmtMoney(realVal)}</strong></div>
+              <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(planVal, realVal, false)}</div>
             </div>
           </div>
         `;
@@ -2991,44 +3135,88 @@
       } else {
         container.innerHTML = combined;
       }
-      return groupTotal;
+      return groupPlanTotal;
     }
 
-    function renderEgresoGroup(containerId, items, bloqueName) {
+    function renderEgresoGroup(containerId, items, bloqueName, gasMovs = []) {
       const container = document.getElementById(containerId);
-      if (items.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400 py-2">Sin rubros en ${bloqueName}. Pulsa <strong>+</strong> para agregar.</p>`;
-        return;
-      }
-      container.innerHTML = items.map(item => {
-        const val = num(item.monto_presupuestado);
-        const isNeg = val < 0;
+      const matchedMovIds = new Set();
+
+      const plannedRowsHtml = items.map(item => {
+        const planVal = num(item.monto_presupuestado);
+        const isNeg = planVal < 0;
         const linkedMod = state.modulos.find(mod => mod.id === item.modulo_meta_id);
+
+        const catNorm = String(item.categoria || '').trim().toLowerCase();
+        const subNorm = String(item.subcategoria || '').trim().toLowerCase();
+        const matchingMovs = gasMovs.filter(mv => {
+          const mCat = String(mv.categoria || '').trim().toLowerCase();
+          const mSub = String(mv.subcategoria || '').trim().toLowerCase();
+          return mCat === catNorm && (mSub === subNorm || !subNorm);
+        });
+        matchingMovs.forEach(mv => matchedMovIds.add(mv.id));
+        const realVal = matchingMovs.reduce((acc, mv) => acc + Math.abs(num(mv.monto)), 0);
+
         return `
-          <div class="p-3 rounded-xl ${isNeg ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/50' : 'bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800'} flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-xs font-bold">${esc(item.categoria)}</span>
-                <span class="text-xs text-slate-500">· ${esc(item.subcategoria)}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full ${isNeg ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold' : 'bg-slate-200 dark:bg-slate-700'}">${isNeg ? 'Crédito / Negativo (-)' : esc(item.tipo_gasto)}</span>
-                ${item.mes_clave ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold">${esc(item.mes_clave)}</span>` : ''}
+          <div class="p-3 rounded-xl ${isNeg ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/50' : 'bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800'} space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold">${esc(item.categoria)}</span>
+                  <span class="text-xs text-slate-500">· ${esc(item.subcategoria)}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full ${isNeg ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold' : 'bg-slate-200 dark:bg-slate-700'}">${isNeg ? 'Crédito / Negativo (-)' : esc(item.tipo_gasto)}</span>
+                  ${item.mes_clave ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold">${esc(item.mes_clave)}</span>` : ''}
+                </div>
+                ${linkedMod ? `<div class="text-[11px] text-indigo-500 mt-0.5">Bolsillo vinculado: ${esc(linkedMod.nombre)}</div>` : ''}
               </div>
-              ${linkedMod ? `<div class="text-[11px] text-indigo-500 mt-0.5">Bolsillo vinculado: ${esc(linkedMod.nombre)}</div>` : ''}
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openRealGastoModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold">+ Real</button>
+                <button onclick="openEgresoModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button onclick="deleteEgresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-xs font-extrabold tabular-nums ${isNeg ? 'text-emerald-600 dark:text-emerald-400' : ''}">${fmtMoney(val)}</span>
-              <button onclick="openEgresoModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-              <button onclick="deleteEgresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px] tabular-nums">
+              <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>${fmtMoney(planVal)}</strong></div>
+              <div><span class="text-slate-400 block text-[10px]">Real</span><strong class="text-rose-600 dark:text-rose-400">${fmtMoney(realVal)}</strong></div>
+              <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(planVal, realVal, true)}</div>
             </div>
           </div>
         `;
-      }).join('');
-    }
+      });
 
-    function setIngresoFilter(p) {
-      ingresoFilterPersona = p;
-      renderPlanTab();
-      lucide.createIcons();
+      // Unplanned real expenses in selectedMonth
+      const unplannedGasMovs = gasMovs.filter(mv => !matchedMovIds.has(mv.id));
+      const unplannedGasHtml = unplannedGasMovs.map(mv => {
+        const realVal = Math.abs(num(mv.monto));
+        return `
+          <div class="p-3 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/50 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold">${esc(mv.categoria)}</span>
+                  <span class="text-xs text-slate-500">· ${esc(mv.subcategoria || mv.descripcion)}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300">No planeado</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700">${esc(mv.medio_pago || 'Debito')}</span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${esc(mv.fecha_iso)} · ${esc(mv.descripcion)} · ${esc(mv.responsable)}</div>
+              </div>
+              <button onclick="deleteMovimiento('${mv.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-rose-200/60 dark:border-rose-900/50 text-[11px] tabular-nums">
+              <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>$0</strong></div>
+              <div><span class="text-slate-400 block text-[10px]">Real</span><strong class="text-rose-600 dark:text-rose-400">${fmtMoney(realVal)}</strong></div>
+              <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(0, realVal, true)}</div>
+            </div>
+          </div>
+        `;
+      });
+
+      const combined = plannedRowsHtml.join('') + unplannedGasHtml.join('');
+      if (!combined) {
+        container.innerHTML = `<p class="text-xs text-slate-400 py-2">Sin rubros ni gastos reales en ${bloqueName}. Pulsa <strong>+ Plan</strong> o <strong>Real Extra</strong>.</p>`;
+        return;
+      }
+      container.innerHTML = combined;
     }
 
     // -------------------------------------------------------------------------
@@ -5216,7 +5404,7 @@
 
       // 2. Step-by-step instructions / how-to guidance
       if (/como |cómo |instrucc|paso|guiar|guia|guía|registrar|usar/.test(ql)) {
-        return `Guía rápida paso a paso:\n1. **Plan mensual:** En la pestaña **Plan**, define tus **Ingresos** (Fijo/Variable) y **Egresos** (elige *Gasto Puntual* si aplica solo a un mes específico, o vincula *Bolsillo/Meta* obligatorio en Ahorro).\n2. **Registrar movimientos:** Puedes usar el botón **+** o escribirme aquí mismo (ej: *"Registra gasto de 120.000 en mercado"*).\n3. **Conciliar extractos:** En **Movs/Ajustes → Importar Banco**, sube o pega el extracto, ingresa el saldo final del extracto y pulsa **Cruzar**.`;
+        return `Guía rápida paso a paso:\n1. **Plan mensual:** En la pestaña **Ejecución**, define tus **Ingresos** (Fijo/Variable) y **Egresos** (elige *Gasto Puntual* si aplica solo a un mes específico, o vincula *Bolsillo/Meta* obligatorio en Ahorro).\n2. **Registrar movimientos:** Puedes usar el botón **+** o escribirme aquí mismo (ej: *"Registra gasto de 120.000 en mercado"*).\n3. **Conciliar extractos:** En **Movs/Ajustes → Importar Banco**, sube o pega el extracto, ingresa el saldo final del extracto y pulsa **Cruzar**.`;
       }
 
       if (/bolsillo|fiducia|fic|meta|ahorro/.test(ql)) {
