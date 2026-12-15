@@ -497,6 +497,10 @@
 
         <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="ingresos-filter-pills"></div>
         <div id="ingresos-plan-list" class="space-y-2"></div>
+        <div id="ingresos-plan-totalizador" class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs tabular-nums">
+          <span class="font-bold text-slate-600 dark:text-slate-300">Total Ingresos Planificados (vista actual)</span>
+          <span id="ingresos-plan-total-val" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">$0</span>
+        </div>
       </div>
 
       <!-- SECCIÓN B1: EGRESOS — GASTOS MENSUALES (FIJOS Y VARIABLES) -->
@@ -513,6 +517,10 @@
           </button>
         </div>
         <div id="egresos-gastos-list" class="space-y-2"></div>
+        <div id="egresos-gastos-totalizador" class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs tabular-nums">
+          <span class="font-bold text-slate-600 dark:text-slate-300">Total Gastos Mensuales Planificados</span>
+          <span id="egresos-gastos-total-val" class="text-sm font-extrabold text-rose-600 dark:text-rose-400">$0</span>
+        </div>
       </div>
 
       <!-- SECCIÓN B2: EGRESOS — AHORROS Y PROVISIONES PARA METAS DE LARGO PLAZO -->
@@ -529,6 +537,16 @@
           </button>
         </div>
         <div id="egresos-ahorros-list" class="space-y-2"></div>
+        <div id="egresos-ahorros-totalizador" class="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-1 text-xs tabular-nums">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-600 dark:text-slate-300">Total Ahorro y Metas de Largo Plazo</span>
+            <span id="egresos-ahorros-total-val" class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400">$0</span>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500">
+            <span>Total General Egresos (Gastos + Ahorro/Metas)</span>
+            <strong id="egresos-general-total-val" class="text-slate-900 dark:text-white">$0</strong>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1277,8 +1295,8 @@
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div>
-          <label class="block text-xs text-slate-500 mb-1">Monto Mensual Presupuestado</label>
-          <input id="egr-monto" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold tabular-nums" />
+          <label class="block text-xs text-slate-500 mb-1">Monto Mensual (+ Egreso / - Retiro)</label>
+          <input id="egr-monto" type="text" inputmode="text" oninput="formatCurrencyInput(this)" placeholder="0 o -500.000" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold tabular-nums" />
         </div>
         <div>
           <label class="block text-xs text-slate-500 mb-1">Alerta Termómetro (%)</label>
@@ -1363,8 +1381,8 @@
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div>
-          <label class="block text-xs text-slate-500 mb-1">Aporte Mensual Planeado</label>
-          <input id="mod-aporte" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold tabular-nums" />
+          <label class="block text-xs text-slate-500 mb-1">Aporte Mensual (+ / -)</label>
+          <input id="mod-aporte" type="text" inputmode="text" oninput="formatCurrencyInput(this)" placeholder="0 o -500.000" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold tabular-nums" />
         </div>
         <div>
           <label class="block text-xs text-slate-500 mb-1">Fecha Objetivo / Uso</label>
@@ -2676,15 +2694,18 @@
         return true;
       });
 
+      let filteredIngSum = 0;
       if (filteredIng.length === 0) {
         ingList.innerHTML = `<p class="text-xs text-slate-400 py-2">No hay ingresos registrados para este filtro. Pulsa <strong>+ Ingreso</strong>.</p>`;
       } else {
         ingList.innerHTML = filteredIng.map(item => {
+          const isOtherPuntual = item.frecuencia === 'Puntual' && item.mes_clave && item.mes_clave !== selectedMonth;
           const mult = item.frecuencia === 'Quincenal' ? 2 : 1;
-          const monthlyVal = num(item.monto_esperado) * mult;
+          const monthlyVal = isOtherPuntual ? 0 : (num(item.monto_esperado) * mult);
+          filteredIngSum += monthlyVal;
           const isFijo = item.naturaleza === 'Fijo';
           return `
-            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 ${isOtherPuntual ? 'opacity-50' : ''}">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-xs font-bold truncate">${esc(item.concepto)}</span>
@@ -2704,6 +2725,8 @@
           `;
         }).join('');
       }
+      const ingTotalEl = document.getElementById('ingresos-plan-total-val');
+      if (ingTotalEl) ingTotalEl.textContent = fmtMoney(filteredIngSum);
 
       const gastosItems = state.presupuesto_egresos.filter(e => {
         if (e.bloque === 'Ahorro / Largo Plazo') return false;
@@ -2712,45 +2735,70 @@
       });
       renderEgresoGroup('egresos-gastos-list', gastosItems, 'Gasto Mensual');
 
-      const ahorroItems = state.presupuesto_egresos.filter(e => e.bloque === 'Ahorro / Largo Plazo');
-      renderAhorroProgramadoGroup('egresos-ahorros-list', ahorroItems);
+      const gasSum = gastosItems.reduce((acc, it) => acc + num(it.monto_presupuestado), 0);
+      const gasTotalEl = document.getElementById('egresos-gastos-total-val');
+      if (gasTotalEl) {
+        gasTotalEl.textContent = fmtMoney(gasSum);
+        gasTotalEl.className = `text-sm font-extrabold tabular-nums ${gasSum < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+      }
+
+      const ahorroItems = state.presupuesto_egresos.filter(e => {
+        if (e.bloque !== 'Ahorro / Largo Plazo') return false;
+        const isPuntual = e.tipo_gasto === 'Gasto Puntual' || Boolean(e.mes_clave);
+        return !isPuntual || String(e.mes_clave || '') === selectedMonth;
+      });
+      const totalAhoRendered = renderAhorroProgramadoGroup('egresos-ahorros-list', ahorroItems);
+
+      const ahoTotalEl = document.getElementById('egresos-ahorros-total-val');
+      if (ahoTotalEl) {
+        ahoTotalEl.textContent = fmtMoney(totalAhoRendered);
+        ahoTotalEl.className = `text-sm font-extrabold tabular-nums ${totalAhoRendered < 0 ? 'text-amber-600 dark:text-amber-400' : 'text-indigo-600 dark:text-indigo-400'}`;
+      }
+      const genTotalEl = document.getElementById('egresos-general-total-val');
+      if (genTotalEl) genTotalEl.textContent = fmtMoney(gasSum + totalAhoRendered);
     }
 
-        function renderAhorroProgramadoGroup(containerId, items) {
+    function renderAhorroProgramadoGroup(containerId, items) {
       const container = document.getElementById(containerId);
-      if (!container) return;
+      if (!container) return 0;
 
       const activeMods = state.modulos.filter(mod => mod.estado !== 'Archivado');
       const linkedModIds = new Set(items.filter(i => i.modulo_meta_id).map(i => i.modulo_meta_id));
 
-      // Detect if there is a generic placeholder row ("Ahorro Programado" with $0) when programmed pockets exist
-      const programmedMods = activeMods.filter(mod => !linkedModIds.has(mod.id) && num(mod.aporte_mensual_planeado) > 0);
-      const hasProgrammed = programmedMods.length > 0;
+      // Include ALL active bolsillos not yet represented by a manual egreso row (including $0 planned so user sees all pockets)
+      const unlinkedMods = activeMods.filter(mod => !linkedModIds.has(mod.id));
+      const hasAnyPockets = activeMods.length > 0;
 
       const visibleManualItems = items.filter(item => {
         const isGenericPlaceholder =
-          hasProgrammed &&
+          hasAnyPockets &&
           !item.modulo_meta_id &&
           num(item.monto_presupuestado) === 0 &&
           /ahorro programado|aporte mensual a fiducias/i.test(`${item.categoria} ${item.subcategoria}`);
         return !isGenericPlaceholder;
       });
 
+      let groupTotal = 0;
+
       const manualHtml = visibleManualItems.map(item => {
+        const val = num(item.monto_presupuestado);
+        groupTotal += val;
+        const isNeg = val < 0;
         const linkedMod = state.modulos.find(mod => mod.id === item.modulo_meta_id);
         const fic = linkedMod ? state.fiducias.find(f => f.id === linkedMod.fiducia_id) : null;
         return `
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div class="p-3 rounded-xl ${isNeg ? 'bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/50' : 'bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800'} flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-xs font-bold">${esc(item.categoria)}</span>
                 <span class="text-xs text-slate-500">· ${esc(item.subcategoria)}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700">${esc(item.tipo_gasto)}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full ${isNeg ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold' : 'bg-slate-200 dark:bg-slate-700'}">${isNeg ? 'Retiro / Uso (-)' : esc(item.tipo_gasto)}</span>
+                ${item.mes_clave ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700">${esc(item.mes_clave)}</span>` : ''}
               </div>
               ${linkedMod ? `<div class="text-[11px] text-indigo-500 mt-0.5">Bolsillo: ${esc(linkedMod.nombre)}${fic ? ` · Custodia: ${esc(fic.nombre)}` : ''}</div>` : ''}
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span class="text-xs font-extrabold tabular-nums">${fmtMoney(num(item.monto_presupuestado))}</span>
+              <span class="text-xs font-extrabold tabular-nums ${isNeg ? 'text-amber-700 dark:text-amber-300' : ''}">${fmtMoney(val)}</span>
               <button onclick="openEgresoModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
               <button onclick="deleteEgresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </div>
@@ -2758,21 +2806,24 @@
         `;
       }).join('');
 
-      const programmedHtml = programmedMods.map(mod => {
+      const programmedHtml = unlinkedMods.map(mod => {
+        const val = num(mod.aporte_mensual_planeado);
+        groupTotal += val;
+        const isNeg = val < 0;
         const fic = state.fiducias.find(f => f.id === mod.fiducia_id);
         return `
-          <div class="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/60 dark:border-indigo-900/50 flex items-center justify-between gap-2">
+          <div class="p-3 rounded-xl ${isNeg ? 'bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/50' : 'bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/60 dark:border-indigo-900/50'} flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-xs font-bold text-indigo-950 dark:text-indigo-100">${esc(mod.nombre)}</span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">Programado en Fiducias/Metas</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">Bolsillo Activo</span>
               </div>
               <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                 ${fic ? `Custodia: <strong>${esc(fic.nombre)}</strong> · ` : ''}${esc(mod.categoria_bolsillo)}
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span class="text-xs font-extrabold tabular-nums text-indigo-700 dark:text-indigo-300">${fmtMoney(num(mod.aporte_mensual_planeado))}</span>
+              <span class="text-xs font-extrabold tabular-nums ${isNeg ? 'text-amber-700 dark:text-amber-300' : 'text-indigo-700 dark:text-indigo-300'}">${fmtMoney(val)}</span>
               <button onclick="openModuloModal('${mod.id}')" title="Editar aporte mensual programado" class="p-1.5 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
             </div>
           </div>
@@ -2781,10 +2832,11 @@
 
       const combined = manualHtml + programmedHtml;
       if (!combined) {
-        container.innerHTML = `<p class="text-xs text-slate-400 py-2">Sin rubros ni aportes programados en Ahorro / Largo Plazo.</p>`;
+        container.innerHTML = `<p class="text-xs text-slate-400 py-2">Sin rubros ni bolsillos activos en Ahorro / Largo Plazo.</p>`;
       } else {
         container.innerHTML = combined;
       }
+      return groupTotal;
     }
 
     function renderEgresoGroup(containerId, items, bloqueName) {
@@ -2794,19 +2846,22 @@
         return;
       }
       container.innerHTML = items.map(item => {
+        const val = num(item.monto_presupuestado);
+        const isNeg = val < 0;
         const linkedMod = state.modulos.find(mod => mod.id === item.modulo_meta_id);
         return `
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div class="p-3 rounded-xl ${isNeg ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/50' : 'bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800'} flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-xs font-bold">${esc(item.categoria)}</span>
                 <span class="text-xs text-slate-500">· ${esc(item.subcategoria)}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700">${esc(item.tipo_gasto)}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full ${isNeg ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold' : 'bg-slate-200 dark:bg-slate-700'}">${isNeg ? 'Crédito / Negativo (-)' : esc(item.tipo_gasto)}</span>
+                ${item.mes_clave ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold">${esc(item.mes_clave)}</span>` : ''}
               </div>
               ${linkedMod ? `<div class="text-[11px] text-indigo-500 mt-0.5">Bolsillo vinculado: ${esc(linkedMod.nombre)}</div>` : ''}
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span class="text-xs font-extrabold tabular-nums">${fmtMoney(num(item.monto_presupuestado))}</span>
+              <span class="text-xs font-extrabold tabular-nums ${isNeg ? 'text-emerald-600 dark:text-emerald-400' : ''}">${fmtMoney(val)}</span>
               <button onclick="openEgresoModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
               <button onclick="deleteEgresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </div>
