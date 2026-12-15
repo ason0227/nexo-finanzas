@@ -632,10 +632,17 @@
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
               <input id="mod-search-input" oninput="renderMetasAndFiducias()" type="text" placeholder="Buscar bolsillo o meta (ej. Sofía, viaje, carro, impuesto)..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
             </div>
-            <div class="flex gap-1.5 shrink-0" id="mod-type-filter-pills">
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0" id="mod-type-filter-pills">
               <button type="button" onclick="setModuloTypeFilter('ALL')" data-mfilter="ALL" class="mod-f-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">Todos</button>
               <button type="button" onclick="setModuloTypeFilter('Provisión Anual')" data-mfilter="Provisión Anual" class="mod-f-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Provisiones</button>
               <button type="button" onclick="setModuloTypeFilter('Meta Largo Plazo')" data-mfilter="Meta Largo Plazo" class="mod-f-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Metas</button>
+              <select id="mod-sort-select" onchange="renderMetasAndFiducias()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+                <option value="default">Orden: Base</option>
+                <option value="saldo_desc">Saldo: Mayor a menor</option>
+                <option value="saldo_asc">Saldo: Menor a mayor</option>
+                <option value="aporte_desc">Aporte/mes: Mayor a menor</option>
+                <option value="meta_desc">Meta: Mayor a menor</option>
+              </select>
             </div>
           </div>
         </div>
@@ -727,6 +734,18 @@
                 <button type="button" onclick="runStatementCrossReconciliation()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Cruzar</button>
               </div>
             </div>
+            <details class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 p-2.5 text-xs">
+              <summary class="font-bold text-slate-700 dark:text-slate-200 cursor-pointer flex items-center gap-1.5">
+                <i data-lucide="book-open" class="w-3.5 h-3.5 text-emerald-600"></i> Instructivo: Cómo conciliar extractos de cuentas y tarjetas sin diferencias falsas
+              </summary>
+              <ol class="mt-2 space-y-1 text-[11px] text-slate-600 dark:text-slate-300 list-decimal pl-4">
+                <li><strong>Verifica el mes y la cuenta:</strong> Selecciona el mes en el encabezado superior y elige la cuenta/tarjeta en <em>Cuenta Bancaria</em>. Ten en cuenta que los movimientos anteriores a la fecha de corte inicial de la cuenta no se suman en el saldo calculado.</li>
+                <li><strong>Carga o pega el extracto:</strong> Sube el archivo <code>.xlsx</code> / <code>.csv</code> o pega las filas de fecha, descripción y valor, y escribe arriba el <strong>Saldo final extracto $</strong>.</li>
+                <li><strong>Revisa los 3 contadores:</strong> <em>Cruzados</em> coincide por valor y fecha (±3 días); <em>En Extracto sin App</em> muestra filas del banco que aún no registraste; <em>En App sin Extracto</em> muestra registros que aún no figuran en el extracto.</li>
+                <li><strong>Aplica sugerencias:</strong> Usa <strong>Conciliar</strong> para registrar con un clic un movimiento faltante con su categoría sugerida, o <strong>Ajustar Conciliación Mes</strong> si el saldo reportado en el extracto ya es el definitivo.</li>
+              </ol>
+            </details>
+
             <div id="reconcile-results-box" class="space-y-2 text-xs">
               <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-slate-500 text-[11px]">
                 Carga un extracto o pega filas arriba (o ingresa el saldo del extracto del mes) para detectar coincidencias, movimientos faltantes y sugerencias de conciliación.
@@ -929,7 +948,7 @@
         <div id="ai-chat-messages" class="p-3.5 space-y-2.5 overflow-y-auto flex-1 text-xs"></div>
 
         <form onsubmit="handleAiChatSubmit(event)" class="p-2.5 border-t border-slate-100 dark:border-slate-800 flex gap-2">
-          <input id="ai-chat-input" type="text" placeholder="Pregúntame sobre tu flujo, bolsillos, fiducias o conciliación..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="ai-chat-input" type="text" placeholder="Ej: Registra gasto de 85.000 en mercado hoy, o pregúntame cómo conciliar..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
             <i data-lucide="send" class="w-3.5 h-3.5"></i>
           </button>
@@ -1228,23 +1247,32 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs text-slate-500 mb-1">Tipo</label>
-          <select id="egr-tipo" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
-            <option value="Fijo">Fijo</option>
-            <option value="Variable">Variable</option>
+          <label class="block text-xs text-slate-500 mb-1">Tipo / Periodicidad</label>
+          <select id="egr-tipo" onchange="toggleEgrMesPuntual()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+            <option value="Fijo">Fijo (Cada mes)</option>
+            <option value="Variable">Variable (Cada mes)</option>
+            <option value="Gasto Puntual">Gasto Puntual (Solo un mes)</option>
             <option value="Provisión Anual">Provisión Anual</option>
             <option value="Meta Largo Plazo">Meta Largo Plazo</option>
           </select>
         </div>
       </div>
+
+      <div id="egr-mes-puntual-box" class="hidden p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/70 dark:border-amber-900/50">
+        <label class="block text-[11px] font-bold text-amber-800 dark:text-amber-300 mb-1">Mes específico del Gasto Puntual</label>
+        <input id="egr-mes-clave" type="month" class="w-full px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900 text-xs font-semibold" />
+      </div>
+
       <div class="grid grid-cols-2 gap-2.5">
         <div>
           <label class="block text-xs text-slate-500 mb-1">Categoría</label>
-          <input id="egr-categoria" type="text" placeholder="Ej. Vivienda, Alimentación" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+          <select id="egr-categoria-select" onchange="handleEgrCategorySelectChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"></select>
+          <input id="egr-categoria" type="text" placeholder="Escribe nueva categoría..." class="hidden mt-1.5 w-full px-3 py-2 rounded-xl border border-emerald-400 bg-white dark:bg-slate-900 text-xs" />
         </div>
         <div>
           <label class="block text-xs text-slate-500 mb-1">Subcategoría</label>
-          <input id="egr-subcategoria" type="text" placeholder="Ej. Administración, Mercado" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+          <select id="egr-subcategoria-select" onchange="handleEgrSubcategorySelectChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"></select>
+          <input id="egr-subcategoria" type="text" placeholder="Escribe nueva subcategoría..." class="hidden mt-1.5 w-full px-3 py-2 rounded-xl border border-emerald-400 bg-white dark:bg-slate-900 text-xs" />
         </div>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
@@ -2152,7 +2180,15 @@
       let planAhorroManual = 0;
       const catBudgetMap = {};
 
-      activeEgr.forEach(item => {
+      const isItemForMonth = (it) => {
+        const isPuntual = it.tipo_gasto === 'Gasto Puntual' || Boolean(it.mes_clave);
+        if (isPuntual) {
+          return String(it.mes_clave || '') === monthKey;
+        }
+        return true;
+      };
+
+      activeEgr.filter(isItemForMonth).forEach(item => {
         const val = num(item.monto_presupuestado);
         if (item.bloque === 'Ahorro / Largo Plazo') {
           planAhorroManual += val;
@@ -2669,7 +2705,11 @@
         }).join('');
       }
 
-      const gastosItems = state.presupuesto_egresos.filter(e => e.bloque !== 'Ahorro / Largo Plazo');
+      const gastosItems = state.presupuesto_egresos.filter(e => {
+        if (e.bloque === 'Ahorro / Largo Plazo') return false;
+        const isPuntual = e.tipo_gasto === 'Gasto Puntual' || Boolean(e.mes_clave);
+        return !isPuntual || String(e.mes_clave || '') === selectedMonth;
+      });
       renderEgresoGroup('egresos-gastos-list', gastosItems, 'Gasto Mensual');
 
       const ahorroItems = state.presupuesto_egresos.filter(e => e.bloque === 'Ahorro / Largo Plazo');
@@ -2878,14 +2918,23 @@
         }
         return true;
       });
-      if (activeMods.length === 0) {
+      const sortMode = document.getElementById('mod-sort-select')?.value || 'default';
+      const sortedMods = [...activeMods].sort((a, b) => {
+        if (sortMode === 'saldo_desc') return getModuloBalance(b).actual - getModuloBalance(a).actual;
+        if (sortMode === 'saldo_asc') return getModuloBalance(a).actual - getModuloBalance(b).actual;
+        if (sortMode === 'aporte_desc') return num(b.aporte_mensual_planeado) - num(a.aporte_mensual_planeado);
+        if (sortMode === 'meta_desc') return num(b.meta_objetivo) - num(a.meta_objetivo);
+        return 0;
+      });
+
+      if (sortedMods.length === 0) {
         modList.innerHTML = `
           <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-2">
-            <p class="text-xs text-slate-500">No tienes bolsillos o metas activas. Agrega solo los que necesiten como pareja.</p>
+            <p class="text-xs text-slate-500">No tienes bolsillos o metas que coincidan con el filtro.</p>
           </div>
         `;
       } else {
-        modList.innerHTML = activeMods.map(mod => {
+        modList.innerHTML = sortedMods.map(mod => {
           const bal = getModuloBalance(mod);
           const obj = num(mod.meta_objetivo);
           const pct = obj > 0 ? Math.min((bal.actual / obj) * 100, 100) : 0;
@@ -3618,7 +3667,124 @@
       renderAll();
     }
 
-    // --- Egreso Plan Modal (Mandatory Bolsillo when Bloque === 'Ahorro / Largo Plazo') ---
+    // --- Egreso Plan Modal (Mensual / Gasto Puntual por Mes + Listas con "Otro" + Bolsillo Obligatorio en Ahorro) ---
+    function getAvailableCategoriesList() {
+      const defaults = ['Vivienda', 'Servicios', 'Alimentación', 'Transporte', 'Ocio y Pareja', 'Salud', 'Ahorro / Metas', 'Gasto Puntual'];
+      const fromPlan = state.presupuesto_egresos.map(e => String(e.categoria || '').trim()).filter(Boolean);
+      const fromMovs = state.movimientos.map(m => String(m.categoria || '').trim()).filter(Boolean);
+      return [...new Set([...defaults, ...fromPlan, ...fromMovs])];
+    }
+
+    function getAvailableSubcategoriesList(catFilter = '') {
+      const defaults = ['Administración / Arriendo', 'Energía, Agua, Gas e Internet', 'Supermercado y Hogar', 'Combustible, Peajes y Apps', 'Restaurantes y Salidas', 'Pago Puntual del Mes'];
+      const fromPlan = state.presupuesto_egresos
+        .filter(e => !catFilter || String(e.categoria || '').trim().toLowerCase() === catFilter.toLowerCase())
+        .map(e => String(e.subcategoria || '').trim())
+        .filter(Boolean);
+      const fromMovs = state.movimientos
+        .filter(m => !catFilter || String(m.categoria || '').trim().toLowerCase() === catFilter.toLowerCase())
+        .map(m => String(m.subcategoria || '').trim())
+        .filter(Boolean);
+      return [...new Set([...defaults, ...fromPlan, ...fromMovs])];
+    }
+
+    function populateEgrCategoryDropdowns(currentCat = '', currentSub = '') {
+      const catSel = document.getElementById('egr-categoria-select');
+      const catInp = document.getElementById('egr-categoria');
+      const subSel = document.getElementById('egr-subcategoria-select');
+      const subInp = document.getElementById('egr-subcategoria');
+      if (!catSel || !catInp || !subSel || !subInp) return;
+
+      const cats = getAvailableCategoriesList();
+      catSel.innerHTML =
+        `<option value="">-- Selecciona categoría --</option>` +
+        cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') +
+        `<option value="__OTRO__">+ Otro (crear categoría)...</option>`;
+
+      if (currentCat && cats.includes(currentCat)) {
+        catSel.value = currentCat;
+        catInp.value = currentCat;
+        catInp.classList.add('hidden');
+      } else if (currentCat) {
+        catSel.value = '__OTRO__';
+        catInp.value = currentCat;
+        catInp.classList.remove('hidden');
+      } else {
+        catSel.value = '';
+        catInp.value = '';
+        catInp.classList.add('hidden');
+      }
+
+      populateEgrSubcategoryDropdown(catInp.value || catSel.value, currentSub);
+    }
+
+    function populateEgrSubcategoryDropdown(catVal = '', currentSub = '') {
+      const subSel = document.getElementById('egr-subcategoria-select');
+      const subInp = document.getElementById('egr-subcategoria');
+      if (!subSel || !subInp) return;
+
+      const subs = getAvailableSubcategoriesList(catVal === '__OTRO__' ? '' : catVal);
+      subSel.innerHTML =
+        `<option value="">-- Selecciona subcategoría --</option>` +
+        subs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('') +
+        `<option value="__OTRO__">+ Otro (crear subcategoría)...</option>`;
+
+      if (currentSub && subs.includes(currentSub)) {
+        subSel.value = currentSub;
+        subInp.value = currentSub;
+        subInp.classList.add('hidden');
+      } else if (currentSub) {
+        subSel.value = '__OTRO__';
+        subInp.value = currentSub;
+        subInp.classList.remove('hidden');
+      } else {
+        subSel.value = '';
+        subInp.value = '';
+        subInp.classList.add('hidden');
+      }
+    }
+
+    function handleEgrCategorySelectChange() {
+      const catSel = document.getElementById('egr-categoria-select');
+      const catInp = document.getElementById('egr-categoria');
+      const val = catSel.value;
+      if (val === '__OTRO__') {
+        catInp.classList.remove('hidden');
+        catInp.value = '';
+        catInp.focus();
+        populateEgrSubcategoryDropdown('', '');
+      } else {
+        catInp.classList.add('hidden');
+        catInp.value = val;
+        populateEgrSubcategoryDropdown(val, '');
+      }
+    }
+
+    function handleEgrSubcategorySelectChange() {
+      const subSel = document.getElementById('egr-subcategoria-select');
+      const subInp = document.getElementById('egr-subcategoria');
+      const val = subSel.value;
+      if (val === '__OTRO__') {
+        subInp.classList.remove('hidden');
+        subInp.value = '';
+        subInp.focus();
+      } else {
+        subInp.classList.add('hidden');
+        subInp.value = val;
+      }
+    }
+
+    function toggleEgrMesPuntual() {
+      const tipo = document.getElementById('egr-tipo')?.value;
+      const box = document.getElementById('egr-mes-puntual-box');
+      const mesInp = document.getElementById('egr-mes-clave');
+      const isPuntual = tipo === 'Gasto Puntual';
+      if (box) box.classList.toggle('hidden', !isPuntual);
+      if (isPuntual && mesInp && !mesInp.value) {
+        mesInp.value = selectedMonth;
+      }
+    }
+
     function syncEgrPocketRequirement() {
       const bloque = document.getElementById('egr-bloque')?.value;
       const isAhorro = bloque === 'Ahorro / Largo Plazo';
@@ -3643,13 +3809,24 @@
       const modId = document.getElementById('egr-modulo-id')?.value;
       if (!modId) return;
       const mod = state.modulos.find(m => m.id === modId);
-      const catInput = document.getElementById('egr-categoria');
-      const subInput = document.getElementById('egr-subcategoria');
-      if (mod && catInput && !catInput.value.trim()) {
-        catInput.value = 'Ahorro / Metas';
+      const catSel = document.getElementById('egr-categoria-select');
+      const catInp = document.getElementById('egr-categoria');
+      const subSel = document.getElementById('egr-subcategoria-select');
+      const subInp = document.getElementById('egr-subcategoria');
+      if (mod && catInp && !catInp.value.trim()) {
+        catInp.value = 'Ahorro / Metas';
+        if (catSel && [...catSel.options].some(o => o.value === 'Ahorro / Metas')) catSel.value = 'Ahorro / Metas';
       }
-      if (mod && subInput && !subInput.value.trim()) {
-        subInput.value = mod.nombre;
+      if (mod && subInp && !subInp.value.trim()) {
+        subInp.value = mod.nombre;
+        if (subSel) {
+          if ([...subSel.options].some(o => o.value === mod.nombre)) {
+            subSel.value = mod.nombre;
+          } else {
+            subSel.value = '__OTRO__';
+            subInp.classList.remove('hidden');
+          }
+        }
       }
     }
 
@@ -3661,8 +3838,8 @@
         document.getElementById('egr-id').value = item.id;
         document.getElementById('egr-bloque').value = item.bloque;
         document.getElementById('egr-tipo').value = item.tipo_gasto;
-        document.getElementById('egr-categoria').value = item.categoria;
-        document.getElementById('egr-subcategoria').value = item.subcategoria;
+        document.getElementById('egr-mes-clave').value = item.mes_clave || selectedMonth;
+        populateEgrCategoryDropdowns(item.categoria || '', item.subcategoria || '');
         document.getElementById('egr-monto').value = formatNumberPlain(num(item.monto_presupuestado));
         document.getElementById('egr-umbral').value = item.umbral_alerta_pct || 85;
         document.getElementById('egr-modulo-id').value = item.modulo_meta_id || '';
@@ -3670,18 +3847,21 @@
         document.getElementById('egr-id').value = '';
         document.getElementById('egr-bloque').value = defaultBloque;
         document.getElementById('egr-tipo').value = defaultBloque === 'Ahorro / Largo Plazo' ? 'Meta Largo Plazo' : 'Fijo';
-        document.getElementById('egr-categoria').value = '';
-        document.getElementById('egr-subcategoria').value = '';
+        document.getElementById('egr-mes-clave').value = selectedMonth;
+        populateEgrCategoryDropdowns('', '');
         document.getElementById('egr-monto').value = '';
         document.getElementById('egr-umbral').value = 85;
         document.getElementById('egr-modulo-id').value = '';
       }
+      toggleEgrMesPuntual();
       syncEgrPocketRequirement();
       openModal('modal-egreso');
     }
 
     function saveEgresoPlanItem() {
       const bloque = document.getElementById('egr-bloque').value;
+      const tipo = document.getElementById('egr-tipo').value;
+      const mesClave = tipo === 'Gasto Puntual' ? (document.getElementById('egr-mes-clave').value || selectedMonth) : '';
       const modId = document.getElementById('egr-modulo-id').value || '';
       const modObj = modId ? state.modulos.find(m => m.id === modId) : null;
 
@@ -3690,10 +3870,16 @@
         return;
       }
 
-      const cat = document.getElementById('egr-categoria').value.trim() || (modObj ? 'Ahorro / Metas' : '');
-      const sub = document.getElementById('egr-subcategoria').value.trim() || (modObj ? modObj.nombre : cat);
+      const catSelVal = document.getElementById('egr-categoria-select').value;
+      const catInpVal = document.getElementById('egr-categoria').value.trim();
+      const cat = (catSelVal === '__OTRO__' ? catInpVal : (catInpVal || catSelVal)) || (modObj ? 'Ahorro / Metas' : '');
+
+      const subSelVal = document.getElementById('egr-subcategoria-select').value;
+      const subInpVal = document.getElementById('egr-subcategoria').value.trim();
+      const sub = (subSelVal === '__OTRO__' ? subInpVal : (subInpVal || subSelVal)) || (modObj ? modObj.nombre : cat);
+
       const monto = parseMoney(document.getElementById('egr-monto').value);
-      if (!cat) { showToast('Escribe la categoría del rubro', 'error'); return; }
+      if (!cat) { showToast('Selecciona o crea una categoría para el rubro', 'error'); return; }
       const existingId = document.getElementById('egr-id').value;
 
       const item = {
@@ -3701,7 +3887,8 @@
         bloque,
         categoria: cat,
         subcategoria: sub,
-        tipo_gasto: document.getElementById('egr-tipo').value,
+        tipo_gasto: tipo,
+        mes_clave: mesClave,
         monto_presupuestado: monto,
         umbral_alerta_pct: Number(document.getElementById('egr-umbral').value) || 85,
         modulo_meta_id: modId,
@@ -4748,13 +4935,73 @@
       lucide.createIcons();
     }
 
+    function parseAmountFromNaturalText(raw) {
+      const match = String(raw || '').match(/(?:\$|cop\s*)?(-?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?|-?\d+)/i);
+      if (!match) return 0;
+      const token = match[1].replace(/^(?:\$|cop)/i, '').trim();
+      if (/^-?\d{1,3}(\.\d{3})+$/.test(token)) {
+        return Number(token.replace(/\./g, ''));
+      }
+      if (/^-?\d{1,3}(,\d{3})+$/.test(token)) {
+        return Number(token.replace(/,/g, ''));
+      }
+      return parseSmartAmount(token);
+    }
+
     function generateLocalFinancialAgentReply(q) {
-      const ql = q.toLowerCase();
+      const ql = String(q || '').toLowerCase();
       const m = getMonthMetrics(selectedMonth);
       const pf = getPortfolioAnalytics();
-      const totalLiquido = m.cuentasInfo.totalConsolidadoActual + pf.totalMercado;
-      const spendPct = m.planGastoMes > 0 ? (m.realGastoMes / m.planGastoMes) * 100 : 0;
-      const timePct = calcMonthTimeProgress(selectedMonth, Number(state.config.dia_inicio_mes) || 1);
+
+      // 1. Direct movement registration if user asks to register an expense, income, or aporte/retiro
+      const wantsRegister = /registra|anota|agrega|guarda|pon un gasto|pon un ingreso|gaste|pague|recibi|consigne|aporte/.test(ql);
+      const extractedAmt = parseAmountFromNaturalText(q);
+
+      if (wantsRegister && Math.abs(extractedAmt) > 0) {
+        const isIngreso = /ingreso|salario|nomina|recibi|comision|arriendo/.test(ql) && !/gaste|pague/.test(ql);
+        const isAporte = /fiducia|fic|bolsillo|aporte|retiro/.test(ql);
+        const seccion = isIngreso ? 'Ingreso' : (isAporte ? 'Aporte Ahorro/Fiducia' : 'Gasto Mensual');
+
+        let categoria = isIngreso ? 'Ingresos' : (isAporte ? 'Ahorro / Fiducias' : 'Alimentación');
+        if (/mercado|super|carulla|exito|d1|comida|almuerzo|cena/.test(ql)) categoria = 'Alimentación';
+        else if (/uber|didi|gasolina|peaje|carro|moto|transporte/.test(ql)) categoria = 'Transporte';
+        else if (/luz|agua|gas|internet|servicio|administracion|arriendo/.test(ql)) categoria = 'Vivienda';
+        else if (/restaurante|cine|salida|ocio|pareja/.test(ql)) categoria = 'Ocio y Pareja';
+
+        const descClean = String(q).replace(/registra|anota|agrega|guarda|un gasto de|un ingreso de|gaste|pague|recibi|consigne/gi, '').trim() || categoria;
+        const fecha = todayIso();
+        const mov = {
+          id: uid('mov'),
+          fecha_iso: fecha,
+          mes_clave: fecha.slice(0, 7),
+          seccion,
+          naturaleza: 'Variable',
+          categoria,
+          subcategoria: categoria,
+          descripcion: descClean.slice(0, 60),
+          monto: isAporte ? extractedAmt : Math.abs(extractedAmt),
+          responsable: state.config.integrante_a || 'Cuenta Conjunta',
+          medio_pago: 'Debito',
+          origen: 'Agente IA',
+          modulo_meta_id: '',
+          fiducia_id: '',
+          cuenta_id: state.cuentas[0]?.id || '',
+          cuenta_destino_id: '',
+          hash_dedup: buildDedupHash(fecha, Math.abs(extractedAmt), descClean),
+          created_at: new Date().toISOString()
+        };
+
+        state.movimientos.push(mov);
+        selectedMonth = mov.mes_clave;
+        enqueueSync('upsert_movimientos', [mov]);
+        renderAll();
+        return `Listo, registré el movimiento en **${mov.mes_clave}**:\n• **Sección:** ${mov.seccion}\n• **Categoría:** ${mov.categoria}\n• **Monto:** ${fmtMoney(mov.monto)}\n• **Descripción:** ${mov.descripcion}\nYa quedó reflejado en tus tableros y en cola de sincronización.`;
+      }
+
+      // 2. Step-by-step instructions / how-to guidance
+      if (/como |cómo |instrucc|paso|guiar|guia|guía|registrar|usar/.test(ql)) {
+        return `Guía rápida paso a paso:\n1. **Plan mensual:** En la pestaña **Plan**, define tus **Ingresos** (Fijo/Variable) y **Egresos** (elige *Gasto Puntual* si aplica solo a un mes específico, o vincula *Bolsillo/Meta* obligatorio en Ahorro).\n2. **Registrar movimientos:** Puedes usar el botón **+** o escribirme aquí mismo (ej: *"Registra gasto de 120.000 en mercado"*).\n3. **Conciliar extractos:** En **Movs/Ajustes → Importar Banco**, sube o pega el extracto, ingresa el saldo final del extracto y pulsa **Cruzar**.`;
+      }
 
       if (/bolsillo|fiducia|fic|meta|ahorro/.test(ql)) {
         const mods = state.modulos.filter(x => x.estado !== 'Archivado');
@@ -4764,15 +5011,18 @@
 
       if (/concil|extracto|tarjeta|diferencia|cruce/.test(ql)) {
         const diff = m.saldoBancoReportado - m.saldoFinalRealCalc;
-        return `Para el mes **${selectedMonth}**, el saldo calculado en cuentas es **${fmtMoney(m.saldoFinalRealCalc)}** frente a **${fmtMoney(m.saldoBancoReportado)}** reportado en banco (diferencia: **${fmtMoney(diff)}**). Ve a **Movs/Ajustes → Importar Banco** para subir o pegar tu extracto de cuenta o tarjeta y ejecutar el **Cruce y Conciliación** con sugerencias.`;
+        return `Para el mes **${selectedMonth}**, el saldo calculado en cuentas es **${fmtMoney(m.saldoFinalRealCalc)}** frente a **${fmtMoney(m.saldoBancoReportado)}** reportado en banco (diferencia: **${fmtMoney(diff)}**). Ve a **Movs/Ajustes → Importar Banco** para ver el instructivo, cargar tu extracto y ejecutar **Cruzar**.`;
       }
 
       if (/ritmo|burn|gasto|categor/.test(ql)) {
+        const spendPct = m.planGastoMes > 0 ? (m.realGastoMes / m.planGastoMes) * 100 : 0;
+        const timePct = calcMonthTimeProgress(selectedMonth, Number(state.config.dia_inicio_mes) || 1);
         const topCat = [...m.catList].sort((a, b) => b.real - a.real)[0];
         const topMsg = topCat ? ` La categoría con mayor consumo es **${topCat.categoria}** (${fmtMoney(topCat.real)}).` : '';
         return `Llevas **${spendPct.toFixed(0)}%** del presupuesto de gastos ejecutado frente a un **${timePct.toFixed(0)}%** de avance del mes.${topMsg}`;
       }
 
+      const totalLiquido = m.cuentasInfo.totalConsolidadoActual + pf.totalMercado;
       return `En **${selectedMonth}** tu **Liquidez Consolidada** es **${fmtMoney(totalLiquido)}** (**${fmtMoney(m.cuentasInfo.totalConsolidadoActual)}** en cuentas + **${fmtMoney(pf.totalMercado)}** en fiducias). Ingresos reales: **${fmtMoney(m.realIngTotal)}** vs. Plan **${fmtMoney(m.planIngTotal)}**; Gastos reales: **${fmtMoney(m.realGastoMes)}** vs. Ppto **${fmtMoney(m.planGastoMes)}**; Flujo neto: **${fmtMoney(m.flujoNetoMesReal)}**.`;
     }
 
