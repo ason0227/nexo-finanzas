@@ -307,6 +307,13 @@
           <button type="button" onclick="switchTab('metas')" class="text-xs font-bold text-emerald-600 hover:underline">Gestionar saldos</button>
         </div>
         <div id="flujo-cuentas-summary-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
+        <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-rose-500">Tarjetas de Crédito (Deuda Actual)</span>
+            <button type="button" onclick="switchTab('metas')" class="text-[11px] font-bold text-rose-500 hover:underline">Ver TC</button>
+          </div>
+          <div id="flujo-tarjetas-summary-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
+        </div>
       </div>
 
       <!-- Top 4 KPI Cards del Mes -->
@@ -534,7 +541,11 @@
           </div>
         </div>
 
-        <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="ingresos-filter-pills"></div>
+        <div id="ingresos-sec-totalizadores" class="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-900/50 text-xs tabular-nums"></div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="ingresos-filter-pills"></div>
+          <input id="ingresos-search-input" oninput="renderPlanTab()" type="text" placeholder="Buscar ingreso o categoría..." class="w-full sm:w-56 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+        </div>
         <div id="ingresos-plan-list" class="space-y-2"></div>
       </div>
 
@@ -555,6 +566,10 @@
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Plan
             </button>
           </div>
+        </div>
+        <div id="gastos-sec-totalizadores" class="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200/70 dark:border-rose-900/50 text-xs tabular-nums"></div>
+        <div class="flex items-center justify-between gap-2">
+          <input id="gastos-search-input" oninput="renderPlanTab()" type="text" placeholder="Buscar categoría, rubro u observación..." class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
         </div>
         <div id="egresos-gastos-list" class="space-y-2"></div>
       </div>
@@ -1919,11 +1934,12 @@
         updateSyncPill('local');
         return;
       }
+
       const replaceActions = ['save_config', 'save_ingresos_plan', 'save_presupuesto_egresos', 'save_reglas'];
-      if (replaceActions.includes(action)) {
-        syncQueue = syncQueue.filter(op => op.action !== action);
+      if (replaceActions.includes(effectiveAction)) {
+        syncQueue = syncQueue.filter(op => op.action !== effectiveAction);
       }
-      syncQueue.push({ action, payload, ts: Date.now() });
+      syncQueue.push({ action: effectiveAction, payload: effectivePayload, ts: Date.now() });
       saveToLocalStorage();
       updateSyncPill('pending');
       debouncedFlushQueue();
@@ -1989,7 +2005,15 @@
     }
 
     function mergeRemoteState(remote) {
-      if (remote.config) state.config = Object.assign({}, state.config, remote.config);
+      if (remote.config) {
+        state.config = Object.assign({}, state.config, remote.config);
+        if (Array.isArray(remote.config.tarjetas_credito) && (!remote.tarjetas_credito || remote.tarjetas_credito.length === 0)) {
+          state.tarjetas_credito = remote.config.tarjetas_credito;
+        }
+        if (Array.isArray(remote.config.controles_saldo) && (!remote.controles_saldo || remote.controles_saldo.length === 0)) {
+          state.controles_saldo = remote.config.controles_saldo;
+        }
+      }
       if (Array.isArray(remote.cuentas)) state.cuentas = remote.cuentas;
       if (Array.isArray(remote.ingresos_plan)) state.ingresos_plan = remote.ingresos_plan;
       if (Array.isArray(remote.presupuesto_egresos)) state.presupuesto_egresos = remote.presupuesto_egresos;
@@ -2750,6 +2774,30 @@
       document.getElementById('kpi-cuentas-consolidado').textContent = fmtMoney(m.cuentasInfo.totalConsolidadoActual);
       document.getElementById('kpi-fiducias-consolidado').textContent = fmtMoney(pf.totalMercado);
 
+      // Resumen de Tarjetas de Crédito en Flujo
+      const flujoTcList = document.getElementById('flujo-tarjetas-summary-list');
+      if (flujoTcList) {
+        const activeTcs = (Array.isArray(state.tarjetas_credito) ? state.tarjetas_credito : []).filter(t => t.estado !== 'Cerrada');
+        if (activeTcs.length === 0) {
+          flujoTcList.innerHTML = `<div class="py-1.5 text-[11px] text-slate-400">Sin tarjetas de crédito registradas.</div>`;
+        } else {
+          flujoTcList.innerHTML = activeTcs.map(tc => {
+            const st = getTarjetaAnalytics(tc);
+            return `
+              <div class="py-1.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="font-bold truncate">${esc(tc.nombre)}</span>
+                  <span class="text-[10px] text-slate-400 ml-1">(${esc(tc.titular)})</span>
+                </div>
+                <div class="text-right shrink-0">
+                  <strong class="text-rose-600 dark:text-rose-400">${fmtMoney(st.deudaActual)}</strong>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
       // Resumen de Saldos por Cuenta en Flujo
       const flujoSumList = document.getElementById('flujo-cuentas-summary-list');
       if (flujoSumList) {
@@ -3077,10 +3125,15 @@
         return mk === selectedMonth && String(mv.fecha_iso || '') >= globalCutoff;
       });
 
-      // 1. INGRESOS (Plan vs Real per item + unplanned real incomes)
+      // 1. INGRESOS (Plan vs Real per item + unplanned real incomes + top totals + category grouping)
       const ingList = document.getElementById('ingresos-plan-list');
+      const ingSearch = (document.getElementById('ingresos-search-input')?.value || '').trim().toLowerCase();
       const filteredIng = state.ingresos_plan.filter(i => {
         if (ingresoFilterPersona !== 'ALL' && normalizePersonaKey(i.persona) !== normalizePersonaKey(ingresoFilterPersona)) return false;
+        if (ingSearch) {
+          const hay = `${i.concepto || ''} ${i.persona || ''} ${i.naturaleza || ''}`.toLowerCase();
+          if (!hay.includes(ingSearch)) return false;
+        }
         return true;
       });
 
@@ -3162,16 +3215,45 @@
         `;
       });
 
-      const combinedIngHtml = ingRowsHtml.join('') + unplannedIngHtml.join('');
+      // Group planned income cards under category headers ("Ingresos Fijos" / "Ingresos Variables")
+      const groupedIngMap = new Map();
+      filteredIng.forEach((item, idx) => {
+        const grp = item.naturaleza === 'Fijo' ? 'Ingresos Fijos' : 'Ingresos Variables';
+        if (!groupedIngMap.has(grp)) groupedIngMap.set(grp, []);
+        groupedIngMap.get(grp).push(ingRowsHtml[idx]);
+      });
+      const groupedIngHtml = [...groupedIngMap.entries()].map(([grpName, cards]) => `
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 px-1 pt-1">${esc(grpName)} (${cards.length})</div>
+          <div class="space-y-2">${cards.join('')}</div>
+        </div>
+      `).join('');
+
+      const combinedIngHtml = groupedIngHtml + unplannedIngHtml.join('');
       ingList.innerHTML = combinedIngHtml || `<p class="text-xs text-slate-400 py-2">No hay ingresos registrados para este filtro. Pulsa <strong>+ Plan</strong> o <strong>Real Extra</strong>.</p>`;
 
+      const ingSecTotEl = document.getElementById('ingresos-sec-totalizadores');
+      if (ingSecTotEl) {
+        ingSecTotEl.innerHTML = `
+          <div><span class="text-slate-500 text-[10px] block">Total Plan Ingresos</span><strong class="text-slate-800 dark:text-slate-100">${fmtMoney(m.planIngTotal)}</strong></div>
+          <div><span class="text-slate-500 text-[10px] block">Total Real Ingresos</span><strong class="text-emerald-600 dark:text-emerald-400">${fmtMoney(m.realIngTotal)}</strong></div>
+          <div class="text-right"><span class="text-slate-500 text-[10px] block">Variación</span>${formatVarianceBadge(m.planIngTotal, m.realIngTotal, false)}</div>
+        `;
+      }
+
       // 2. EGRESOS: GASTOS MENSUALES (Plan vs Real per item + unplanned real expenses)
-      const gastosItems = state.presupuesto_egresos.filter(e => {
+      const gasSearch = (document.getElementById('gastos-search-input')?.value || '').trim().toLowerCase();
+      const allMonthGastos = state.presupuesto_egresos.filter(e => {
         if (e.activa === false || String(e.activa).toUpperCase() === 'FALSE') return false;
         if (e.bloque === 'Ahorro / Largo Plazo') return false;
         const mk = String(e.mes_clave || '').trim();
         if (mk && mk !== selectedMonth) return false;
         return true;
+      });
+      const gastosItems = allMonthGastos.filter(e => {
+        if (!gasSearch) return true;
+        const hay = `${e.categoria || ''} ${e.subcategoria || ''} ${e.tipo_gasto || ''} ${e.observaciones || ''}`.toLowerCase();
+        return hay.includes(gasSearch);
       });
       const gasMovs = monthMovs.filter(mv => mv.seccion === 'Gasto Mensual');
       renderEgresoGroup('egresos-gastos-list', gastosItems, 'Gasto Mensual', gasMovs);
@@ -3392,12 +3474,52 @@
         `;
       });
 
-      const combined = plannedRowsHtml.join('') + unplannedGasHtml.join('');
+      // Group planned expense cards by Categoría
+      const catGroupsMap = new Map();
+      items.forEach((it, idx) => {
+        const catName = String(it.categoria || 'Sin Categoría').trim() || 'Sin Categoría';
+        if (!catGroupsMap.has(catName)) catGroupsMap.set(catName, []);
+        catGroupsMap.get(catName).push(plannedRowsHtml[idx]);
+      });
+
+      const groupedExpenseHtml = [...catGroupsMap.entries()].map(([catName, cards]) => `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-1 pt-1">
+            <span>${esc(catName)}</span>
+            <span class="text-[10px] font-semibold text-slate-400">${cards.length} rubro(s)</span>
+          </div>
+          <div class="space-y-2">${cards.join('')}</div>
+        </div>
+      `).join('');
+
+      const combined = groupedExpenseHtml + unplannedGasHtml.join('');
       if (!combined) {
         container.innerHTML = `<p class="text-xs text-slate-400 py-2">Sin rubros ni gastos reales en ${bloqueName}. Pulsa <strong>+ Plan</strong> o <strong>Real Extra</strong>.</p>`;
-        return;
+      } else {
+        container.innerHTML = combined;
       }
-      container.innerHTML = combined;
+
+      if (containerId === 'egresos-gastos-list') {
+        const gasSecTotEl = document.getElementById('gastos-sec-totalizadores');
+        if (gasSecTotEl) {
+          const allGasPlan = state.presupuesto_egresos
+            .filter(e => {
+              if (e.activa === false || String(e.activa).toUpperCase() === 'FALSE') return false;
+              if (e.bloque === 'Ahorro / Largo Plazo') return false;
+              const mk = String(e.mes_clave || '').trim();
+              return !mk || mk === selectedMonth;
+            })
+            .reduce((acc, it) => acc + num(it.monto_presupuestado), 0);
+          const allGasReal = monthMovs
+            ? monthMovs.filter(mv => mv.seccion === 'Gasto Mensual').reduce((acc, mv) => acc + Math.abs(num(mv.monto)), 0)
+            : gasMovs.reduce((acc, mv) => acc + Math.abs(num(mv.monto)), 0);
+          gasSecTotEl.innerHTML = `
+            <div><span class="text-slate-500 text-[10px] block">Total Plan Gastos</span><strong class="text-slate-800 dark:text-slate-100">${fmtMoney(allGasPlan)}</strong></div>
+            <div><span class="text-slate-500 text-[10px] block">Total Real Gastos</span><strong class="text-rose-600 dark:text-rose-400">${fmtMoney(allGasReal)}</strong></div>
+            <div class="text-right"><span class="text-slate-500 text-[10px] block">Variación</span>${formatVarianceBadge(allGasPlan, allGasReal, true)}</div>
+          `;
+        }
+      }
     }
 
     // -------------------------------------------------------------------------
@@ -5057,6 +5179,7 @@
       }
       const ops = [
         { action: 'save_config', payload: state.config },
+        { action: 'upsert_tarjetas_credito', payload: state.tarjetas_credito },
         { action: 'upsert_cuenta', payload: state.cuentas },
         { action: 'save_ingresos_plan', payload: state.ingresos_plan },
         { action: 'save_presupuesto_egresos', payload: state.presupuesto_egresos },
@@ -5065,7 +5188,7 @@
         { action: 'upsert_modulo', payload: state.modulos },
         { action: 'upsert_fiducia', payload: state.fiducias },
         { action: 'upsert_valoraciones', payload: state.valoraciones },
-        { action: 'upsert_tarjetas_credito', payload: state.tarjetas_credito },
+
         { action: 'save_reglas', payload: state.reglas }
       ];
       syncQueue = ops;
