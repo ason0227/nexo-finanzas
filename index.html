@@ -2570,7 +2570,10 @@
       const globalCutoff = state.config.fecha_inicio_saldos || '1900-01-01';
       const monthMovs = state.movimientos.filter(m => {
         const mk = m.mes_clave || String(m.fecha_iso || '').slice(0, 7);
-        return mk === monthKey && String(m.fecha_iso || '') >= globalCutoff;
+        const fIso = String(m.fecha_iso || '');
+        if (mk !== monthKey && !fIso.startsWith(monthKey)) return false;
+        if (fIso && globalCutoff && fIso < globalCutoff) return false;
+        return true;
       });
 
       let realIngTotal = 0;
@@ -3270,7 +3273,7 @@
       const totalAhoPlan = renderAhorroProgramadoGroup('egresos-ahorros-list', ahorroItems, ahoMovs);
 
       // 4. POPULATE ALL TOP TOTALIZADORES (AT FIRST GLANCE)
-      const gasPlanSum = gastosItems.reduce((acc, it) => acc + num(it.monto_presupuestado), 0);
+      const gasPlanSum = allMonthGastos.reduce((acc, it) => acc + num(it.monto_presupuestado), 0);
       const totalEgrPlan = gasPlanSum + totalAhoPlan;
       const totalEgrReal = m.realGastoMes + netAhorroReal;
 
@@ -6433,6 +6436,13 @@
         ? 'Exenta 4x1000 ($0 GMF)'
         : `Ahorra traslado · Est. 4x1000 directo: ${fmtMoney(amountNeeded * 0.004)}`;
       return `Debitar de: ${best.nombre} (${tag})`;
+    }
+
+
+    function setIngresoFilter(p) {
+      ingresoFilterPersona = p || 'ALL';
+      renderPlanTab();
+      lucide.createIcons();
     }
 
   </script>
