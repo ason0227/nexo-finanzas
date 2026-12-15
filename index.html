@@ -839,6 +839,18 @@
             </button>
           </div>
 
+          <!-- Selección Siempre Visible de Cuenta / Tarjeta y Responsable -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 text-xs">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Cuenta Bancaria / Tarjeta de Crédito</label>
+              <select id="map-default-cuenta" onchange="onImportAccountChange()" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Responsable por defecto</label>
+              <select id="map-default-resp" onchange="onImportAccountChange()" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"></select>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label class="flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 cursor-pointer transition text-center">
               <i data-lucide="upload-cloud" class="w-6 h-6 text-emerald-600 mb-1"></i>
@@ -871,22 +883,22 @@
                 <i data-lucide="book-open" class="w-3.5 h-3.5 text-emerald-600"></i> Instructivo: Cómo conciliar extractos de cuentas y tarjetas sin diferencias falsas
               </summary>
               <ol class="mt-2 space-y-1 text-[11px] text-slate-600 dark:text-slate-300 list-decimal pl-4">
-                <li><strong>Verifica el mes y la cuenta:</strong> Selecciona el mes en el encabezado superior y elige la cuenta/tarjeta en <em>Cuenta Bancaria</em>. Ten en cuenta que los movimientos anteriores a la fecha de corte inicial de la cuenta no se suman en el saldo calculado.</li>
-                <li><strong>Carga o pega el extracto:</strong> Sube el archivo <code>.xlsx</code> / <code>.csv</code> o pega las filas de fecha, descripción y valor, y escribe arriba el <strong>Saldo final extracto $</strong>.</li>
+                <li><strong>Verifica el ciclo y la cuenta:</strong> Selecciona el ciclo en el encabezado superior y elige la cuenta o tarjeta en <em>Cuenta Bancaria / Tarjeta de Crédito</em> (arriba). Ten en cuenta que los movimientos anteriores a la fecha de corte inicial de la cuenta no se suman en el saldo calculado.</li>
+                <li><strong>Carga o pega el extracto:</strong> Sube el archivo <code>.xlsx</code> / <code>.csv</code> o pega las filas de fecha, descripción y valor, y escribe en <strong>Saldo final extracto $</strong> el saldo de cierre (o deuda actual si es tarjeta).</li>
                 <li><strong>Revisa los 3 contadores:</strong> <em>Cruzados</em> coincide por valor y fecha (±3 días); <em>En Extracto sin App</em> muestra filas del banco que aún no registraste; <em>En App sin Extracto</em> muestra registros que aún no figuran en el extracto.</li>
-                <li><strong>Aplica sugerencias:</strong> Usa <strong>Conciliar</strong> para registrar con un clic un movimiento faltante con su categoría sugerida, o <strong>Ajustar Conciliación Mes</strong> si el saldo reportado en el extracto ya es el definitivo.</li>
+                <li><strong>Aplica sugerencias:</strong> Usa <strong>Conciliar</strong> para registrar con un clic un movimiento faltante con su categoría sugerida, o <strong>Guardar Corte / Conciliar</strong> para registrar el saldo final reportado en el extracto y sincronizarlo con <em>Flujo</em> y <em>Saldos y Metas</em>.</li>
               </ol>
             </details>
 
             <div id="reconcile-results-box" class="space-y-2 text-xs">
               <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-slate-500 text-[11px]">
-                Carga un extracto o pega filas arriba (o ingresa el saldo del extracto del mes) para detectar coincidencias, movimientos faltantes y sugerencias de conciliación.
+                Elige una cuenta o tarjeta arriba y carga un extracto (o ingresa el saldo final del extracto) para detectar coincidencias, movimientos faltantes y sugerencias de conciliación.
               </div>
             </div>
           </div>
 
           <div id="import-mapping-panel" class="hidden pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
               <div>
                 <label class="block text-[11px] text-slate-500 mb-1">Columna Fecha</label>
                 <select id="map-col-date" onchange="rebuildImportPreview()" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
@@ -898,14 +910,6 @@
               <div>
                 <label class="block text-[11px] text-slate-500 mb-1">Columna Valor</label>
                 <select id="map-col-amount" onchange="rebuildImportPreview()" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
-              </div>
-              <div>
-                <label class="block text-[11px] text-slate-500 mb-1">Cuenta Bancaria</label>
-                <select id="map-default-cuenta" onchange="rebuildImportPreview()" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
-              </div>
-              <div>
-                <label class="block text-[11px] text-slate-500 mb-1">Responsable</label>
-                <select id="map-default-resp" onchange="rebuildImportPreview()" class="w-full p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></select>
               </div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -2440,6 +2444,7 @@
           : 'py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 transition';
       });
       if (sub === 'movs') renderMovimientosList();
+      if (sub === 'import') populateImportSelectors();
       if (sub === 'config') populateConfigForm();
     }
 
@@ -3052,6 +3057,7 @@
       if (activeTab === 'metas') renderMetasAndFiducias();
       if (activeTab === 'ajustes') {
         populateFilterCuentaSelect();
+        populateImportSelectors();
         renderMovimientosList();
         populateConfigForm();
       }
@@ -5644,10 +5650,51 @@
         sel.value = matchIdx >= 0 ? matchIdx : Math.min(idx, headers.length - 1);
       });
 
-      populateCuentaSelect('map-default-cuenta', true);
-      populatePersonSelect('map-default-resp', true);
+      populateImportSelectors();
       document.getElementById('import-mapping-panel').classList.remove('hidden');
       rebuildImportPreview();
+    }
+
+    function populateImportSelectors() {
+      const ctaSel = document.getElementById('map-default-cuenta');
+      const respSel = document.getElementById('map-default-resp');
+      if (ctaSel) {
+        const prevCta = ctaSel.value || '';
+        populateCuentaSelect('map-default-cuenta', true, { includeTarjetas: true });
+        if (ctaSel.options.length > 0 && ctaSel.options[0].value === '') {
+          ctaSel.options[0].textContent = '-- Todas / Consolidado sin asignar --';
+        }
+        if (prevCta && [...ctaSel.options].some(o => o.value === prevCta)) {
+          ctaSel.value = prevCta;
+        }
+      }
+      if (respSel) {
+        const prevResp = respSel.value || '';
+        populatePersonSelect('map-default-resp', true);
+        if (prevResp && [...respSel.options].some(o => o.value === prevResp)) {
+          respSel.value = prevResp;
+        }
+      }
+      const rulesBadge = document.getElementById('rules-count-badge');
+      if (rulesBadge) rulesBadge.textContent = state.reglas.length;
+    }
+
+    function getSelectedImportInstrument() {
+      const id = document.getElementById('map-default-cuenta')?.value || '';
+      if (!id) return { kind: 'All', id: '', nombre: 'Consolidado Cuentas Flujo', obj: null };
+      const cta = (state.cuentas || []).find(c => c.id === id);
+      if (cta) return { kind: 'Cuenta', id: cta.id, nombre: cta.nombre, obj: cta };
+      const tc = (state.tarjetas_credito || []).find(t => t.id === id);
+      if (tc) return { kind: 'Tarjeta', id: tc.id, nombre: tc.nombre, obj: tc };
+      return { kind: 'All', id: '', nombre: 'Consolidado Cuentas Flujo', obj: null };
+    }
+
+    function onImportAccountChange() {
+      if (Array.isArray(importState.rawRows) && importState.rawRows.length > 0) {
+        rebuildImportPreview();
+      } else {
+        runStatementCrossReconciliation();
+      }
     }
 
     function rebuildImportPreview() {
@@ -5698,13 +5745,14 @@
           monto: absMonto,
           cuenta_id: defaultCuenta,
           responsable: defaultResp,
-          medio_pago: 'Debito',
+          medio_pago: getSelectedImportInstrument().kind === 'Tarjeta' ? 'Credito' : 'Debito',
           isDuplicate,
           hash_dedup: hash
         };
       }).filter(r => r.monto > 0);
 
       renderImportPreviewList();
+      runStatementCrossReconciliation();
     }
 
     function renderImportPreviewList() {
@@ -6175,28 +6223,33 @@
       if (!box) return;
 
       const stmtRows = Array.isArray(importState.preview) ? importState.preview : [];
-      const cuentaId = document.getElementById('map-default-cuenta')?.value || '';
-      const stmtReportedBal = parseMoney(document.getElementById('reconcile-stmt-balance')?.value || '');
+      const inst = getSelectedImportInstrument();
+      const cuentaId = inst.id;
+      const rawBalStr = (document.getElementById('reconcile-stmt-balance')?.value || '').trim();
+      const hasStmtBal = rawBalStr !== '' && rawBalStr !== '-';
+      const stmtReportedBal = hasStmtBal ? parseMoney(rawBalStr) : 0;
 
       const systemMonthMovs = state.movimientos.filter(m => {
         const isPocketSubRow = m.seccion === 'Aporte Ahorro/Fiducia' && String(m.descripcion || '').includes('[Bolsillo:') && !m.cuenta_id;
         if (isPocketSubRow) return false;
         if (!isMovementInPeriod(m, selectedMonth)) return false;
-        if (cuentaId && m.cuenta_id && m.cuenta_id !== cuentaId) return false;
+        if (cuentaId) {
+          return m.cuenta_id === cuentaId || m.cuenta_destino_id === cuentaId;
+        }
         return true;
       });
 
       const matchedSysIds = new Set();
       const matchedStmtIdx = new Set();
 
-      // Match statement rows against existing movements by amount + date proximity (<= 3 days) or description
+      // Match statement rows against existing movements by amount + date proximity (<= 3 days)
       stmtRows.forEach((sr, sIdx) => {
         const candidate = systemMonthMovs.find(mm => {
           if (matchedSysIds.has(mm.id)) return false;
           const sameAmt = Math.round(Math.abs(num(mm.monto))) === Math.round(Math.abs(num(sr.monto)));
           if (!sameAmt) return false;
-          const d1 = new Date(sr.fecha_iso + 'T00:00:00');
-          const d2 = new Date((mm.fecha_iso || sr.fecha_iso) + 'T00:00:00');
+          const d1 = parseLocalDate(sr.fecha_iso);
+          const d2 = parseLocalDate(mm.fecha_iso || sr.fecha_iso);
           const dayDiff = Math.abs(d1 - d2) / 86400000;
           return dayDiff <= 3;
         });
@@ -6210,8 +6263,14 @@
       const unmatchedSys = systemMonthMovs.filter(mm => !matchedSysIds.has(mm.id));
 
       const mMetrics = getMonthMetrics(selectedMonth);
-      const calcAppBal = mMetrics.saldoFinalRealCalc;
-      const diffBal = stmtReportedBal > 0 ? (stmtReportedBal - calcAppBal) : 0;
+      let calcAppBal = mMetrics.saldoFinalRealCalc;
+      if (inst.kind === 'Cuenta') {
+        const foundCta = (mMetrics.cuentasInfo.details || []).find(c => c.id === inst.id);
+        calcAppBal = foundCta ? foundCta.saldoActual : getCuentaBalanceUpTo(inst.obj).saldoActual;
+      } else if (inst.kind === 'Tarjeta') {
+        calcAppBal = getTarjetaAnalytics(inst.obj).deudaActual;
+      }
+      const diffBal = hasStmtBal ? (stmtReportedBal - calcAppBal) : 0;
 
       lastReconcileSuggestions = unmatchedStmt.map((u, idx) => {
         const descL = String(u.descripcion || '').toLowerCase();
@@ -6231,7 +6290,8 @@
           monto: u.monto,
           seccion: suggestedSec,
           categoria: suggestedCat,
-          cuenta_id: cuentaId
+          cuenta_id: cuentaId,
+          isTarjeta: inst.kind === 'Tarjeta'
         };
       });
 
@@ -6250,16 +6310,22 @@
           </div>
         `).join('');
 
-      const diffBanner = stmtReportedBal > 0
+      const saveBtnLabel = inst.kind === 'Cuenta'
+        ? 'Guardar Corte Cuenta'
+        : (inst.kind === 'Tarjeta' ? 'Guardar Saldo TC' : 'Ajustar Conciliación Ciclo');
+      const scopeBadge = `<div class="text-[11px] text-slate-500">Instrumento activo: <strong class="text-slate-700 dark:text-slate-200">${esc(inst.nombre)}</strong> · Saldo en App (${esc(getPeriodRange(selectedMonth).fullLabel)}): <strong class="tabular-nums text-emerald-600 dark:text-emerald-400">${fmtMoney(calcAppBal)}</strong></div>`;
+
+      const diffBanner = hasStmtBal
         ? `
           <div class="p-2.5 rounded-xl ${Math.abs(diffBal) < 1 ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'} flex flex-wrap items-center justify-between gap-2">
-            <span>Saldo Extracto: <strong>${fmtMoney(stmtReportedBal)}</strong> vs App: <strong>${fmtMoney(calcAppBal)}</strong> · Diferencia: <strong>${fmtMoney(diffBal)}</strong></span>
-            ${Math.abs(diffBal) >= 1 ? `<button type="button" onclick="applyBalanceAdjustmentFromReconcile(${stmtReportedBal})" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[10px] font-bold">Ajustar Conciliación Mes</button>` : '<span>✓ Conciliado</span>'}
+            <span>Extracto: <strong>${fmtMoney(stmtReportedBal)}</strong> vs App: <strong>${fmtMoney(calcAppBal)}</strong> · Diferencia: <strong>${diffBal >= 0 ? '+' : ''}${fmtMoney(diffBal)}</strong></span>
+            <button type="button" onclick="applyBalanceAdjustmentFromReconcile(${stmtReportedBal})" class="px-2.5 py-1 rounded-lg ${Math.abs(diffBal) < 1 ? 'bg-emerald-600' : 'bg-amber-600'} text-white text-[10px] font-bold">${saveBtnLabel}</button>
           </div>
         `
         : '';
 
       box.innerHTML = `
+        ${scopeBadge}
         <div class="grid grid-cols-3 gap-2 text-center tabular-nums">
           <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
             <div class="text-[10px]">Cruzados</div>
@@ -6282,6 +6348,7 @@
     function applyReconcileSuggestion(idx) {
       const s = lastReconcileSuggestions[idx];
       if (!s) return;
+      const defaultResp = document.getElementById('map-default-resp')?.value || state.config.integrante_a || 'Cuenta Conjunta';
       const mov = {
         id: uid('mov'),
         fecha_iso: s.fecha_iso,
@@ -6292,8 +6359,8 @@
         subcategoria: s.descripcion.slice(0, 28),
         descripcion: s.descripcion,
         monto: s.monto,
-        responsable: state.config.integrante_a || 'Cuenta Conjunta',
-        medio_pago: /tarjeta|tc|visa|mastercard/i.test(s.descripcion) ? 'Credito' : 'Debito',
+        responsable: defaultResp,
+        medio_pago: (s.isTarjeta || /tarjeta|tc|visa|mastercard/i.test(s.descripcion)) ? 'Credito' : 'Debito',
         origen: 'Conciliado',
         modulo_meta_id: '',
         fiducia_id: '',
@@ -6310,6 +6377,32 @@
     }
 
     function applyBalanceAdjustmentFromReconcile(stmtBal) {
+      const inst = getSelectedImportInstrument();
+      const activeRange = getPeriodRange(selectedMonth);
+      const todayStr = todayIso();
+      const corteDate = (todayStr >= activeRange.startIso && todayStr <= activeRange.endIso)
+        ? todayStr
+        : (todayStr < activeRange.startIso ? activeRange.startIso : activeRange.endIso);
+
+      if (inst.kind === 'Cuenta' || inst.kind === 'Tarjeta') {
+        const rec = {
+          id: uid('sc'),
+          tipo: inst.kind,
+          ref_id: inst.id,
+          nombre: inst.nombre,
+          fecha_iso: corteDate,
+          saldo_reportado: stmtBal,
+          nota: `Conciliado desde extracto (${activeRange.fullLabel})`
+        };
+        if (!Array.isArray(state.controles_saldo)) state.controles_saldo = [];
+        state.controles_saldo.push(rec);
+        enqueueSync('upsert_controles_saldo', [rec]);
+        runStatementCrossReconciliation();
+        renderAll();
+        showToast(`Corte de ${inst.nombre} guardado y vinculado a Flujo / Saldos y Metas`, 'success');
+        return;
+      }
+
       const existing = state.flujo_caja.find(c => c.mes_clave === selectedMonth) || {
         mes_clave: selectedMonth,
         saldo_inicial_esperado: 0,
