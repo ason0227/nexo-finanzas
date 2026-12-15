@@ -295,20 +295,18 @@
         </div>
       </div>
 
-      <!-- DESGLOSE POR CUENTA BANCARIA DISPONIBLE -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+      <!-- RESUMEN DE SALDOS POR CUENTA EN FLUJO -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2.5">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-sm font-bold flex items-center gap-2">
-              <i data-lucide="credit-card" class="w-4 h-4 text-emerald-600"></i> Cuentas Bancarias Disponibles
+              <i data-lucide="wallet" class="w-4 h-4 text-emerald-600"></i> Resumen de Saldos por Cuenta
             </h2>
-            <p class="text-[11px] text-slate-400">Saldo inicial por fecha de corte + movimientos reales de cada cuenta</p>
+            <p class="text-[11px] text-slate-400">Consolidado operativo por cuenta · Gestión detallada en <strong>Saldos y Metas</strong></p>
           </div>
-          <button onclick="openCuentaModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Cuenta
-          </button>
+          <button type="button" onclick="switchTab('metas')" class="text-xs font-bold text-emerald-600 hover:underline">Gestionar saldos</button>
         </div>
-        <div id="cuentas-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        <div id="flujo-cuentas-summary-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
       </div>
 
       <!-- Top 4 KPI Cards del Mes -->
@@ -444,7 +442,7 @@
           </div>
         </div>
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Ejecución Pozo Común por Responsable</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Ejecución Fondo Común por Responsable</h3>
           <div class="h-56">
             <canvas id="chart-responsable"></canvas>
           </div>
@@ -587,6 +585,40 @@
     <!-- TAB 3: METAS (BOLSILLOS) & MONITOR DE FIDUCIAS (FICs)               -->
     <!-- =================================================================== -->
     <section id="tab-metas" class="space-y-4 hidden">
+      <!-- DESGLOSE POR CUENTA BANCARIA DISPONIBLE -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold flex items-center gap-2">
+              <i data-lucide="credit-card" class="w-4 h-4 text-emerald-600"></i> Cuentas Bancarias Disponibles
+            </h2>
+            <p class="text-[11px] text-slate-400">Saldo inicial por fecha de corte + movimientos reales de cada cuenta</p>
+          </div>
+          <button onclick="openCuentaModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Cuenta
+          </button>
+        </div>
+        <div id="cuentas-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- CONTROL Y MONITOREO DE SALDOS (CUENTAS, FIDUCIAS Y TARJETAS DE CRÉDITO) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold flex items-center gap-2">
+              <i data-lucide="activity" class="w-4 h-4 text-indigo-600"></i> Control y Monitoreo de Saldos (Cuentas, Fiducias y TC)
+            </h2>
+            <p class="text-[11px] text-slate-400">Registra cortes de saldo por fecha para conciliar cuentas, fiducias y tarjetas de crédito sin duplicar</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openSaldoCorteModal('Cuenta')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">+ Corte Cuenta</button>
+            <button type="button" onclick="openSaldoCorteModal('Tarjeta')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[11px] font-bold">+ Saldo TC</button>
+          </div>
+        </div>
+        <div id="monitoreo-saldos-table" class="overflow-x-auto"></div>
+      </div>
+
+
       <div class="grid grid-cols-2 gap-2 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-2xl">
         <button id="subtab-btn-fiducias" onclick="switchMetasSubtab('fiducias')" class="py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 shadow-sm transition">
           Fiducias y Rendimientos
@@ -1024,11 +1056,11 @@
       </button>
       <button onclick="switchTab('plan')" id="nav-plan" class="nav-item flex flex-col items-center gap-0.5 py-1 text-slate-400">
         <i data-lucide="clipboard-check" class="w-5 h-5"></i>
-        <span class="text-[10px] font-semibold">Ejecución</span>
+        <span class="text-[10px] font-semibold">Plan vs Ejecución</span>
       </button>
       <button onclick="switchTab('metas')" id="nav-metas" class="nav-item flex flex-col items-center gap-0.5 py-1 text-slate-400">
         <i data-lucide="landmark" class="w-5 h-5"></i>
-        <span class="text-[10px] font-semibold">Fiducias/Metas</span>
+        <span class="text-[10px] font-semibold">Saldos y Metas</span>
       </button>
       <button onclick="switchTab('ajustes')" id="nav-ajustes" class="nav-item flex flex-col items-center gap-0.5 py-1 text-slate-400">
         <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
@@ -1338,7 +1370,11 @@
       <div>
         <label id="egr-modulo-label" class="block text-xs text-slate-500 mb-1">Vincular a Bolsillo / Meta (Opcional)</label>
         <select id="egr-modulo-id" onchange="onEgrModuloChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"></select>
-        <p id="egr-modulo-help" class="text-[10px] text-indigo-600 dark:text-indigo-400 mt-1 hidden">Obligatorio para rubros de Ahorro / Largo Plazo. Si no existe, créalo en Fiducias/Metas → Bolsillos.</p>
+        <p id="egr-modulo-help" class="text-[10px] text-indigo-600 dark:text-indigo-400 mt-1 hidden">Obligatorio para rubros de Ahorro / Largo Plazo. Si no existe, créalo en Saldos y Metas → Bolsillos.</p>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-500 mb-1">Observaciones / Detalle a Causar</label>
+        <input id="egr-observaciones" type="text" placeholder="Ej. Causación quincenal, detalle proveedor o nota del rubro..." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
       </div>
       <button onclick="saveEgresoPlanItem()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Guardar Rubro</button>
     </div>
@@ -1675,6 +1711,42 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- MODAL 12: REPORTE Y MONITOREO DE SALDO (CUENTAS / FIDUCIAS / TC)     -->
+  <!-- ===================================================================== -->
+  <div id="modal-saldo-corte" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="sc-title" class="text-base font-bold">Reportar Saldo en Fecha</h3>
+        <button onclick="closeModal('modal-saldo-corte')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <input type="hidden" id="sc-kind" value="Cuenta" />
+      <div id="sc-cuenta-select-wrap">
+        <label class="block text-xs text-slate-500 mb-1">Cuenta Bancaria</label>
+        <select id="sc-cuenta-id" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"></select>
+      </div>
+      <div id="sc-tc-nombre-wrap" class="hidden">
+        <label class="block text-xs text-slate-500 mb-1">Nombre Tarjeta de Crédito</label>
+        <input id="sc-tc-nombre" type="text" placeholder="Ej. Visa Bancolombia, Mastercard Occidente" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Fecha de Corte</label>
+          <input id="sc-fecha" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+        </div>
+        <div>
+          <label id="sc-saldo-label" class="block text-xs text-slate-500 mb-1">Saldo Reportado ($)</label>
+          <input id="sc-saldo" type="text" inputmode="text" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-extrabold tabular-nums" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-500 mb-1">Nota / Referencia</label>
+        <input id="sc-nota" type="text" placeholder="Ej. Extracto cierre mes, corte tarjeta..." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+      </div>
+      <button onclick="saveSaldoCorteItem()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Guardar Reporte de Saldo</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- JAVASCRIPT ENGINE V4 (ACCOUNTS LEDGER, CUTOFF DATES, CHARTS, SHEETJS) -->
   <!-- ===================================================================== -->
   <script>
@@ -1705,6 +1777,7 @@
       modulos: [],
       fiducias: [],
       valoraciones: [],
+      controles_saldo: [],
       reglas: []
     };
 
@@ -1859,6 +1932,7 @@
       if (Array.isArray(remote.modulos)) state.modulos = remote.modulos;
       if (Array.isArray(remote.fiducias)) state.fiducias = remote.fiducias;
       if (Array.isArray(remote.valoraciones)) state.valoraciones = remote.valoraciones;
+      if (Array.isArray(remote.controles_saldo)) state.controles_saldo = remote.controles_saldo;
       if (Array.isArray(remote.reglas)) state.reglas = remote.reglas;
       applyTheme(state.config.modo_tema || 'light');
     }
@@ -2325,8 +2399,13 @@
     function getMonthMetrics(monthKey) {
       const cuentasInfo = getAllCuentasAnalytics(monthKey);
 
-      // 1. Planned Income
-      const activeIng = state.ingresos_plan.filter(i => i.activa !== false && String(i.activa).toUpperCase() !== 'FALSE');
+      // 1. Planned Income (scoped per monthKey so editing one month never alters other months)
+      const activeIng = state.ingresos_plan.filter(i => {
+        if (i.activa === false || String(i.activa).toUpperCase() === 'FALSE') return false;
+        if (i.mes_plan && String(i.mes_plan) !== monthKey) return false;
+        if (i.frecuencia === 'Puntual' && i.mes_clave && i.mes_clave !== monthKey) return false;
+        return true;
+      });
       let planIngTotal = 0;
       let planIngFijo = 0;
       let planIngVar = 0;
@@ -2367,6 +2446,7 @@
       const catBudgetMap = {};
 
       const isItemForMonth = (it) => {
+        if (it.mes_plan && String(it.mes_plan) !== monthKey) return false;
         const isPuntual = it.tipo_gasto === 'Gasto Puntual' || Boolean(it.mes_clave);
         if (isPuntual) {
           return String(it.mes_clave || '') === monthKey;
@@ -2596,7 +2676,27 @@
       document.getElementById('kpi-cuentas-consolidado').textContent = fmtMoney(m.cuentasInfo.totalConsolidadoActual);
       document.getElementById('kpi-fiducias-consolidado').textContent = fmtMoney(pf.totalMercado);
 
-      // Desglose de Cuentas Bancarias
+      // Resumen de Saldos por Cuenta en Flujo
+      const flujoSumList = document.getElementById('flujo-cuentas-summary-list');
+      if (flujoSumList) {
+        if (m.cuentasInfo.details.length === 0) {
+          flujoSumList.innerHTML = `<div class="py-2 text-xs text-slate-400">Sin cuentas activas registradas.</div>`;
+        } else {
+          flujoSumList.innerHTML = m.cuentasInfo.details.map(c => `
+            <div class="py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="font-bold truncate">${esc(c.nombre)}</span>
+                <span class="text-[10px] text-slate-400 ml-1">(${esc(c.titular)})</span>
+              </div>
+              <div class="text-right shrink-0">
+                <strong class="${c.saldoActual >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${fmtMoney(c.saldoActual)}</strong>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      // Desglose de Cuentas Bancarias (en Saldos y Metas)
       const cuentasGrid = document.getElementById('cuentas-cards-grid');
       if (m.cuentasInfo.details.length === 0) {
         cuentasGrid.innerHTML = `
@@ -2944,10 +3044,12 @@
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="openRealIngresoModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">+ Real</button>
-                <button onclick="openIngresoModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" onclick="openIngresoModal('${item.id}')" title="Modificar solo el plan" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">Plan</button>
                 <button onclick="deleteIngresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
+            ${matchingMovs.length > 0 ? `<div class="flex flex-wrap gap-1 pt-1">${matchingMovs.map(mm => `<button type="button" onclick="openQuickMoveModal('${mm.id}')" class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold hover:bg-emerald-500/20">Real ${esc(mm.fecha_iso)}: ${fmtMoney(Math.abs(num(mm.monto)))} · Editar</button>`).join('')}</div>` : ''}
+            ${matchingMovs.length > 0 ? `<div class="flex flex-wrap gap-1 pt-1">${matchingMovs.map(mm => `<button type="button" onclick="openQuickMoveModal('${mm.id}')" class="text-[10px] px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold hover:bg-rose-500/20">Real ${esc(mm.fecha_iso)} (${esc(mm.medio_pago || 'Debito')}): ${fmtMoney(Math.abs(num(mm.monto)))} · Editar</button>`).join('')}</div>` : ''}
             <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px] tabular-nums">
               <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>${fmtMoney(planVal)}</strong></div>
               <div><span class="text-slate-400 block text-[10px]">Real</span><strong class="text-emerald-600 dark:text-emerald-400">${fmtMoney(realVal)}</strong></div>
@@ -3083,7 +3185,7 @@
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="openQuickMoveModalWithSection('Aporte Ahorro/Fiducia', '${esc(item.modulo_meta_id || '')}', '${esc(linkedMod ? linkedMod.fiducia_id || '' : '')}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold">+ Real</button>
-                <button onclick="openEgresoModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" onclick="openEgresoModal('${item.id}')" title="Modificar solo el plan" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">Plan</button>
                 <button onclick="deleteEgresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
@@ -3168,10 +3270,11 @@
                   ${item.mes_clave ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold">${esc(item.mes_clave)}</span>` : ''}
                 </div>
                 ${linkedMod ? `<div class="text-[11px] text-indigo-500 mt-0.5">Bolsillo vinculado: ${esc(linkedMod.nombre)}</div>` : ''}
+                ${item.observaciones ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 italic">Obs: ${esc(item.observaciones)}</div>` : ''}
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="openRealGastoModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold">+ Real</button>
-                <button onclick="openEgresoModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" onclick="openEgresoModal('${item.id}')" title="Modificar solo el plan" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">Plan</button>
                 <button onclick="deleteEgresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
@@ -3302,6 +3405,7 @@
         }).join('');
       }
 
+      renderSaldoMonitoringTable();
       renderFiduciasChart();
 
       const modSearch = (document.getElementById('mod-search-input')?.value || '').trim().toLowerCase();
@@ -4045,6 +4149,7 @@
 
       const item = {
         id: existingId || uid('ing'),
+        mes_plan: selectedMonth,
         persona: document.getElementById('ing-persona').value,
         concepto,
         naturaleza: document.getElementById('ing-naturaleza').value,
@@ -4247,6 +4352,8 @@
         document.getElementById('egr-monto').value = formatNumberPlain(num(item.monto_presupuestado));
         document.getElementById('egr-umbral').value = item.umbral_alerta_pct || 85;
         document.getElementById('egr-modulo-id').value = item.modulo_meta_id || '';
+        const obsEl = document.getElementById('egr-observaciones');
+        if (obsEl) obsEl.value = item.observaciones || '';
       } else {
         document.getElementById('egr-id').value = '';
         document.getElementById('egr-bloque').value = defaultBloque;
@@ -4256,6 +4363,8 @@
         document.getElementById('egr-monto').value = '';
         document.getElementById('egr-umbral').value = 85;
         document.getElementById('egr-modulo-id').value = '';
+        const obsEl = document.getElementById('egr-observaciones');
+        if (obsEl) obsEl.value = '';
       }
       toggleEgrMesPuntual();
       syncEgrPocketRequirement();
@@ -4286,8 +4395,10 @@
       if (!cat) { showToast('Selecciona o crea una categoría para el rubro', 'error'); return; }
       const existingId = document.getElementById('egr-id').value;
 
+      const obsVal = document.getElementById('egr-observaciones')?.value.trim() || '';
       const item = {
         id: existingId || uid('egr'),
+        mes_plan: selectedMonth,
         bloque,
         categoria: cat,
         subcategoria: sub,
@@ -4296,6 +4407,7 @@
         monto_presupuestado: monto,
         umbral_alerta_pct: Number(document.getElementById('egr-umbral').value) || 85,
         modulo_meta_id: modId,
+        observaciones: obsVal,
         icono: 'circle',
         activa: true
       };
@@ -5716,6 +5828,146 @@
       closeModal('modal-real-gasto');
       renderAll();
       showToast('Gasto real registrado', 'success');
+    }
+
+
+    function openSaldoCorteModal(kind = 'Cuenta') {
+      document.getElementById('sc-kind').value = kind;
+      document.getElementById('sc-title').textContent = kind === 'Tarjeta'
+        ? 'Reportar Saldo de Tarjeta de Crédito'
+        : 'Reportar Corte de Saldo en Cuenta Bancaria';
+      document.getElementById('sc-cuenta-select-wrap').classList.toggle('hidden', kind !== 'Cuenta');
+      document.getElementById('sc-tc-nombre-wrap').classList.toggle('hidden', kind !== 'Tarjeta');
+      if (kind === 'Cuenta') populateCuentaSelect('sc-cuenta-id', false);
+      document.getElementById('sc-tc-nombre').value = '';
+      document.getElementById('sc-fecha').value = todayIso();
+      document.getElementById('sc-saldo').value = '';
+      document.getElementById('sc-nota').value = '';
+      openModal('modal-saldo-corte');
+    }
+
+    function saveSaldoCorteItem() {
+      const kind = document.getElementById('sc-kind').value || 'Cuenta';
+      const fecha = document.getElementById('sc-fecha').value || todayIso();
+      const saldo = parseMoney(document.getElementById('sc-saldo').value);
+      const nota = document.getElementById('sc-nota').value.trim();
+
+      if (kind === 'Cuenta') {
+        const ctaId = document.getElementById('sc-cuenta-id').value;
+        const cta = state.cuentas.find(c => c.id === ctaId);
+        if (!cta) { showToast('Selecciona una cuenta bancaria', 'error'); return; }
+        const rec = {
+          id: uid('sc'),
+          tipo: 'Cuenta',
+          ref_id: cta.id,
+          nombre: cta.nombre,
+          fecha_iso: fecha,
+          saldo_reportado: saldo,
+          nota: nota || 'Corte de saldo en cuenta'
+        };
+        if (!Array.isArray(state.controles_saldo)) state.controles_saldo = [];
+        state.controles_saldo.push(rec);
+        enqueueSync('upsert_controles_saldo', [rec]);
+      } else {
+        const tcNombre = document.getElementById('sc-tc-nombre').value.trim();
+        if (!tcNombre) { showToast('Escribe el nombre de la tarjeta de crédito', 'error'); return; }
+        const rec = {
+          id: uid('sc'),
+          tipo: 'Tarjeta',
+          ref_id: tcNombre.toLowerCase().replace(/[^a-z0-9]/g, '_'),
+          nombre: tcNombre,
+          fecha_iso: fecha,
+          saldo_reportado: saldo,
+          nota: nota || 'Saldo / deuda reportada TC'
+        };
+        if (!Array.isArray(state.controles_saldo)) state.controles_saldo = [];
+        state.controles_saldo.push(rec);
+        enqueueSync('upsert_controles_saldo', [rec]);
+      }
+
+      closeModal('modal-saldo-corte');
+      renderAll();
+      showToast('Reporte de saldo guardado para monitoreo', 'success');
+    }
+
+    function renderSaldoMonitoringTable() {
+      const box = document.getElementById('monitoreo-saldos-table');
+      if (!box) return;
+
+      const cInfo = getAllCuentasAnalytics(selectedMonth);
+      const pf = getPortfolioAnalytics();
+      const cortes = Array.isArray(state.controles_saldo) ? state.controles_saldo : [];
+
+      const rows = [];
+
+      // 1. Cuentas bancarias: saldo calculado en app vs último reporte de corte
+      cInfo.details.forEach(c => {
+        const lastCorte = cortes
+          .filter(x => x.tipo === 'Cuenta' && x.ref_id === c.id)
+          .sort((a, b) => String(b.fecha_iso).localeCompare(String(a.fecha_iso)))[0];
+        const repVal = lastCorte ? num(lastCorte.saldo_reportado) : null;
+        const diff = repVal !== null ? (repVal - c.saldoActual) : null;
+        rows.push(`
+          <tr>
+            <td class="py-2 pr-2 font-semibold">${esc(c.nombre)} <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">Cuenta</span></td>
+            <td class="py-2 text-right">${fmtMoney(c.saldoActual)}</td>
+            <td class="py-2 text-right">${repVal !== null ? fmtMoney(repVal) : '<span class="text-slate-400">Sin corte</span>'}</td>
+            <td class="py-2 text-right ${diff === null ? 'text-slate-400' : (Math.abs(diff) < 1 ? 'text-emerald-600 font-bold' : 'text-amber-600 font-bold')}">${diff !== null ? `${diff >= 0 ? '+' : ''}${fmtMoney(diff)}` : '-'}</td>
+            <td class="py-2 text-right text-[10px] text-slate-400">${lastCorte ? esc(lastCorte.fecha_iso) : esc(c.cutoff)}</td>
+          </tr>
+        `);
+      });
+
+      // 2. Fiducias: saldo de mercado vs capital aportado neto
+      pf.fidDetails.forEach(f => {
+        const diffRend = f.saldoMercado - f.capitalNeto;
+        rows.push(`
+          <tr>
+            <td class="py-2 pr-2 font-semibold">${esc(f.nombre)} <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">Fiducia</span></td>
+            <td class="py-2 text-right">${fmtMoney(f.capitalNeto)}</td>
+            <td class="py-2 text-right">${fmtMoney(f.saldoMercado)}</td>
+            <td class="py-2 text-right ${diffRend >= 0 ? 'text-emerald-600 font-bold' : 'text-rose-500 font-bold'}">${diffRend >= 0 ? '+' : ''}${fmtMoney(diffRend)}</td>
+            <td class="py-2 text-right text-[10px] text-slate-400">${esc(f.lastDate)}</td>
+          </tr>
+        `);
+      });
+
+      // 3. Tarjetas de Crédito reportadas en cortes_saldo
+      const tcMap = new Map();
+      cortes.filter(x => x.tipo === 'Tarjeta').forEach(x => {
+        const prev = tcMap.get(x.ref_id);
+        if (!prev || String(x.fecha_iso).localeCompare(String(prev.fecha_iso)) >= 0) {
+          tcMap.set(x.ref_id, x);
+        }
+      });
+      tcMap.forEach(tc => {
+        rows.push(`
+          <tr>
+            <td class="py-2 pr-2 font-semibold">${esc(tc.nombre)} <span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300">Tarjeta TC</span></td>
+            <td class="py-2 text-right text-slate-400">Cupo/Corte</td>
+            <td class="py-2 text-right text-rose-600 font-bold">${fmtMoney(num(tc.saldo_reportado))}</td>
+            <td class="py-2 text-right text-slate-400">-</td>
+            <td class="py-2 text-right text-[10px] text-slate-400">${esc(tc.fecha_iso)}</td>
+          </tr>
+        `);
+      });
+
+      box.innerHTML = `
+        <table class="w-full text-xs tabular-nums">
+          <thead>
+            <tr class="border-b border-slate-100 dark:border-slate-800 text-slate-400">
+              <th class="text-left py-1.5 font-medium">Instrumento</th>
+              <th class="text-right py-1.5 font-medium">Saldo App / Cap.</th>
+              <th class="text-right py-1.5 font-medium">Reportado / Mkt</th>
+              <th class="text-right py-1.5 font-medium">Dif. / Rend.</th>
+              <th class="text-right py-1.5 font-medium">Fecha</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+            ${rows.length ? rows.join('') : '<tr><td colspan="5" class="py-3 text-center text-slate-400">Sin cuentas, fiducias ni tarjetas reportadas.</td></tr>'}
+          </tbody>
+        </table>
+      `;
     }
 
   </script>
