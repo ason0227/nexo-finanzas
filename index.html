@@ -2516,10 +2516,8 @@
       const catBudgetMap = {};
 
       const isItemForMonth = (it) => {
-        const isPuntual = it.tipo_gasto === 'Gasto Puntual' || Boolean(it.mes_clave);
-        if (isPuntual) {
-          return String(it.mes_clave || '') === monthKey;
-        }
+        const mk = String(it.mes_clave || '').trim();
+        if (mk && mk !== monthKey) return false;
         return true;
       };
 
@@ -3171,8 +3169,9 @@
       const gastosItems = state.presupuesto_egresos.filter(e => {
         if (e.activa === false || String(e.activa).toUpperCase() === 'FALSE') return false;
         if (e.bloque === 'Ahorro / Largo Plazo') return false;
-        const isPuntual = e.tipo_gasto === 'Gasto Puntual' || Boolean(e.mes_clave);
-        return !isPuntual || String(e.mes_clave || '') === selectedMonth;
+        const mk = String(e.mes_clave || '').trim();
+        if (mk && mk !== selectedMonth) return false;
+        return true;
       });
       const gasMovs = monthMovs.filter(mv => mv.seccion === 'Gasto Mensual');
       renderEgresoGroup('egresos-gastos-list', gastosItems, 'Gasto Mensual', gasMovs);
@@ -3181,8 +3180,9 @@
       const ahorroItems = state.presupuesto_egresos.filter(e => {
         if (e.activa === false || String(e.activa).toUpperCase() === 'FALSE') return false;
         if (e.bloque !== 'Ahorro / Largo Plazo') return false;
-        const isPuntual = e.tipo_gasto === 'Gasto Puntual' || Boolean(e.mes_clave);
-        return !isPuntual || String(e.mes_clave || '') === selectedMonth;
+        const mk = String(e.mes_clave || '').trim();
+        if (mk && mk !== selectedMonth) return false;
+        return true;
       });
       const ahoMovs = monthMovs.filter(mv => mv.seccion === 'Aporte Ahorro/Fiducia' || mv.seccion === 'Retiro Ahorro/Fiducia');
       const totalAhoPlan = renderAhorroProgramadoGroup('egresos-ahorros-list', ahorroItems, ahoMovs);
@@ -5347,6 +5347,14 @@
     }
 
     function num(v) {
+      if (typeof v === 'number') return isNaN(v) ? 0 : v;
+      if (typeof v === 'string') {
+        const t = v.trim();
+        if (!t) return 0;
+        const direct = Number(t);
+        if (!isNaN(direct)) return direct;
+        return parseSmartAmount(t);
+      }
       const n = Number(v);
       return isNaN(n) ? 0 : n;
     }
