@@ -601,6 +601,22 @@
         <div id="cuentas-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
       </div>
 
+      <!-- TARJETAS DE CRÉDITO ACTIVAS (DEUDA POR TITULAR Y SALDO ACTUALIZADO) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold flex items-center gap-2">
+              <i data-lucide="credit-card" class="w-4 h-4 text-rose-500"></i> Tarjetas de Crédito (Cupo, Deuda y Titular)
+            </h2>
+            <p class="text-[11px] text-slate-400">Deuda inicial + consumos con TC - pagos cuota TC (homologado con Google Sheets)</p>
+          </div>
+          <button type="button" onclick="openTarjetaModal()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tarjeta TC
+          </button>
+        </div>
+        <div id="tarjetas-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+
       <!-- CONTROL Y MONITOREO DE SALDOS (CUENTAS, FIDUCIAS Y TARJETAS DE CRÉDITO) -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1116,8 +1132,8 @@
         </div>
       </div>
 
-      <!-- Quick Category Chips -->
-      <div class="mb-3">
+      <!-- Quick Category Chips (hidden in Aporte Fiducia) -->
+      <div id="qm-cat-section-wrap" class="mb-3">
         <label class="block text-[11px] font-medium text-slate-500 mb-1">Categoría / Rubro</label>
         <div id="qm-cat-chips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
         <div class="grid grid-cols-2 gap-2 mt-1.5">
@@ -1145,11 +1161,11 @@
 
       <!-- Responsable & Medio de Pago -->
       <div class="grid grid-cols-2 gap-2.5 mb-3">
-        <div>
+        <div id="qm-resp-wrap">
           <label class="block text-[11px] font-medium text-slate-500 mb-1">Quién ejecutó / recibió</label>
           <select id="qm-responsable" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"></select>
         </div>
-        <div>
+        <div id="qm-medio-wrap">
           <label class="block text-[11px] font-medium text-slate-500 mb-1">Medio de Pago</label>
           <select id="qm-medio" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
             <option value="Debito">Débito / Cuenta</option>
@@ -1247,10 +1263,16 @@
           <input id="cta-fecha-inicial" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold" />
         </div>
       </div>
-      <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 pt-1">
-        <input id="cta-incluir-flujo" type="checkbox" checked class="accent-emerald-600" />
-        <span>Incluir en el saldo consolidado operativo del Flujo de Caja</span>
-      </label>
+      <div class="space-y-1.5 pt-1">
+        <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+          <input id="cta-incluir-flujo" type="checkbox" checked class="accent-emerald-600" />
+          <span>Incluir en el saldo consolidado operativo del Flujo de Caja</span>
+        </label>
+        <label class="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300 font-semibold">
+          <input id="cta-exenta-4x1000" type="checkbox" class="accent-emerald-600" />
+          <span>Cuenta marcada como EXENTA de 4x1000 (GMF)</span>
+        </label>
+      </div>
       <button onclick="saveCuentaItem()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Guardar Cuenta Bancaria</button>
     </div>
   </div>
@@ -1746,6 +1768,50 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- MODAL 13: TARJETA DE CRÉDITO (TITULAR, CUPO, DEUDA Y CORTE)           -->
+  <!-- ===================================================================== -->
+  <div id="modal-tarjeta" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-rose-600 dark:text-rose-400">Configurar Tarjeta de Crédito</h3>
+        <button onclick="closeModal('modal-tarjeta')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <input type="hidden" id="tc-id" />
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Nombre Tarjeta</label>
+          <input id="tc-nombre" type="text" placeholder="Ej. Visa Bancolombia, Master Mónica" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Banco / Franquicia</label>
+          <input id="tc-banco" type="text" placeholder="Ej. Bancolombia, Banco de Occidente" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Titular</label>
+          <select id="tc-titular" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Fecha Corte Inicial</label>
+          <input id="tc-fecha-inicial" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Deuda / Saldo Inicial ($)</label>
+          <input id="tc-deuda-inicial" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-extrabold tabular-nums text-rose-600" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Cupo Total ($)</label>
+          <input id="tc-cupo" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold tabular-nums" />
+        </div>
+      </div>
+      <button onclick="saveTarjetaItem()" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Guardar Tarjeta de Crédito</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- JAVASCRIPT ENGINE V4 (ACCOUNTS LEDGER, CUTOFF DATES, CHARTS, SHEETJS) -->
   <!-- ===================================================================== -->
   <script>
@@ -1777,6 +1843,7 @@
       fiducias: [],
       valoraciones: [],
       controles_saldo: [],
+      tarjetas_credito: [],
       reglas: []
     };
 
@@ -1932,6 +1999,7 @@
       if (Array.isArray(remote.fiducias)) state.fiducias = remote.fiducias;
       if (Array.isArray(remote.valoraciones)) state.valoraciones = remote.valoraciones;
       if (Array.isArray(remote.controles_saldo)) state.controles_saldo = remote.controles_saldo;
+      if (Array.isArray(remote.tarjetas_credito)) state.tarjetas_credito = remote.tarjetas_credito;
       if (Array.isArray(remote.reglas)) state.reglas = remote.reglas;
       applyTheme(state.config.modo_tema || 'light');
     }
@@ -2330,6 +2398,9 @@
         if (sec === 'Transferencia entre Cuentas' && m.cuenta_destino_id === cuenta.id) {
           delta += amt;
         }
+        if (sec === 'Aporte Ahorro/Fiducia' && signedAmt < 0 && m.cuenta_destino_id === cuenta.id && m.cuenta_id !== cuenta.id) {
+          delta += Math.abs(signedAmt);
+        }
       });
 
       return {
@@ -2573,13 +2644,20 @@
         let retiros = 0;
 
         state.movimientos.forEach(m => {
-          if (m.fiducia_id === f.id && String(m.fecha_iso || '') >= cutoff) {
-            const signedAmt = num(m.monto);
+          const dt = String(m.fecha_iso || '');
+          if (dt < cutoff) return;
+          const signedAmt = num(m.monto);
+          if (m.fiducia_id === f.id) {
             if (m.seccion === 'Aporte Ahorro/Fiducia') {
               if (signedAmt >= 0) aportes += signedAmt;
               else retiros += Math.abs(signedAmt);
             }
             if (m.seccion === 'Retiro Ahorro/Fiducia') retiros += Math.abs(signedAmt);
+          }
+          // Transfers between bank accounts and fiducias ("Entre Cuentas" or "Aporte Fiducia" with cuenta_destino_id / cuenta_id)
+          if (m.seccion === 'Transferencia entre Cuentas') {
+            if (m.cuenta_destino_id === f.id) aportes += Math.abs(signedAmt);
+            if (m.cuenta_id === f.id) retiros += Math.abs(signedAmt);
           }
         });
 
@@ -3270,6 +3348,7 @@
                 </div>
                 ${linkedMod ? `<div class="text-[11px] text-indigo-500 mt-0.5">Bolsillo vinculado: ${esc(linkedMod.nombre)}</div>` : ''}
                 ${item.observaciones ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 italic">Obs: ${esc(item.observaciones)}</div>` : ''}
+                ${planVal > 0 ? `<div class="text-[10px] text-emerald-700 dark:text-emerald-300 mt-0.5 font-medium">${getBestAccount4x1000Hint(planVal)}</div>` : ''}
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="openRealGastoModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold">+ Real</button>
@@ -3404,6 +3483,7 @@
         }).join('');
       }
 
+      renderTarjetasGrid();
       renderSaldoMonitoringTable();
       renderFiduciasChart();
 
@@ -3666,6 +3746,8 @@
         document.getElementById('cta-saldo-inicial').value = formatNumberPlain(num(c.saldo_inicial));
         document.getElementById('cta-fecha-inicial').value = c.fecha_saldo_inicial || state.config.fecha_inicio_saldos || todayIso();
         document.getElementById('cta-incluir-flujo').checked = c.incluir_en_flujo !== false;
+        const exEl = document.getElementById('cta-exenta-4x1000');
+        if (exEl) exEl.checked = c.exenta_4x1000 === true || String(c.exenta_4x1000).toUpperCase() === 'TRUE';
       } else {
         document.getElementById('cta-id').value = '';
         document.getElementById('cta-nombre').value = '';
@@ -3675,6 +3757,8 @@
         document.getElementById('cta-saldo-inicial').value = '';
         document.getElementById('cta-fecha-inicial').value = state.config.fecha_inicio_saldos || todayIso();
         document.getElementById('cta-incluir-flujo').checked = true;
+        const exEl = document.getElementById('cta-exenta-4x1000');
+        if (exEl) exEl.checked = false;
       }
       openModal('modal-cuenta');
     }
@@ -3694,6 +3778,7 @@
         saldo_inicial: parseMoney(document.getElementById('cta-saldo-inicial').value),
         fecha_saldo_inicial: fechaIni,
         incluir_en_flujo: document.getElementById('cta-incluir-flujo').checked,
+        exenta_4x1000: document.getElementById('cta-exenta-4x1000')?.checked || false,
         estado: 'Activa'
       };
 
@@ -3778,39 +3863,88 @@
       });
 
       const isAporte = sec === 'Aporte Ahorro/Fiducia';
+      const isTransfer = sec === 'Transferencia entre Cuentas';
+      const isPagoTc = sec === 'Transferencia/Pago TC';
+
+      // Populate account dropdowns according to section
+      if (isTransfer) {
+        populateCuentaSelect('qm-cuenta-id', true, { includeFiducias: true });
+        populateCuentaSelect('qm-cuenta-destino-id', true, { includeFiducias: true });
+      } else if (isPagoTc) {
+        populateCuentaSelect('qm-cuenta-id', true, { includeFiducias: false });
+        populateCuentaSelect('qm-cuenta-destino-id', true, { onlyTarjetas: true });
+      } else if (isAporte) {
+        populateCuentaSelect('qm-cuenta-id', true, { includeFiducias: true });
+        populateCuentaSelect('qm-cuenta-destino-id', true, { includeFiducias: true });
+      } else {
+        populateCuentaSelect('qm-cuenta-id', true, { includeFiducias: false, includeTarjetas: sec === 'Gasto Mensual' });
+        populateCuentaSelect('qm-cuenta-destino-id', true);
+      }
+
+      // 1. Linkage box (Bolsillo / Fiducia): hidden on Entre Cuentas and Pago Tarjeta TC
+      const linkageBox = document.getElementById('qm-linkage-box');
       const singleLink = document.getElementById('qm-single-linkage');
       const multiBox = document.getElementById('qm-multi-aporte-box');
+      if (linkageBox) {
+        linkageBox.classList.toggle('hidden', isTransfer || isPagoTc);
+      }
       if (singleLink && multiBox) {
         singleLink.classList.toggle('hidden', isAporte);
         multiBox.classList.toggle('hidden', !isAporte);
         if (isAporte) renderPocketAllocationList();
       }
 
-      const isTransfer = sec === 'Transferencia entre Cuentas';
+      // 2. Category / Subcategory block: hidden on Aporte Fiducia
+      const catWrap = document.getElementById('qm-cat-section-wrap');
+      if (catWrap) {
+        catWrap.classList.toggle('hidden', isAporte);
+      }
+
+      // 3. Medio de Pago block: hidden on Entre Cuentas
+      const medioWrap = document.getElementById('qm-medio-wrap');
+      const respWrap = document.getElementById('qm-resp-wrap');
+      if (medioWrap && respWrap) {
+        medioWrap.classList.toggle('hidden', isTransfer);
+        respWrap.className = isTransfer ? 'col-span-2' : '';
+      }
+
+      // 4. Cuenta Origen & Cuenta Destino visibility and labels
       const origBox = document.getElementById('qm-cuenta-origen-box');
       const destBox = document.getElementById('qm-cuenta-destino-box');
       const labelEl = document.getElementById('qm-cuenta-label');
+      const destLabelEl = destBox ? destBox.querySelector('label') : null;
 
       if (isTransfer) {
         origBox.className = 'col-span-1';
         destBox.classList.remove('hidden');
-        labelEl.textContent = 'Cuenta Origen';
+        labelEl.textContent = 'Cuenta / Fiducia Origen';
+        if (destLabelEl) destLabelEl.textContent = 'Cuenta / Fiducia Destino';
+      } else if (isPagoTc) {
+        origBox.className = 'col-span-1';
+        destBox.classList.remove('hidden');
+        labelEl.textContent = 'Cuenta Origen (Débito)';
+        if (destLabelEl) destLabelEl.textContent = 'Tarjeta de Crédito a Pagar';
+      } else if (isAporte) {
+        origBox.className = 'col-span-1';
+        destBox.classList.remove('hidden');
+        labelEl.textContent = 'Cuenta Origen (Aporte +)';
+        if (destLabelEl) destLabelEl.textContent = 'Cuenta Destino (Si hay Retiro -)';
       } else {
         origBox.className = 'col-span-2';
         destBox.classList.add('hidden');
-        labelEl.textContent = sec === 'Ingreso' ? 'Cuenta donde ingresa' : 'Cuenta Bancaria / Billetera';
+        labelEl.textContent = sec === 'Ingreso' ? 'Cuenta donde ingresa' : 'Cuenta Bancaria / Tarjeta';
       }
 
       const chipsBox = document.getElementById('qm-cat-chips');
       let suggestions = [];
       if (sec === 'Ingreso') {
         suggestions = state.ingresos_plan.map(i => ({ cat: 'Ingresos', sub: i.concepto, nat: i.naturaleza }));
-      } else if (sec === 'Aporte Ahorro/Fiducia' || sec === 'Retiro Ahorro/Fiducia') {
+      } else if (sec === 'Retiro Ahorro/Fiducia') {
         suggestions = state.modulos.filter(m => m.estado !== 'Archivado').map(m => ({ cat: 'Ahorro / Metas', sub: m.nombre, nat: 'Provisión/Meta', modId: m.id, ficId: m.fiducia_id }));
-      } else if (sec === 'Transferencia/Pago TC') {
+      } else if (isPagoTc) {
         suggestions = [{ cat: 'Tarjeta Crédito', sub: 'Pago Cuota TC', nat: 'N/A' }];
       } else if (isTransfer) {
-        suggestions = [{ cat: 'Traslado Interno', sub: 'Movimiento entre cuentas propias', nat: 'N/A' }];
+        suggestions = [{ cat: 'Traslado Interno', sub: 'Movimiento entre cuentas / fiducias', nat: 'N/A' }];
       } else {
         suggestions = state.presupuesto_egresos
           .filter(e => e.bloque !== 'Ahorro / Largo Plazo')
@@ -3969,7 +4103,9 @@
       const responsable = document.getElementById('qm-responsable').value;
       const medioPago = document.getElementById('qm-medio').value;
       const cuentaId = document.getElementById('qm-cuenta-id').value || '';
-      const cuentaDestId = currentQmSection === 'Transferencia entre Cuentas' ? (document.getElementById('qm-cuenta-destino-id').value || '') : '';
+      const cuentaDestId = (currentQmSection === 'Transferencia entre Cuentas' || currentQmSection === 'Transferencia/Pago TC' || currentQmSection === 'Aporte Ahorro/Fiducia')
+        ? (document.getElementById('qm-cuenta-destino-id').value || '')
+        : '';
       const naturaleza = document.getElementById('qm-naturaleza').value;
       const rawDesc = document.getElementById('qm-desc').value.trim();
 
@@ -4013,7 +4149,7 @@
             modulo_meta_id: '',
             fiducia_id: assignedPockets[0].fiducia_id || '',
             cuenta_id: cuentaId,
-            cuenta_destino_id: '',
+            cuenta_destino_id: cuentaDestId,
             hash_dedup: buildDedupHash(fecha, globalMonto, `${desc}|${batchId}`),
             created_at: createdAt
           };
@@ -4929,6 +5065,7 @@
         { action: 'upsert_modulo', payload: state.modulos },
         { action: 'upsert_fiducia', payload: state.fiducias },
         { action: 'upsert_valoraciones', payload: state.valoraciones },
+        { action: 'upsert_tarjetas_credito', payload: state.tarjetas_credito },
         { action: 'save_reglas', payload: state.reglas }
       ];
       syncQueue = ops;
@@ -4982,6 +5119,7 @@
         ['Bolsillos_Metas', state.modulos],
         ['Fiducias_Portafolio', state.fiducias],
         ['Fiducias_Valoraciones', state.valoraciones],
+        ['Tarjetas_Credito', state.tarjetas_credito],
         ['Reglas', state.reglas]
       ];
       sheets.forEach(([name, data]) => {
@@ -5021,12 +5159,41 @@
     // =========================================================================
     // HELPERS (PARSERS, FORMATTERS, SELECT POPULATORS)
     // =========================================================================
-    function populateCuentaSelect(selectId, allowEmpty = true) {
+    function populateCuentaSelect(selectId, allowEmpty = true, opts = {}) {
       const sel = document.getElementById(selectId);
       if (!sel) return;
+      const includeFiducias = opts.includeFiducias === true;
+      const includeTarjetas = opts.includeTarjetas === true;
+      const onlyTarjetas = opts.onlyTarjetas === true;
+
       const ctas = state.cuentas.filter(c => c.estado !== 'Archivada');
-      sel.innerHTML = (allowEmpty ? `<option value="">-- Sin asignar cuenta --</option>` : '') +
-        ctas.map(c => `<option value="${c.id}">${esc(c.nombre)} (${esc(c.titular)})</option>`).join('');
+      const fids = state.fiducias.filter(f => f.estado !== 'Cerrada');
+      const tcs = (Array.isArray(state.tarjetas_credito) ? state.tarjetas_credito : []).filter(t => t.estado !== 'Cerrada');
+
+      let html = allowEmpty ? `<option value="">-- Sin asignar cuenta --</option>` : '';
+
+      if (onlyTarjetas) {
+        html += tcs.map(t => `<option value="${t.id}">${esc(t.nombre)} (${esc(t.titular)})</option>`).join('');
+        sel.innerHTML = html;
+        return;
+      }
+
+      if (ctas.length > 0) {
+        html += `<optgroup label="Cuentas Bancarias / Billeteras">` +
+          ctas.map(c => `<option value="${c.id}">${esc(c.nombre)} (${esc(c.titular)})${c.exenta_4x1000 ? ' · Exenta 4x1000' : ''}</option>`).join('') +
+          `</optgroup>`;
+      }
+      if (includeFiducias && fids.length > 0) {
+        html += `<optgroup label="Encargos Fiduciarios (FICs)">` +
+          fids.map(f => `<option value="${f.id}">${esc(f.nombre)} (${esc(f.entidad)})</option>`).join('') +
+          `</optgroup>`;
+      }
+      if (includeTarjetas && tcs.length > 0) {
+        html += `<optgroup label="Tarjetas de Crédito">` +
+          tcs.map(t => `<option value="${t.id}">TC ${esc(t.nombre)} (${esc(t.titular)})</option>`).join('') +
+          `</optgroup>`;
+      }
+      sel.innerHTML = html;
     }
 
     function populatePersonSelect(selectId, includeConjunto = true, includeHijos = false) {
@@ -5543,6 +5710,25 @@
         return `Para el mes **${selectedMonth}**, el saldo calculado en cuentas es **${fmtMoney(m.saldoFinalRealCalc)}** frente a **${fmtMoney(m.saldoBancoReportado)}** reportado en banco (diferencia: **${fmtMoney(diff)}**). Ve a **Movs/Ajustes → Importar Banco** para ver el instructivo, cargar tu extracto y ejecutar **Cruzar**.`;
       }
 
+      if (/4x1000|4 x 1000|gravamen|gmf|debitar|de que cuenta|qué cuenta|optimiz/.test(ql)) {
+        const cInfo = getAllCuentasAnalytics(selectedMonth);
+        const sortedCtas = [...cInfo.details].sort((a, b) => {
+          const ea = (a.exenta_4x1000 === true || String(a.exenta_4x1000).toUpperCase() === 'TRUE') ? 1 : 0;
+          const eb = (b.exenta_4x1000 === true || String(b.exenta_4x1000).toUpperCase() === 'TRUE') ? 1 : 0;
+          if (eb !== ea) return eb - ea;
+          return b.saldoActual - a.saldoActual;
+        });
+        if (sortedCtas.length === 0) {
+          return 'Aún no tienes cuentas bancarias registradas. Créalas en **Saldos y Metas → Cuentas Bancarias Disponibles** y marca cuál está **exenta de 4x1000**.';
+        }
+        const lines = sortedCtas.map((c, idx) => {
+          const ex = (c.exenta_4x1000 === true || String(c.exenta_4x1000).toUpperCase() === 'TRUE') ? 'EXENTA 4x1000' : 'Gravada 4x1000';
+          return `${idx + 1}. **${c.nombre}** (${c.titular}): **${fmtMoney(c.saldoActual)}** — *${ex}*`;
+        }).join('\n');
+        const top = sortedCtas[0];
+        return `Para minimizar el **4x1000 (GMF)** en **${selectedMonth}**, prioriza debitar directamente desde **${top.nombre}** (${fmtMoney(top.saldoActual)}) sin hacer traslados intermedios entre cuentas:\n${lines}\n\n*Tip operativo:* Cada rubro en **Plan vs Ejecución** ya te indica automáticamente de qué cuenta debitarlo según su saldo y exención.`;
+      }
+
       if (/ritmo|burn|gasto|categor/.test(ql)) {
         const spendPct = m.planGastoMes > 0 ? (m.realGastoMes / m.planGastoMes) * 100 : 0;
         const timePct = calcMonthTimeProgress(selectedMonth, Number(state.config.dia_inicio_mes) || 1);
@@ -5697,7 +5883,7 @@
     }
 
     function openRealGastoModal(planId = null) {
-      populateCuentaSelect('rgas-cuenta-id', true);
+      populateCuentaSelect('rgas-cuenta-id', true, { includeTarjetas: true });
       populatePersonSelect('rgas-responsable', true);
       document.getElementById('rgas-plan-id').value = planId || '';
       document.getElementById('rgas-fecha').value = todayIso();
@@ -5779,6 +5965,10 @@
       if (!ctaSel) return;
       if (medio === 'Efectivo') {
         ctaSel.value = '';
+      } else if (medio === 'Credito') {
+        populateCuentaSelect('rgas-cuenta-id', true, { onlyTarjetas: true });
+      } else {
+        populateCuentaSelect('rgas-cuenta-id', true, { includeTarjetas: false });
       }
     }
 
@@ -5945,22 +6135,21 @@
         `);
       });
 
-      // 3. Tarjetas de Crédito reportadas en cortes_saldo
-      const tcMap = new Map();
-      cortes.filter(x => x.tipo === 'Tarjeta').forEach(x => {
-        const prev = tcMap.get(x.ref_id);
-        if (!prev || String(x.fecha_iso).localeCompare(String(prev.fecha_iso)) >= 0) {
-          tcMap.set(x.ref_id, x);
-        }
-      });
-      tcMap.forEach(tc => {
+      // 3. Tarjetas de Crédito homologadas (deuda calculada vs último corte reportado)
+      (Array.isArray(state.tarjetas_credito) ? state.tarjetas_credito : []).filter(t => t.estado !== 'Cerrada').forEach(tc => {
+        const st = getTarjetaAnalytics(tc);
+        const lastCorte = cortes
+          .filter(x => x.tipo === 'Tarjeta' && (x.ref_id === tc.id || x.nombre.toLowerCase() === tc.nombre.toLowerCase()))
+          .sort((a, b) => String(b.fecha_iso).localeCompare(String(a.fecha_iso)))[0];
+        const repVal = lastCorte ? num(lastCorte.saldo_reportado) : null;
+        const diff = repVal !== null ? (repVal - st.deudaActual) : null;
         rows.push(`
           <tr>
-            <td class="py-2 pr-2 font-semibold">${esc(tc.nombre)} <span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300">Tarjeta TC</span></td>
-            <td class="py-2 text-right text-slate-400">Cupo/Corte</td>
-            <td class="py-2 text-right text-rose-600 font-bold">${fmtMoney(num(tc.saldo_reportado))}</td>
-            <td class="py-2 text-right text-slate-400">-</td>
-            <td class="py-2 text-right text-[10px] text-slate-400">${esc(tc.fecha_iso)}</td>
+            <td class="py-2 pr-2 font-semibold">${esc(tc.nombre)} <span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300">TC · ${esc(tc.titular)}</span></td>
+            <td class="py-2 text-right text-rose-600 font-bold">${fmtMoney(st.deudaActual)}</td>
+            <td class="py-2 text-right">${repVal !== null ? fmtMoney(repVal) : '<span class="text-slate-400">Sin corte</span>'}</td>
+            <td class="py-2 text-right ${diff === null ? 'text-slate-400' : (Math.abs(diff) < 1 ? 'text-emerald-600 font-bold' : 'text-amber-600 font-bold')}">${diff !== null ? `${diff >= 0 ? '+' : ''}${fmtMoney(diff)}` : '-'}</td>
+            <td class="py-2 text-right text-[10px] text-slate-400">${lastCorte ? esc(lastCorte.fecha_iso) : esc(st.cutoff)}</td>
           </tr>
         `);
       });
@@ -5981,6 +6170,138 @@
           </tbody>
         </table>
       `;
+    }
+
+
+    // =========================================================================
+    // TARJETAS DE CRÉDITO (DEUDA POR TITULAR, PAGOS Y CONCILIACIÓN) + 4x1000 AI
+    // =========================================================================
+    function getTarjetaAnalytics(tc) {
+      const ini = num(tc.deuda_inicial);
+      const cutoff = tc.fecha_saldo_inicial || '1900-01-01';
+      let consumos = 0;
+      let pagos = 0;
+
+      state.movimientos.forEach(m => {
+        const dt = String(m.fecha_iso || '');
+        if (!dt || dt < cutoff) return;
+        const amt = Math.abs(num(m.monto));
+        if (m.seccion === 'Gasto Mensual' && m.cuenta_id === tc.id) {
+          consumos += amt;
+        }
+        if (m.seccion === 'Transferencia/Pago TC' && (m.cuenta_destino_id === tc.id || m.cuenta_id === tc.id)) {
+          pagos += amt;
+        }
+      });
+
+      const deudaActual = Math.max(ini + consumos - pagos, 0);
+      const cupo = num(tc.cupo_total);
+      const cupoDisponible = cupo > 0 ? Math.max(cupo - deudaActual, 0) : 0;
+      return { deudaInicial: ini, consumos, pagos, deudaActual, cupo, cupoDisponible, cutoff };
+    }
+
+    function openTarjetaModal(editId = null) {
+      populatePersonSelect('tc-titular', true);
+      if (!Array.isArray(state.tarjetas_credito)) state.tarjetas_credito = [];
+      if (editId) {
+        const tc = state.tarjetas_credito.find(x => x.id === editId);
+        if (!tc) return;
+        document.getElementById('tc-id').value = tc.id;
+        document.getElementById('tc-nombre').value = tc.nombre;
+        document.getElementById('tc-banco').value = tc.banco || '';
+        document.getElementById('tc-titular').value = tc.titular || state.config.integrante_a;
+        document.getElementById('tc-fecha-inicial').value = tc.fecha_saldo_inicial || todayIso();
+        document.getElementById('tc-deuda-inicial').value = formatNumberPlain(num(tc.deuda_inicial));
+        document.getElementById('tc-cupo').value = formatNumberPlain(num(tc.cupo_total));
+      } else {
+        document.getElementById('tc-id').value = '';
+        document.getElementById('tc-nombre').value = '';
+        document.getElementById('tc-banco').value = '';
+        document.getElementById('tc-titular').value = state.config.integrante_a;
+        document.getElementById('tc-fecha-inicial').value = state.config.fecha_inicio_saldos || todayIso();
+        document.getElementById('tc-deuda-inicial').value = '';
+        document.getElementById('tc-cupo').value = '';
+      }
+      openModal('modal-tarjeta');
+    }
+
+    function saveTarjetaItem() {
+      const nombre = document.getElementById('tc-nombre').value.trim();
+      if (!nombre) { showToast('Escribe el nombre de la tarjeta de crédito', 'error'); return; }
+      const existingId = document.getElementById('tc-id').value;
+      const tc = {
+        id: existingId || uid('tc'),
+        nombre,
+        banco: document.getElementById('tc-banco').value.trim() || nombre,
+        titular: document.getElementById('tc-titular').value,
+        fecha_saldo_inicial: document.getElementById('tc-fecha-inicial').value || todayIso(),
+        deuda_inicial: parseMoney(document.getElementById('tc-deuda-inicial').value),
+        cupo_total: parseMoney(document.getElementById('tc-cupo').value),
+        estado: 'Activa'
+      };
+      if (!Array.isArray(state.tarjetas_credito)) state.tarjetas_credito = [];
+      const idx = state.tarjetas_credito.findIndex(x => x.id === tc.id);
+      if (idx >= 0) state.tarjetas_credito[idx] = tc;
+      else state.tarjetas_credito.push(tc);
+
+      enqueueSync('upsert_tarjetas_credito', [tc]);
+      closeModal('modal-tarjeta');
+      renderAll();
+      showToast('Tarjeta de crédito guardada', 'success');
+    }
+
+    function deleteTarjeta(id) {
+      state.tarjetas_credito = (state.tarjetas_credito || []).filter(x => x.id !== id);
+      enqueueSync('delete_tarjeta_credito', { id });
+      renderAll();
+      showToast('Tarjeta eliminada', 'info');
+    }
+
+    function renderTarjetasGrid() {
+      const grid = document.getElementById('tarjetas-cards-grid');
+      if (!grid) return;
+      const tcs = (Array.isArray(state.tarjetas_credito) ? state.tarjetas_credito : []).filter(t => t.estado !== 'Cerrada');
+      if (tcs.length === 0) {
+        grid.innerHTML = `<div class="col-span-2 p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">Aún no has creado tarjetas de crédito. Pulsa <strong>+ Tarjeta TC</strong> para controlar deuda y pagos por titular.</div>`;
+        return;
+      }
+      grid.innerHTML = tcs.map(tc => {
+        const st = getTarjetaAnalytics(tc);
+        return `
+          <div class="p-3 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/50 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold truncate">${esc(tc.nombre)}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-semibold">${esc(tc.titular)}</span>
+              </div>
+              <div class="text-[10px] text-slate-500 mt-0.5 tabular-nums">
+                Inicial: ${fmtMoney(st.deudaInicial)} · Consumos: +${fmtMoney(st.consumos)} · Pagos: -${fmtMoney(st.pagos)}
+              </div>
+              ${st.cupo > 0 ? `<div class="text-[10px] text-slate-400 tabular-nums">Cupo disp.: ${fmtMoney(st.cupoDisponible)} / ${fmtMoney(st.cupo)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <div class="text-right tabular-nums">
+                <div class="text-xs font-extrabold text-rose-600 dark:text-rose-400">${fmtMoney(st.deudaActual)}</div>
+                <div class="text-[10px] text-slate-400">Deuda actual</div>
+              </div>
+              <button onclick="openTarjetaModal('${tc.id}')" class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+              <button onclick="deleteTarjeta('${tc.id}')" class="p-1 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getBestAccount4x1000Hint(amountNeeded) {
+      const cInfo = getAllCuentasAnalytics(selectedMonth);
+      const valid = cInfo.details.filter(c => c.saldoActual >= amountNeeded);
+      if (valid.length === 0) return 'Sugerencia 4x1000: Sin cuenta con saldo suficiente individual (evita fraccionar pagos)';
+      const exempt = valid.find(c => c.exenta_4x1000 === true || String(c.exenta_4x1000).toUpperCase() === 'TRUE');
+      const best = exempt || valid.sort((a, b) => b.saldoActual - a.saldoActual)[0];
+      const tag = (best.exenta_4x1000 === true || String(best.exenta_4x1000).toUpperCase() === 'TRUE')
+        ? 'Exenta 4x1000 ($0 GMF)'
+        : `Ahorra traslado · Est. 4x1000 directo: ${fmtMoney(amountNeeded * 0.004)}`;
+      return `Debitar de: ${best.nombre} (${tag})`;
     }
 
   </script>
