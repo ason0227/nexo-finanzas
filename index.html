@@ -593,6 +593,9 @@
           </div>
         </div>
         <div id="ahorro-sec-totalizadores" class="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/70 dark:border-indigo-900/50 text-xs tabular-nums"></div>
+        <div class="flex items-center justify-between gap-2">
+          <input id="ahorros-search-input" oninput="renderPlanTab()" type="text" placeholder="Buscar meta, bolsillo o fiducia..." class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+        </div>
         <div id="egresos-ahorros-list" class="space-y-2"></div>
       </div>
     </section>
@@ -1106,11 +1109,14 @@
   <!-- ===================================================================== -->
   <div id="modal-quick-move" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
     <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet max-h-[92dvh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-3">
-        <h3 id="qm-title" class="text-base font-bold">Registrar Movimiento</h3>
+      <div class="flex items-center justify-between mb-2">
+        <h3 id="qm-title" class="text-base font-bold">Registrar Movimiento Real</h3>
         <button onclick="closeModal('modal-quick-move')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
+      </div>
+      <div class="mb-3 p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-800 dark:text-emerald-200 font-medium">
+        <strong>EJECUCIÓN REAL (Movimientos_Reales):</strong> Afecta saldos reales de cuentas, bolsillos y fiducias. No modifica el presupuesto planeado.
       </div>
 
       <input type="hidden" id="qm-id" />
@@ -1354,8 +1360,11 @@
   <div id="modal-egreso" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
     <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold">Rubro de Presupuesto de Egresos</h3>
+        <h3 id="egr-modal-title" class="text-base font-bold">Planear Rubro de Egresos</h3>
         <button onclick="closeModal('modal-egreso')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="egr-plan-banner" class="p-2 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-900/50 text-[11px] text-indigo-800 dark:text-indigo-200 font-medium">
+        <strong>SOLO PLAN (Presupuesto_Egresos):</strong> Define cuánto planeas presupuestar. No registra dinero real ejecutado.
       </div>
       <input type="hidden" id="egr-id" />
       <div class="grid grid-cols-2 gap-2.5">
@@ -1363,6 +1372,7 @@
           <label class="block text-xs text-slate-500 mb-1">Bloque</label>
           <select id="egr-bloque" onchange="syncEgrPocketRequirement()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
             <option value="Gasto Mensual">Gasto Mensual</option>
+            <option value="Ahorro / Largo Plazo">Ahorro / Largo Plazo</option>
           </select>
         </div>
         <div>
@@ -1453,8 +1463,11 @@
   <div id="modal-modulo" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
     <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold">Bolsillo o Meta de Largo Plazo</h3>
+        <h3 class="text-base font-bold">Configurar / Planear Bolsillo o Meta</h3>
         <button onclick="closeModal('modal-modulo')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-2 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-900/50 text-[11px] text-indigo-800 dark:text-indigo-200 font-medium">
+        <strong>SOLO CONFIGURACIÓN Y PLAN (Bolsillos_Metas):</strong> Define meta, saldo inicial y aporte mensual planeado. Para aportes reales usa <strong>+ Real</strong>.
       </div>
       <input type="hidden" id="mod-id" />
       <div>
@@ -1916,6 +1929,7 @@
           connSettings.pin = String(state.config.pin_seguridad).trim();
         }
 
+        normalizeStateRecords();
         const savedQueue = localStorage.getItem(QUEUE_KEY);
         if (savedQueue) syncQueue = JSON.parse(savedQueue) || [];
       } catch (e) {
@@ -2009,6 +2023,61 @@
       }
     }
 
+    function normDateIso(v) {
+      const s = String(v ?? '').trim();
+      if (!s) return '';
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      return s;
+    }
+
+    function normMonthKey(v) {
+      const s = String(v ?? '').trim();
+      if (!s) return '';
+      if (/^\d{4}-\d{2}/.test(s)) return s.slice(0, 7);
+      return s;
+    }
+
+    function normalizeStateRecords() {
+      if (state.config && state.config.fecha_inicio_saldos) {
+        state.config.fecha_inicio_saldos = normDateIso(state.config.fecha_inicio_saldos);
+      }
+      state.cuentas = (state.cuentas || []).map(c => Object.assign({}, c, {
+        fecha_saldo_inicial: normDateIso(c.fecha_saldo_inicial)
+      }));
+      state.ingresos_plan = (state.ingresos_plan || []).map(i => Object.assign({}, i, {
+        mes_plan: normMonthKey(i.mes_plan),
+        mes_clave: normMonthKey(i.mes_clave)
+      }));
+      state.presupuesto_egresos = (state.presupuesto_egresos || []).map(e => Object.assign({}, e, {
+        mes_plan: normMonthKey(e.mes_plan),
+        mes_clave: normMonthKey(e.mes_clave)
+      }));
+      state.movimientos = (state.movimientos || []).map(m => {
+        const f = normDateIso(m.fecha_iso);
+        const mk = normMonthKey(m.mes_clave) || (f ? f.slice(0, 7) : '');
+        return Object.assign({}, m, { fecha_iso: f, mes_clave: mk });
+      });
+      state.flujo_caja = (state.flujo_caja || []).map(c => Object.assign({}, c, {
+        mes_clave: normMonthKey(c.mes_clave)
+      }));
+      state.modulos = (state.modulos || []).map(mod => Object.assign({}, mod, {
+        mes_uso_estimado: normMonthKey(mod.mes_uso_estimado),
+        fecha_objetivo: normDateIso(mod.fecha_objetivo)
+      }));
+      state.fiducias = (state.fiducias || []).map(f => Object.assign({}, f, {
+        fecha_saldo_inicial: normDateIso(f.fecha_saldo_inicial)
+      }));
+      state.valoraciones = (state.valoraciones || []).map(v => Object.assign({}, v, {
+        fecha_iso: normDateIso(v.fecha_iso)
+      }));
+      state.tarjetas_credito = (state.tarjetas_credito || []).map(t => Object.assign({}, t, {
+        fecha_saldo_inicial: normDateIso(t.fecha_saldo_inicial)
+      }));
+      state.controles_saldo = (state.controles_saldo || []).map(cs => Object.assign({}, cs, {
+        fecha_iso: normDateIso(cs.fecha_iso)
+      }));
+    }
+
     function mergeRemoteState(remote) {
       if (remote.config) {
         state.config = Object.assign({}, state.config, remote.config);
@@ -2030,6 +2099,7 @@
       if (Array.isArray(remote.controles_saldo) && (remote.controles_saldo.length > 0 || state.controles_saldo.length === 0)) state.controles_saldo = remote.controles_saldo;
       if (Array.isArray(remote.tarjetas_credito) && (remote.tarjetas_credito.length > 0 || state.tarjetas_credito.length === 0)) state.tarjetas_credito = remote.tarjetas_credito;
       if (Array.isArray(remote.reglas) && (remote.reglas.length > 0 || state.reglas.length === 0)) state.reglas = remote.reglas;
+      normalizeStateRecords();
       applyTheme(state.config.modo_tema || 'light');
     }
 
@@ -2508,11 +2578,13 @@
     function getMonthMetrics(monthKey) {
       const cuentasInfo = getAllCuentasAnalytics(monthKey);
 
-      // 1. Planned Income (scoped per monthKey so editing one month never alters other months)
+      // 1. Planned Income (recurring Mensual/Quincenal apply each month; Puntual only in its mes_clave)
       const activeIng = state.ingresos_plan.filter(i => {
         if (i.activa === false || String(i.activa).toUpperCase() === 'FALSE') return false;
-        if (i.mes_plan && String(i.mes_plan) !== monthKey) return false;
-        if (i.frecuencia === 'Puntual' && i.mes_clave && i.mes_clave !== monthKey) return false;
+        if (i.frecuencia === 'Puntual') {
+          const mk = normMonthKey(i.mes_clave);
+          if (mk && mk !== monthKey) return false;
+        }
         return true;
       });
       let planIngTotal = 0;
@@ -3136,17 +3208,14 @@
         </button>
       `).join('');
 
-      // Actual movements in selectedMonth
-      const globalCutoff = state.config.fecha_inicio_saldos || '1900-01-01';
-      const monthMovs = state.movimientos.filter(mv => {
-        const mk = mv.mes_clave || String(mv.fecha_iso || '').slice(0, 7);
-        return mk === selectedMonth && String(mv.fecha_iso || '') >= globalCutoff;
-      });
+      // Reuse exact monthMovs computed by getMonthMetrics(selectedMonth)
+      const monthMovs = m.monthMovs;
 
       // 1. INGRESOS (Plan vs Real per item + unplanned real incomes + top totals + category grouping)
       const ingList = document.getElementById('ingresos-plan-list');
       const ingSearch = (document.getElementById('ingresos-search-input')?.value || '').trim().toLowerCase();
       const filteredIng = state.ingresos_plan.filter(i => {
+        if (i.activa === false || String(i.activa).toUpperCase() === 'FALSE') return false;
         if (ingresoFilterPersona !== 'ALL' && normalizePersonaKey(i.persona) !== normalizePersonaKey(ingresoFilterPersona)) return false;
         if (ingSearch) {
           const hay = `${i.concepto || ''} ${i.persona || ''} ${i.naturaleza || ''}`.toLowerCase();
@@ -3326,6 +3395,7 @@
       const container = document.getElementById(containerId);
       if (!container) return 0;
 
+      const ahoSearch = (document.getElementById('ahorros-search-input')?.value || '').trim().toLowerCase();
       const activeMods = state.modulos.filter(mod => mod.estado !== 'Archivado');
       const linkedModIds = new Set(items.filter(i => i.modulo_meta_id).map(i => i.modulo_meta_id));
       const unlinkedMods = activeMods.filter(mod => !linkedModIds.has(mod.id));
@@ -3351,11 +3421,28 @@
           }, 0);
       };
 
+      // Always compute the full unfiltered plan total for the month so totalizers stay accurate even while searching
       let groupPlanTotal = 0;
+      visibleManualItems.forEach(item => { groupPlanTotal += num(item.monto_presupuestado); });
+      unlinkedMods.forEach(mod => { groupPlanTotal += num(mod.aporte_mensual_planeado); });
 
-      const manualHtml = visibleManualItems.map(item => {
+      const filteredManual = visibleManualItems.filter(item => {
+        if (!ahoSearch) return true;
+        const linkedMod = state.modulos.find(mod => mod.id === item.modulo_meta_id);
+        const fic = linkedMod ? state.fiducias.find(f => f.id === linkedMod.fiducia_id) : null;
+        const hay = `${item.categoria || ''} ${item.subcategoria || ''} ${item.observaciones || ''} ${linkedMod?.nombre || ''} ${fic?.nombre || ''}`.toLowerCase();
+        return hay.includes(ahoSearch);
+      });
+
+      const filteredUnlinked = unlinkedMods.filter(mod => {
+        if (!ahoSearch) return true;
+        const fic = state.fiducias.find(f => f.id === mod.fiducia_id);
+        const hay = `${mod.nombre || ''} ${mod.categoria_bolsillo || ''} ${fic?.nombre || ''}`.toLowerCase();
+        return hay.includes(ahoSearch);
+      });
+
+      const manualHtml = filteredManual.map(item => {
         const planVal = num(item.monto_presupuestado);
-        groupPlanTotal += planVal;
         const isNeg = planVal < 0;
         const linkedMod = state.modulos.find(mod => mod.id === item.modulo_meta_id);
         const fic = linkedMod ? state.fiducias.find(f => f.id === linkedMod.fiducia_id) : null;
@@ -3372,10 +3459,11 @@
                   ${item.mes_clave ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700">${esc(item.mes_clave)}</span>` : ''}
                 </div>
                 ${linkedMod ? `<div class="text-[11px] text-indigo-500 mt-0.5">Bolsillo: ${esc(linkedMod.nombre)}${fic ? ` · Custodia: ${esc(fic.nombre)}` : ''}</div>` : ''}
+                ${item.observaciones ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 italic">Obs: ${esc(item.observaciones)}</div>` : ''}
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="openQuickMoveModalWithSection('Aporte Ahorro/Fiducia', '${esc(item.modulo_meta_id || '')}', '${esc(linkedMod ? linkedMod.fiducia_id || '' : '')}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold">+ Real</button>
-                <button type="button" onclick="openEgresoModal('${item.id}')" title="Modificar solo el plan" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">Plan</button>
+                <button type="button" onclick="openEgresoModal('${item.id}')" title="Editar solo el Plan (Presupuesto_Egresos)" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">Plan</button>
                 <button onclick="deleteEgresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
@@ -3388,14 +3476,17 @@
         `;
       }).join('');
 
-      const programmedHtml = unlinkedMods.map(mod => {
+      // Group unlinked active pockets by categoria_bolsillo (Provisión Anual vs Meta Largo Plazo)
+      const modGroupsMap = new Map();
+      filteredUnlinked.forEach(mod => {
+        const grp = mod.categoria_bolsillo || 'Meta Largo Plazo';
+        if (!modGroupsMap.has(grp)) modGroupsMap.set(grp, []);
         const planVal = num(mod.aporte_mensual_planeado);
-        groupPlanTotal += planVal;
         const isNeg = planVal < 0;
         const fic = state.fiducias.find(f => f.id === mod.fiducia_id);
         const realVal = getRealForModule(mod.id);
 
-        return `
+        modGroupsMap.get(grp).push(`
           <div class="p-3 rounded-xl ${isNeg ? 'bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/50' : 'bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/60 dark:border-indigo-900/50'} space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
@@ -3409,7 +3500,7 @@
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="openQuickMoveModalWithSection('Aporte Ahorro/Fiducia', '${mod.id}', '${esc(mod.fiducia_id || '')}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold">+ Real</button>
-                <button onclick="openModuloModal('${mod.id}')" title="Editar aporte mensual programado" class="p-1.5 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" onclick="openModuloModal('${mod.id}')" title="Editar aporte mensual planeado del bolsillo" class="px-2 py-1 rounded-lg border border-indigo-300 dark:border-indigo-700 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50">Plan</button>
               </div>
             </div>
             <div class="grid grid-cols-3 gap-2 pt-2 border-t border-indigo-200/60 dark:border-indigo-900/50 text-[11px] tabular-nums">
@@ -3418,12 +3509,62 @@
               <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(planVal, realVal, false)}</div>
             </div>
           </div>
+        `);
+      });
+
+      const programmedHtml = [...modGroupsMap.entries()].map(([grpName, cards]) => `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 px-1 pt-1">
+            <span>${esc(grpName)}</span>
+            <span class="text-[10px] font-semibold text-slate-400">${cards.length} meta(s)</span>
+          </div>
+          <div class="space-y-2">${cards.join('')}</div>
+        </div>
+      `).join('');
+
+      const manualSectionHtml = manualHtml ? `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-1 pt-1">
+            <span>Rubros Planeados en Presupuesto</span>
+            <span class="text-[10px] font-semibold text-slate-400">${filteredManual.length} rubro(s)</span>
+          </div>
+          <div class="space-y-2">${manualHtml}</div>
+        </div>
+      ` : '';
+
+      // Show any unlinked real ahorro/fiducia movements (excluding multi-pocket global parent rows that already have pocket sub-rows)
+      const unlinkedRealAho = ahoMovs.filter(mv => {
+        if (mv.modulo_meta_id) return false;
+        const isGlobalMulti = String(mv.descripcion || '').includes('Cruce fiducia (');
+        return !isGlobalMulti;
+      });
+      const unlinkedRealHtml = unlinkedRealAho.map(mv => {
+        const s = num(mv.monto);
+        const signed = mv.seccion === 'Retiro Ahorro/Fiducia' ? -Math.abs(s) : s;
+        return `
+          <div class="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/50 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold">${esc(mv.descripcion || mv.subcategoria || 'Movimiento Fiducia')}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300">Real sin bolsillo</span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${esc(mv.fecha_iso)} · ${esc(mv.seccion)}</div>
+              </div>
+              <button onclick="deleteMovimiento('${mv.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-amber-200/60 dark:border-amber-900/50 text-[11px] tabular-nums">
+              <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>$0</strong></div>
+              <div><span class="text-slate-400 block text-[10px]">Real Mes</span><strong class="text-indigo-600 dark:text-indigo-400">${fmtMoney(signed)}</strong></div>
+              <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(0, signed, false)}</div>
+            </div>
+          </div>
         `;
       }).join('');
 
-      const combined = manualHtml + programmedHtml;
+      const combined = manualSectionHtml + programmedHtml + unlinkedRealHtml;
       if (!combined) {
-        container.innerHTML = `<p class="text-xs text-slate-400 py-2">Sin rubros ni bolsillos activos en Ahorro / Largo Plazo.</p>`;
+        container.innerHTML = `<p class="text-xs text-slate-400 py-2">Sin rubros ni bolsillos activos en Ahorro / Largo Plazo para este filtro.</p>`;
       } else {
         container.innerHTML = combined;
       }
@@ -3541,9 +3682,7 @@
               return !mk || mk === selectedMonth;
             })
             .reduce((acc, it) => acc + num(it.monto_presupuestado), 0);
-          const allGasReal = monthMovs
-            ? monthMovs.filter(mv => mv.seccion === 'Gasto Mensual').reduce((acc, mv) => acc + Math.abs(num(mv.monto)), 0)
-            : gasMovs.reduce((acc, mv) => acc + Math.abs(num(mv.monto)), 0);
+          const allGasReal = gasMovs.reduce((acc, mv) => acc + Math.abs(num(mv.monto)), 0);
           gasSecTotEl.innerHTML = `
             <div><span class="text-slate-500 text-[10px] block">Total Plan Gastos</span><strong class="text-slate-800 dark:text-slate-100">${fmtMoney(allGasPlan)}</strong></div>
             <div><span class="text-slate-500 text-[10px] block">Total Real Gastos</span><strong class="text-rose-600 dark:text-rose-400">${fmtMoney(allGasReal)}</strong></div>
@@ -4300,7 +4439,7 @@
             medio_pago: medioPago,
             origen: 'Manual',
             modulo_meta_id: '',
-            fiducia_id: assignedPockets[0].fiducia_id || '',
+            fiducia_id: '',
             cuenta_id: cuentaId,
             cuenta_destino_id: cuentaDestId,
             hash_dedup: buildDedupHash(fecha, globalMonto, `${desc}|${batchId}`),
@@ -4452,7 +4591,7 @@
       if (idx >= 0) state.ingresos_plan[idx] = item;
       else state.ingresos_plan.push(item);
 
-      enqueueSync('save_ingresos_plan', state.ingresos_plan);
+      enqueueSync('upsert_ingreso_plan', [item]);
       closeModal('modal-ingreso');
       renderAll();
       showToast('Ingreso planificado guardado', 'success');
@@ -4460,8 +4599,9 @@
 
     function deleteIngresoPlan(id) {
       state.ingresos_plan = state.ingresos_plan.filter(x => x.id !== id);
-      enqueueSync('save_ingresos_plan', state.ingresos_plan);
+      enqueueSync('delete_ingreso_plan', { id });
       renderAll();
+      showToast('Ingreso eliminado del plan', 'info');
     }
 
     // --- Egreso Plan Modal (Mensual / Gasto Puntual por Mes + Listas con "Otro" + Bolsillo Obligatorio en Ahorro) ---
@@ -4589,6 +4729,12 @@
       const sel = document.getElementById('egr-modulo-id');
       const help = document.getElementById('egr-modulo-help');
 
+      const modalTitle = document.getElementById('egr-modal-title');
+      if (modalTitle) {
+        modalTitle.textContent = isAhorro
+          ? 'Planear Aporte / Meta de Largo Plazo'
+          : 'Planear Rubro de Gasto Mensual';
+      }
       if (lbl) {
         lbl.textContent = isAhorro
           ? 'Vincular a Bolsillo / Meta (Obligatorio)'
@@ -4718,7 +4864,7 @@
       if (idx >= 0) state.presupuesto_egresos[idx] = item;
       else state.presupuesto_egresos.push(item);
 
-      enqueueSync('save_presupuesto_egresos', state.presupuesto_egresos);
+      enqueueSync('upsert_presupuesto_egreso', [item]);
       closeModal('modal-egreso');
       renderAll();
       showToast('Rubro guardado', 'success');
@@ -4726,8 +4872,9 @@
 
     function deleteEgresoPlan(id) {
       state.presupuesto_egresos = state.presupuesto_egresos.filter(x => x.id !== id);
-      enqueueSync('save_presupuesto_egresos', state.presupuesto_egresos);
+      enqueueSync('delete_presupuesto_egreso', { id });
       renderAll();
+      showToast('Rubro eliminado del plan', 'info');
     }
 
     // --- Cash Flow Modal ---
@@ -4999,7 +5146,7 @@
 
     function deleteRegla(id) {
       state.reglas = state.reglas.filter(r => r.id !== id);
-      enqueueSync('save_reglas', state.reglas);
+      enqueueSync('delete_regla', { id });
       renderReglasList();
       populateConfigForm();
     }
