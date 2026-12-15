@@ -1325,7 +1325,6 @@
           <label class="block text-xs text-slate-500 mb-1">Bloque</label>
           <select id="egr-bloque" onchange="syncEgrPocketRequirement()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
             <option value="Gasto Mensual">Gasto Mensual</option>
-            <option value="Ahorro / Largo Plazo">Ahorro / Largo Plazo</option>
           </select>
         </div>
         <div>
@@ -2299,7 +2298,7 @@
     // =========================================================================
     function getCuentaBalanceUpTo(cuenta, maxDateIso = null) {
       const ini = num(cuenta.saldo_inicial);
-      const cutoff = cuenta.fecha_saldo_inicial || state.config.fecha_inicio_saldos || '1900-01-01';
+      const cutoff = cuenta.fecha_saldo_inicial || '1900-01-01';
       let delta = 0;
 
       state.movimientos.forEach(m => {
@@ -2446,7 +2445,6 @@
       const catBudgetMap = {};
 
       const isItemForMonth = (it) => {
-        if (it.mes_plan && String(it.mes_plan) !== monthKey) return false;
         const isPuntual = it.tipo_gasto === 'Gasto Puntual' || Boolean(it.mes_clave);
         if (isPuntual) {
           return String(it.mes_clave || '') === monthKey;
@@ -3049,7 +3047,6 @@
               </div>
             </div>
             ${matchingMovs.length > 0 ? `<div class="flex flex-wrap gap-1 pt-1">${matchingMovs.map(mm => `<button type="button" onclick="openQuickMoveModal('${mm.id}')" class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold hover:bg-emerald-500/20">Real ${esc(mm.fecha_iso)}: ${fmtMoney(Math.abs(num(mm.monto)))} · Editar</button>`).join('')}</div>` : ''}
-            ${matchingMovs.length > 0 ? `<div class="flex flex-wrap gap-1 pt-1">${matchingMovs.map(mm => `<button type="button" onclick="openQuickMoveModal('${mm.id}')" class="text-[10px] px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold hover:bg-rose-500/20">Real ${esc(mm.fecha_iso)} (${esc(mm.medio_pago || 'Debito')}): ${fmtMoney(Math.abs(num(mm.monto)))} · Editar</button>`).join('')}</div>` : ''}
             <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px] tabular-nums">
               <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>${fmtMoney(planVal)}</strong></div>
               <div><span class="text-slate-400 block text-[10px]">Real</span><strong class="text-emerald-600 dark:text-emerald-400">${fmtMoney(realVal)}</strong></div>
@@ -3094,6 +3091,7 @@
 
       // 2. EGRESOS: GASTOS MENSUALES (Plan vs Real per item + unplanned real expenses)
       const gastosItems = state.presupuesto_egresos.filter(e => {
+        if (e.activa === false || String(e.activa).toUpperCase() === 'FALSE') return false;
         if (e.bloque === 'Ahorro / Largo Plazo') return false;
         const isPuntual = e.tipo_gasto === 'Gasto Puntual' || Boolean(e.mes_clave);
         return !isPuntual || String(e.mes_clave || '') === selectedMonth;
@@ -3103,6 +3101,7 @@
 
       // 3. EGRESOS: AHORRO Y METAS DE LARGO PLAZO (Plan vs Real per item/bolsillo)
       const ahorroItems = state.presupuesto_egresos.filter(e => {
+        if (e.activa === false || String(e.activa).toUpperCase() === 'FALSE') return false;
         if (e.bloque !== 'Ahorro / Largo Plazo') return false;
         const isPuntual = e.tipo_gasto === 'Gasto Puntual' || Boolean(e.mes_clave);
         return !isPuntual || String(e.mes_clave || '') === selectedMonth;
@@ -4345,7 +4344,14 @@
         const item = state.presupuesto_egresos.find(x => x.id === editId);
         if (!item) return;
         document.getElementById('egr-id').value = item.id;
-        document.getElementById('egr-bloque').value = item.bloque;
+        const blkSel = document.getElementById('egr-bloque');
+        if (item.bloque === 'Ahorro / Largo Plazo' && ![...blkSel.options].some(o => o.value === 'Ahorro / Largo Plazo')) {
+          const opt = document.createElement('option');
+          opt.value = 'Ahorro / Largo Plazo';
+          opt.textContent = 'Ahorro / Largo Plazo';
+          blkSel.appendChild(opt);
+        }
+        blkSel.value = item.bloque;
         document.getElementById('egr-tipo').value = item.tipo_gasto;
         document.getElementById('egr-mes-clave').value = item.mes_clave || selectedMonth;
         populateEgrCategoryDropdowns(item.categoria || '', item.subcategoria || '');
@@ -4356,7 +4362,14 @@
         if (obsEl) obsEl.value = item.observaciones || '';
       } else {
         document.getElementById('egr-id').value = '';
-        document.getElementById('egr-bloque').value = defaultBloque;
+        const blkSel2 = document.getElementById('egr-bloque');
+        if (defaultBloque === 'Ahorro / Largo Plazo' && ![...blkSel2.options].some(o => o.value === 'Ahorro / Largo Plazo')) {
+          const opt2 = document.createElement('option');
+          opt2.value = 'Ahorro / Largo Plazo';
+          opt2.textContent = 'Ahorro / Largo Plazo';
+          blkSel2.appendChild(opt2);
+        }
+        blkSel2.value = defaultBloque === 'Ahorro / Largo Plazo' ? 'Ahorro / Largo Plazo' : 'Gasto Mensual';
         document.getElementById('egr-tipo').value = defaultBloque === 'Ahorro / Largo Plazo' ? 'Meta Largo Plazo' : 'Fijo';
         document.getElementById('egr-mes-clave').value = selectedMonth;
         populateEgrCategoryDropdowns('', '');
