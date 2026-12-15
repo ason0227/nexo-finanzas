@@ -1936,10 +1936,10 @@
       }
 
       const replaceActions = ['save_config', 'save_ingresos_plan', 'save_presupuesto_egresos', 'save_reglas'];
-      if (replaceActions.includes(effectiveAction)) {
-        syncQueue = syncQueue.filter(op => op.action !== effectiveAction);
+      if (replaceActions.includes(action)) {
+        syncQueue = syncQueue.filter(op => op.action !== action);
       }
-      syncQueue.push({ action: effectiveAction, payload: effectivePayload, ts: Date.now() });
+      syncQueue.push({ action, payload, ts: Date.now() });
       saveToLocalStorage();
       updateSyncPill('pending');
       debouncedFlushQueue();
@@ -5196,6 +5196,12 @@
       ];
       syncQueue = ops;
       await syncWithCloud(notify);
+    }
+
+    function syncPinFromConfig() {
+      if (state.config && state.config.pin_seguridad) {
+        connSettings.pin = String(state.config.pin_seguridad).trim();
+      }
     }
 
     function saveHouseholdProfile() {
