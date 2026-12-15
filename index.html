@@ -99,7 +99,14 @@
 
       <!-- STEP 1: IDENTIDAD -->
       <div id="ob-step-1" class="space-y-3.5">
-        <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">1. Identidad del Hogar</p>
+        <div class="p-3 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-[11px] text-emerald-900 dark:text-emerald-200">
+            <strong>¿Ya configuraron la app en otro dispositivo?</strong>
+            <span class="block text-emerald-700/90 dark:text-emerald-300/80">Conéctate directo a tu Google Sheet sin volver a crear cuentas ni sobrescribir datos.</span>
+          </div>
+          <button type="button" onclick="onboardingNext(2)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">Conectar Hoja Existente</button>
+        </div>
+        <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">1. Identidad del Hogar (Solo si es configuración nueva)</p>
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">Nombre del Hogar / Pareja</label>
           <input id="ob-nombre-pareja" type="text" value="Hogar García Molano" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -154,11 +161,16 @@
           </button>
         </div>
         <div id="ob-conn-status" class="text-xs rounded-xl p-2.5 hidden"></div>
-        <div class="pt-2 flex justify-between">
-          <button onclick="onboardingNext(1)" class="px-4 py-2.5 rounded-xl text-slate-500 text-sm font-medium">Atrás</button>
-          <button onclick="onboardingNext(3)" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold flex items-center gap-2">
-            Siguiente <i data-lucide="arrow-right" class="w-4 h-4"></i>
-          </button>
+        <div class="pt-2 flex flex-wrap items-center justify-between gap-2">
+          <button onclick="onboardingNext(1)" class="px-3.5 py-2.5 rounded-xl text-slate-500 text-sm font-medium">Atrás</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="quickJoinExistingSheet()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="cloud-download" class="w-4 h-4"></i> Sincronizar Hoja Existente
+            </button>
+            <button onclick="onboardingNext(3)" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+              Nuevo Hogar <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -941,9 +953,14 @@
               </h3>
               <p class="text-[11px] text-slate-400">Los movimientos anteriores a la fecha inicial de cada cuenta no se suman para evitar duplicados</p>
             </div>
-            <button onclick="openCuentaModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Cuenta
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="cleanZeroDuplicatePlaceholders()" title="Elimina cuentas y fiducias de ejemplo en $0 duplicadas al vincular otros dispositivos" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 text-[11px] font-bold flex items-center gap-1">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Limpiar $0
+              </button>
+              <button onclick="openCuentaModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Cuenta
+              </button>
+            </div>
           </div>
           <div id="cfg-cuentas-list" class="space-y-2"></div>
         </div>
@@ -2353,49 +2370,130 @@
       }
     }
 
-    async function finishOnboarding() {
-      const [moneda, locale] = document.getElementById('ob-moneda').value.split('|');
-      const intA = document.getElementById('ob-int-a').value.trim() || 'Integrante A';
-      const intB = document.getElementById('ob-int-b').value.trim() || 'Integrante B';
-      const nombrePareja = document.getElementById('ob-nombre-pareja').value.trim() || 'Nuestro Hogar';
-      const diaInicio = document.getElementById('ob-dia-inicio').value || '1';
-      const fechaCorte = document.getElementById('ob-fecha-corte').value || todayIso();
-      const gasUrl = document.getElementById('ob-gas-url').value.trim();
+    let isFinishingOnboarding = false;
+
+    async function quickJoinExistingSheet() {
+      if (isFinishingOnboarding) return;
+      const url = document.getElementById('ob-gas-url').value.trim();
       const pin = document.getElementById('ob-pin').value.trim() || '1234';
-      const seedChoice = document.querySelector('input[name="ob-seed"]:checked').value;
+      const statusBox = document.getElementById('ob-conn-status');
 
-      state.config = Object.assign(state.config, {
-        nombre_pareja: nombrePareja,
-        integrante_a: intA,
-        integrante_b: intB,
-        moneda,
-        locale,
-        pin_seguridad: pin,
-        dia_inicio_mes: String(diaInicio),
-        fecha_inicio_saldos: fechaCorte
-      });
-
-      connSettings = {
-        gasUrl,
-        pin,
-        mode: gasUrl ? 'cloud' : 'local',
-        onboarded: true
-      };
-
-      const modal = document.getElementById('onboarding-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-
-      if (connSettings.mode === 'cloud') {
-        await syncWithCloud(false);
+      if (!url) {
+        if (statusBox) {
+          statusBox.classList.remove('hidden');
+          statusBox.className = 'text-xs rounded-xl p-2.5 bg-rose-500/15 text-rose-600 font-medium';
+          statusBox.textContent = 'Pega primero la URL de Google Apps Script (/exec) para sincronizar una hoja existente.';
+        }
+        return;
       }
 
-      // Collect Onboarding Cuentas Bancarias
-      document.querySelectorAll('.ob-cuenta-row').forEach(row => {
-        const nom = row.querySelector('.ob-c-nombre').value.trim();
-        const tit = row.querySelector('.ob-c-titular').value;
-        const sal = parseMoney(row.querySelector('.ob-c-saldo').value);
-        if (nom) {
+      isFinishingOnboarding = true;
+      if (statusBox) {
+        statusBox.classList.remove('hidden');
+        statusBox.className = 'text-xs rounded-xl p-2.5 bg-amber-500/10 text-amber-600';
+        statusBox.textContent = 'Descargando datos desde Google Sheets sin crear registros duplicados...';
+      }
+
+      try {
+        const resp = await fetch(`${url}?action=pull_all&pin=${encodeURIComponent(pin)}`, { method: 'GET', redirect: 'follow' });
+        const json = await resp.json();
+        if (!json || !json.ok || !json.data) {
+          throw new Error((json && json.error) || 'No se pudo autenticar o leer el Google Sheet');
+        }
+
+        connSettings = Object.assign({}, connSettings, {
+          gasUrl: url,
+          pin,
+          mode: 'cloud',
+          onboarded: true
+        });
+        syncQueue = [];
+        mergeRemoteState(json.data);
+        selectedMonth = getCurrentPeriodKey();
+        saveToLocalStorage();
+
+        const modal = document.getElementById('onboarding-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        renderAll();
+        showToast('¡Dispositivo vinculado! Datos descargados desde Google Sheets.', 'success');
+      } catch (err) {
+        if (statusBox) {
+          statusBox.className = 'text-xs rounded-xl p-2.5 bg-rose-500/15 text-rose-600 font-medium';
+          statusBox.textContent = 'Error al conectar: ' + (err && err.message ? err.message : String(err));
+        }
+      } finally {
+        isFinishingOnboarding = false;
+      }
+    }
+
+    async function finishOnboarding() {
+      if (isFinishingOnboarding) return;
+      isFinishingOnboarding = true;
+
+      try {
+        const [moneda, locale] = document.getElementById('ob-moneda').value.split('|');
+        const intA = document.getElementById('ob-int-a').value.trim() || 'Integrante A';
+        const intB = document.getElementById('ob-int-b').value.trim() || 'Integrante B';
+        const nombrePareja = document.getElementById('ob-nombre-pareja').value.trim() || 'Nuestro Hogar';
+        const diaInicio = document.getElementById('ob-dia-inicio').value || '1';
+        const fechaCorte = document.getElementById('ob-fecha-corte').value || todayIso();
+        const gasUrl = document.getElementById('ob-gas-url').value.trim();
+        const pin = document.getElementById('ob-pin').value.trim() || '1234';
+        const seedChoice = document.querySelector('input[name="ob-seed"]:checked').value;
+
+        connSettings = Object.assign({}, connSettings, {
+          gasUrl,
+          pin,
+          mode: gasUrl ? 'cloud' : 'local',
+          onboarded: true
+        });
+
+        const modal = document.getElementById('onboarding-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+
+        // 1. Pull remote state FIRST so joining an existing Sheet NEVER overwrites config or duplicates defaults
+        if (connSettings.mode === 'cloud') {
+          await syncWithCloud(false);
+        }
+
+        const hasRemoteData =
+          state.cuentas.length > 0 ||
+          state.fiducias.length > 0 ||
+          state.ingresos_plan.length > 0 ||
+          state.presupuesto_egresos.length > 0 ||
+          state.modulos.length > 0 ||
+          state.movimientos.length > 0;
+
+        if (!hasRemoteData) {
+          state.config = Object.assign(state.config, {
+            nombre_pareja: nombrePareja,
+            integrante_a: intA,
+            integrante_b: intB,
+            moneda,
+            locale,
+            pin_seguridad: pin,
+            dia_inicio_mes: String(diaInicio),
+            fecha_inicio_saldos: fechaCorte
+          });
+        }
+
+        let addedNewOnboardingItems = false;
+
+        // 2. Collect Onboarding Cuentas ONLY if Sheet had no accounts yet, OR user explicitly entered a non-zero balance for a non-existing name
+        const existingCtaNames = new Set(state.cuentas.map(c => String(c.nombre || '').trim().toLowerCase()));
+        document.querySelectorAll('.ob-cuenta-row').forEach(row => {
+          const nom = row.querySelector('.ob-c-nombre').value.trim();
+          const tit = row.querySelector('.ob-c-titular').value;
+          const sal = parseMoney(row.querySelector('.ob-c-saldo').value);
+          if (!nom) return;
+          const key = nom.toLowerCase();
+          if (existingCtaNames.has(key)) return;
+          if (hasRemoteData && sal === 0) return; // Skip default $0 placeholder rows when joining an existing Sheet
+
+          existingCtaNames.add(key);
+          addedNewOnboardingItems = true;
           state.cuentas.push({
             id: uid('cta'),
             nombre: nom,
@@ -2407,16 +2505,22 @@
             incluir_en_flujo: true,
             estado: 'Activa'
           });
-        }
-      });
+        });
 
-      // Collect Onboarding Fiducias
-      document.querySelectorAll('.ob-fiducia-row').forEach(row => {
-        const nom = row.querySelector('.ob-f-nombre').value.trim();
-        const cap = parseMoney(row.querySelector('.ob-f-cap').value);
-        const mktInput = parseMoney(row.querySelector('.ob-f-mkt').value);
-        const mkt = mktInput > 0 ? mktInput : cap;
-        if (nom) {
+        // 3. Collect Onboarding Fiducias ONLY if Sheet had no fiducias yet, OR user explicitly entered a non-zero balance for a non-existing name
+        const existingFidNames = new Set(state.fiducias.map(f => String(f.nombre || '').trim().toLowerCase()));
+        document.querySelectorAll('.ob-fiducia-row').forEach(row => {
+          const nom = row.querySelector('.ob-f-nombre').value.trim();
+          const cap = parseMoney(row.querySelector('.ob-f-cap').value);
+          const mktInput = parseMoney(row.querySelector('.ob-f-mkt').value);
+          const mkt = mktInput > 0 ? mktInput : cap;
+          if (!nom) return;
+          const key = nom.toLowerCase();
+          if (existingFidNames.has(key)) return;
+          if (hasRemoteData && cap === 0 && mkt === 0) return; // Skip default $0 placeholder rows when joining an existing Sheet
+
+          existingFidNames.add(key);
+          addedNewOnboardingItems = true;
           const fidId = uid('fic');
           state.fiducias.push({
             id: fidId,
@@ -2441,22 +2545,106 @@
               notas: 'Saldo inicial de corte'
             });
           }
+        });
+
+        const isEmpty = state.ingresos_plan.length === 0 && state.presupuesto_egresos.length === 0;
+        if (!hasRemoteData && seedChoice === 'sync_or_template' && isEmpty) {
+          loadStarterCoupleTemplate(intA, intB);
+          addedNewOnboardingItems = true;
         }
+
+        selectedMonth = hasRemoteData ? getCurrentPeriodKey() : getPeriodKeyForDate(fechaCorte);
+        saveToLocalStorage();
+
+        // Only push back to cloud if this was a fresh setup or new non-zero rows were genuinely added
+        if (connSettings.mode === 'cloud' && (!hasRemoteData || addedNewOnboardingItems)) {
+          await pushFullStateToCloud(false);
+        }
+
+        renderAll();
+        showToast(
+          hasRemoteData
+            ? '¡Conectado a tu hogar existente en Google Sheets!'
+            : '¡Hogar y saldos iniciales configurados!',
+          'success'
+        );
+      } finally {
+        isFinishingOnboarding = false;
+      }
+    }
+
+    function cleanZeroDuplicatePlaceholders() {
+      const usedCuentaIds = new Set();
+      (state.movimientos || []).forEach(m => {
+        if (m.cuenta_id) usedCuentaIds.add(m.cuenta_id);
+        if (m.cuenta_destino_id) usedCuentaIds.add(m.cuenta_destino_id);
+      });
+      (state.controles_saldo || []).forEach(cs => {
+        if (cs.tipo === 'Cuenta' && cs.ref_id) usedCuentaIds.add(cs.ref_id);
       });
 
-      const isEmpty = state.ingresos_plan.length === 0 && state.presupuesto_egresos.length === 0;
-      if (seedChoice === 'sync_or_template' && isEmpty) {
-        loadStarterCoupleTemplate(intA, intB);
+      const usedFidIds = new Set();
+      (state.movimientos || []).forEach(m => {
+        if (m.fiducia_id) usedFidIds.add(m.fiducia_id);
+        if (m.cuenta_id) usedFidIds.add(m.cuenta_id);
+        if (m.cuenta_destino_id) usedFidIds.add(m.cuenta_destino_id);
+      });
+      (state.valoraciones || []).forEach(v => {
+        if (v.fiducia_id && num(v.saldo_mercado) !== 0) usedFidIds.add(v.fiducia_id);
+      });
+      (state.modulos || []).forEach(mod => {
+        if (mod.fiducia_id) usedFidIds.add(mod.fiducia_id);
+      });
+
+      const defaultCtaPlaceholders = new Set(['ahorros anderson', 'ahorros mónica', 'ahorros monica']);
+      const defaultFidPlaceholders = new Set(['fic occirenta']);
+
+      const ctaNameCount = {};
+      state.cuentas.forEach(c => {
+        const k = String(c.nombre || '').trim().toLowerCase();
+        ctaNameCount[k] = (ctaNameCount[k] || 0) + 1;
+      });
+      const fidNameCount = {};
+      state.fiducias.forEach(f => {
+        const k = String(f.nombre || '').trim().toLowerCase();
+        fidNameCount[k] = (fidNameCount[k] || 0) + 1;
+      });
+
+      const ctasToDelete = state.cuentas.filter(c => {
+        const k = String(c.nombre || '').trim().toLowerCase();
+        const isZero = num(c.saldo_inicial) === 0 && getCuentaBalanceUpTo(c).saldoActual === 0;
+        const isUnused = !usedCuentaIds.has(c.id);
+        return isZero && isUnused && (defaultCtaPlaceholders.has(k) || ctaNameCount[k] > 1);
+      });
+
+      const fidsToDelete = state.fiducias.filter(f => {
+        const k = String(f.nombre || '').trim().toLowerCase();
+        const isZero = num(f.saldo_inicial) === 0 && num(f.saldo_mercado_inicial) === 0;
+        const isUnused = !usedFidIds.has(f.id);
+        return isZero && isUnused && (defaultFidPlaceholders.has(k) || fidNameCount[k] > 1);
+      });
+
+      if (ctasToDelete.length === 0 && fidsToDelete.length === 0) {
+        showToast('No se encontraron cuentas ni fiducias de ejemplo en $0 para limpiar.', 'info');
+        return;
       }
 
-      selectedMonth = getPeriodKeyForDate(fechaCorte);
-      saveToLocalStorage();
-      if (connSettings.mode === 'cloud') {
-        await pushFullStateToCloud(false);
-      }
+      const msg = `Se eliminarán ${ctasToDelete.length} cuenta(s) y ${fidsToDelete.length} fiducia(s) de ejemplo en $0 sin movimientos.
+
+¿Deseas limpiarlas y sincronizar con Google Sheets?`;
+      if (!confirm(msg)) return;
+
+      const delCtaIds = new Set(ctasToDelete.map(c => c.id));
+      const delFidIds = new Set(fidsToDelete.map(f => f.id));
+
+      state.cuentas = state.cuentas.filter(c => !delCtaIds.has(c.id));
+      state.fiducias = state.fiducias.filter(f => !delFidIds.has(f.id));
+
+      ctasToDelete.forEach(c => enqueueSync('delete_cuenta', { id: c.id }));
+      fidsToDelete.forEach(f => enqueueSync('delete_fiducia', { id: f.id }));
 
       renderAll();
-      showToast('¡Hogar y saldos iniciales configurados!', 'success');
+      showToast(`Limpieza completada: ${ctasToDelete.length} cuenta(s) y ${fidsToDelete.length} fiducia(s) eliminadas.`, 'success');
     }
 
     function loadStarterCoupleTemplate(intA, intB) {
