@@ -948,6 +948,69 @@
           <div id="cfg-cuentas-list" class="space-y-2"></div>
         </div>
 
+        <!-- Motor de Inteligencia Artificial (Agente Nexo IA) -->
+        <div id="cfg-ai-card" class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-emerald-200/80 dark:border-emerald-900/50 shadow-sm space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i> Motor de Inteligencia Artificial (Agente Nexo IA)
+              </h3>
+              <p class="text-[11px] text-slate-400">Conecta un LLM real para analizar tus finanzas, flujo, fiducias, 4x1000 y patrones de gasto. La API Key se guarda solo en este dispositivo (o en tu Apps Script).</p>
+            </div>
+            <span id="cfg-ai-mode-pill" class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">Motor Local</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-500 mb-1">Proveedor IA</label>
+              <select id="cfg-ai-provider" onchange="onAiProviderOrTransportChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+                <option value="gemini">Google Gemini API (Recomendado · Gratis en AI Studio)</option>
+                <option value="openai">OpenAI API (GPT-5)</option>
+                <option value="local">Solo Motor Local (Sin API externa)</option>
+              </select>
+            </div>
+            <div id="cfg-ai-transport-wrap">
+              <label class="block text-xs font-medium text-slate-500 mb-1">Modo de Conexión</label>
+              <select id="cfg-ai-transport" onchange="onAiProviderOrTransportChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+                <option value="direct">Directo desde navegador (API Key local)</option>
+                <option value="proxy">Vía Apps Script Proxy (Key en Codigo.gs)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="cfg-ai-model-wrap" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-500 mb-1">Modelo de IA</label>
+              <select id="cfg-ai-model" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"></select>
+            </div>
+            <div id="cfg-ai-key-wrap">
+              <label class="block text-xs font-medium text-slate-500 mb-1">API Key (solo en este navegador)</label>
+              <div class="flex gap-1.5">
+                <input id="cfg-ai-key" type="password" autocomplete="off" placeholder="AIza... o sk-..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono" />
+                <button type="button" onclick="toggleAiKeyVisibility()" title="Mostrar / ocultar clave" class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <label id="cfg-ai-anon-wrap" class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <input id="cfg-ai-anonymize" type="checkbox" checked class="accent-emerald-600" />
+            <span>Anonimizar identificadores sensibles al consultar la IA (oculta números de encargo y nombre completo del hogar)</span>
+          </label>
+
+          <div id="cfg-ai-status" class="hidden text-xs rounded-xl p-2.5"></div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" onclick="saveAiConfig()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i> Guardar Motor IA
+            </button>
+            <button type="button" onclick="testAiConnection()" class="px-3.5 py-2 rounded-xl border border-emerald-500 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="zap" class="w-3.5 h-3.5"></i> Probar Conexión IA
+            </button>
+          </div>
+        </div>
+
         <!-- Conexión Google Sheets -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
           <h3 class="text-sm font-bold flex items-center gap-2">
@@ -1059,33 +1122,46 @@
 
     <div id="ai-chat-drawer" class="fixed inset-x-0 bottom-16 z-50 hidden justify-center px-3 pointer-events-none">
       <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden pointer-events-auto flex flex-col max-h-[70dvh]">
-        <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <div class="w-7 h-7 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-              <i data-lucide="bot" class="w-4 h-4"></i>
+        <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
             </div>
-            <div>
-              <div class="text-xs font-bold">Agente Nexo IA — Asesor del Hogar</div>
-              <div class="text-[10px] text-slate-400">Analiza tu flujo, bolsillos, fiducias y conciliaciones</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold truncate">Agente Nexo IA</span>
+                <span id="ai-engine-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-slate-700 text-slate-200">Motor Local</span>
+              </div>
+              <div id="ai-chat-subtitle" class="text-[10px] text-slate-400 truncate">Sincronizado con tu ciclo activo, cuentas, TC, fiducias y conciliaciones</div>
             </div>
           </div>
-          <button onclick="toggleAiChatDrawer()" class="p-1.5 rounded-xl hover:bg-white/10 text-slate-300">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="openAiConfigFromChat()" title="Configurar motor IA" class="p-1.5 rounded-xl hover:bg-white/10 text-slate-300">
+              <i data-lucide="settings" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="clearAiChatHistory()" title="Nueva conversación" class="p-1.5 rounded-xl hover:bg-white/10 text-slate-300">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="toggleAiChatDrawer()" class="p-1.5 rounded-xl hover:bg-white/10 text-slate-300">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
 
         <!-- Quick prompt chips -->
         <div class="px-3 pt-2.5 pb-1.5 flex gap-1.5 overflow-x-auto no-scrollbar border-b border-slate-100 dark:border-slate-800">
-          <button type="button" onclick="sendAiPrompt('Resumen del mes')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">Resumen del mes</button>
-          <button type="button" onclick="sendAiPrompt('Estado de bolsillos y fiducias')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">Bolsillos y fiducias</button>
+          <button type="button" onclick="sendAiPrompt('¿Qué consideras que debemos mejorar en nuestras finanzas?')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-600 text-white">¿Qué mejorar?</button>
+          <button type="button" onclick="sendAiPrompt('Resumen del ciclo')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">Resumen del ciclo</button>
+          <button type="button" onclick="sendAiPrompt('Analiza nuestras fiducias, bolsillos y liquidez')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">Fiducias y bolsillos</button>
+          <button type="button" onclick="sendAiPrompt('¿Cómo optimizar el 4x1000 con nuestras cuentas actuales?')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-700 dark:text-sky-300">Optimizar 4x1000</button>
           <button type="button" onclick="sendAiPrompt('Conciliar extractos')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300">Conciliar extractos</button>
-          <button type="button" onclick="sendAiPrompt('Ritmo de gasto')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Ritmo de gasto</button>
+          <button type="button" onclick="sendAiPrompt('¿Cómo puedo cargar un gasto?')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-700 dark:text-rose-300">Cómo cargar gasto</button>
         </div>
 
         <div id="ai-chat-messages" class="p-3.5 space-y-2.5 overflow-y-auto flex-1 text-xs"></div>
 
         <form onsubmit="handleAiChatSubmit(event)" class="p-2.5 border-t border-slate-100 dark:border-slate-800 flex gap-2">
-          <input id="ai-chat-input" type="text" placeholder="Ej: Registra gasto de 85.000 en mercado hoy, o pregúntame cómo conciliar..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="ai-chat-input" type="text" placeholder="Ej: ¿Cómo cargo un gasto?, Registra gasto de 85.000 en mercado, o Estado TC..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
             <i data-lucide="send" class="w-3.5 h-3.5"></i>
           </button>
@@ -1898,7 +1974,12 @@
       gasUrl: DEFAULT_GAS_URL,
       pin: '1234',
       mode: 'cloud',
-      onboarded: false
+      onboarded: false,
+      aiProvider: 'gemini',
+      aiTransport: 'direct',
+      aiModel: 'gemini-4-hydrogen',
+      aiApiKey: '',
+      aiAnonymize: true
     };
 
     let syncQueue = [];
@@ -3061,6 +3142,9 @@
         renderMovimientosList();
         populateConfigForm();
       }
+      if (typeof refreshAiAssistantContextUI === 'function') {
+        refreshAiAssistantContextUI();
+      }
       lucide.createIcons();
     }
 
@@ -3273,7 +3357,7 @@
       const parejaBox = document.getElementById('flujo-ingresos-pareja');
       const persons = Object.keys(m.planIngByPerson);
       if (persons.length === 0) {
-        parejaBox.innerHTML = `<p class="text-xs text-slate-400 col-span-2">Configura los ingresos fijos y variables de la pareja en la pestaña <strong>Ejecución</strong>.</p>`;
+        parejaBox.innerHTML = `<p class="text-xs text-slate-400 col-span-2">Configura los ingresos fijos y variables de la pareja en la pestaña <strong>Plan vs Ejecución</strong>.</p>`;
       } else {
         parejaBox.innerHTML = persons.map(p => {
           const d = m.planIngByPerson[p];
@@ -4237,6 +4321,7 @@
       document.getElementById('cfg-fecha-inicio').value = state.config.fecha_inicio_saldos || '';
       document.getElementById('rules-count-badge').textContent = state.reglas.length;
       document.getElementById('cfg-queue-count').textContent = syncQueue.length;
+      if (typeof populateAiConfigForm === 'function') populateAiConfigForm();
 
       // Render Cuentas list in config
       const cList = document.getElementById('cfg-cuentas-list');
@@ -4701,7 +4786,7 @@
       if (!container) return;
       const activeMods = state.modulos.filter(m => m.estado !== 'Archivado');
       if (activeMods.length === 0) {
-        container.innerHTML = `<div class="text-[11px] text-slate-400 py-1.5">No tienes bolsillos creados. Puedes ingresar el monto global directo o crear bolsillos en <strong>Fiducias/Metas</strong>.</div>`;
+        container.innerHTML = `<div class="text-[11px] text-slate-400 py-1.5">No tienes bolsillos creados. Puedes ingresar el monto global directo o crear bolsillos en <strong>Saldos y Metas</strong>.</div>`;
         updatePocketAllocationSummary();
         return;
       }
@@ -6422,15 +6507,247 @@
     }
 
     // =========================================================================
-    // AGENTE DE IA FINANCIERO (CHATBOT CONTEXTUAL)
+    // AGENTE DE IA FINANCIERO (MOTOR LLM REAL: GEMINI / OPENAI + ANALÍTICA LOCAL)
     // =========================================================================
+    const AI_MODEL_CATALOG = {
+      gemini: [
+        { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Recomendado · Gratis en AI Studio)' },
+        { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (Rápido · Gratis en AI Studio)' },
+        { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Ultra ligero · Gratis en AI Studio)' },
+        { id: 'gemini-4-neon', label: 'Gemini 4 Neon (Razonamiento avanzado · Solo pago)' }
+      ],
+      openai: [
+        { id: 'gpt-5-mini', label: 'GPT-5 Mini (Balanceado · Pago)' },
+        { id: 'gpt-5-nano', label: 'GPT-5 Nano (Económico · Pago)' },
+        { id: 'gpt-5', label: 'GPT-5 (Análisis profundo · Pago)' }
+      ],
+      local: []
+    };
+
     let aiChatOpen = false;
-    let aiChatHistory = [
-      {
-        role: 'assistant',
-        text: 'Hola, soy tu **Agente Nexo IA**. Puedo revisar el resumen del mes, el ritmo de gasto, tus bolsillos y fiducias, o guiarte en la conciliación de extractos. ¿Qué revisamos?'
+    let aiChatBusy = false;
+    let aiChatHistory = [];
+
+    function getAiConfigStatus() {
+      const provider = connSettings.aiProvider || 'gemini';
+      const transport = connSettings.aiTransport || 'direct';
+      const models = AI_MODEL_CATALOG[provider] || [];
+      const model = (models.some(x => x.id === connSettings.aiModel) ? connSettings.aiModel : (models[0]?.id || ''));
+      const apiKey = String(connSettings.aiApiKey || '').trim();
+      const hasProxy = transport === 'proxy' && connSettings.mode === 'cloud' && Boolean(connSettings.gasUrl);
+      const isExternalReady = provider !== 'local' && Boolean(model) && (hasProxy || Boolean(apiKey));
+      const modelObj = models.find(x => x.id === model);
+      const shortModel = modelObj ? modelObj.label.split('(')[0].trim() : (model || 'Motor Local');
+      return {
+        provider,
+        transport,
+        model,
+        apiKey,
+        anonymize: connSettings.aiAnonymize !== false,
+        isExternalReady,
+        shortModel,
+        badgeLabel: isExternalReady
+          ? `${shortModel}${transport === 'proxy' ? ' · Proxy' : ''}`
+          : 'Motor Local'
+      };
+    }
+
+    function populateAiConfigForm() {
+      const provEl = document.getElementById('cfg-ai-provider');
+      const transEl = document.getElementById('cfg-ai-transport');
+      const keyEl = document.getElementById('cfg-ai-key');
+      const anonEl = document.getElementById('cfg-ai-anonymize');
+      if (!provEl) return;
+
+      provEl.value = connSettings.aiProvider || 'gemini';
+      if (transEl) transEl.value = connSettings.aiTransport || 'direct';
+      if (keyEl) keyEl.value = connSettings.aiApiKey || '';
+      if (anonEl) anonEl.checked = connSettings.aiAnonymize !== false;
+
+      onAiProviderOrTransportChange(connSettings.aiModel);
+    }
+
+    function onAiProviderOrTransportChange(preferredModel = null) {
+      const prov = document.getElementById('cfg-ai-provider')?.value || 'gemini';
+      const trans = document.getElementById('cfg-ai-transport')?.value || 'direct';
+      const modelSel = document.getElementById('cfg-ai-model');
+      const transWrap = document.getElementById('cfg-ai-transport-wrap');
+      const modelWrap = document.getElementById('cfg-ai-model-wrap');
+      const keyWrap = document.getElementById('cfg-ai-key-wrap');
+      const anonWrap = document.getElementById('cfg-ai-anon-wrap');
+
+      const isLocal = prov === 'local';
+      if (transWrap) transWrap.classList.toggle('hidden', isLocal);
+      if (modelWrap) modelWrap.classList.toggle('hidden', isLocal);
+      if (anonWrap) anonWrap.classList.toggle('hidden', isLocal);
+      if (keyWrap) keyWrap.classList.toggle('hidden', isLocal || trans === 'proxy');
+
+      if (modelSel && !isLocal) {
+        const list = AI_MODEL_CATALOG[prov] || [];
+        const currentVal = preferredModel || modelSel.value || connSettings.aiModel;
+        modelSel.innerHTML = list.map(m => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('');
+        modelSel.value = list.some(m => m.id === currentVal) ? currentVal : (list[0]?.id || '');
       }
-    ];
+
+      const modePill = document.getElementById('cfg-ai-mode-pill');
+      if (modePill) {
+        const st = getAiConfigStatus();
+        modePill.textContent = st.badgeLabel;
+        modePill.className = st.isExternalReady
+          ? 'shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+          : 'shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500';
+      }
+    }
+
+    function toggleAiKeyVisibility() {
+      const keyEl = document.getElementById('cfg-ai-key');
+      if (!keyEl) return;
+      keyEl.type = keyEl.type === 'password' ? 'text' : 'password';
+    }
+
+    function saveAiConfig() {
+      const prov = document.getElementById('cfg-ai-provider')?.value || 'gemini';
+      const trans = document.getElementById('cfg-ai-transport')?.value || 'direct';
+      const model = document.getElementById('cfg-ai-model')?.value || 'gemini-4-hydrogen';
+      const key = (document.getElementById('cfg-ai-key')?.value || '').trim();
+      const anon = document.getElementById('cfg-ai-anonymize')?.checked !== false;
+
+      connSettings.aiProvider = prov;
+      connSettings.aiTransport = trans;
+      connSettings.aiModel = model;
+      connSettings.aiApiKey = key;
+      connSettings.aiAnonymize = anon;
+      saveToLocalStorage();
+      onAiProviderOrTransportChange(model);
+      refreshAiAssistantContextUI();
+
+      const st = getAiConfigStatus();
+      const statusBox = document.getElementById('cfg-ai-status');
+      if (statusBox) {
+        statusBox.classList.remove('hidden');
+        if (st.isExternalReady) {
+          statusBox.className = 'text-xs rounded-xl p-2.5 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium';
+          statusBox.textContent = `Motor IA activo: ${st.badgeLabel}. Ya puedes hacer preguntas analíticas abiertas en Agente IA.`;
+        } else if (prov === 'local') {
+          statusBox.className = 'text-xs rounded-xl p-2.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+          statusBox.textContent = 'Modo Local activado (sin consumo de API externa).';
+        } else {
+          statusBox.className = 'text-xs rounded-xl p-2.5 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium';
+          statusBox.textContent = trans === 'proxy'
+            ? 'Configura la URL de Apps Script para usar el modo Proxy, o cambia a conexión Directa con tu API Key.'
+            : 'Guardado, pero falta pegar tu API Key para activar el motor externo (mientras tanto seguirá usando el motor local).';
+        }
+      }
+      showToast(`Configuración IA guardada (${st.badgeLabel})`, 'success');
+    }
+
+    async function testAiConnection() {
+      saveAiConfig();
+      const st = getAiConfigStatus();
+      const statusBox = document.getElementById('cfg-ai-status');
+      if (!statusBox) return;
+      statusBox.classList.remove('hidden');
+
+      if (!st.isExternalReady) {
+        statusBox.className = 'text-xs rounded-xl p-2.5 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium';
+        statusBox.textContent = 'Primero selecciona un proveedor externo y pega tu API Key (o configura el Proxy en Apps Script).';
+        return;
+      }
+
+      statusBox.className = 'text-xs rounded-xl p-2.5 bg-sky-500/15 text-sky-700 dark:text-sky-300 font-medium';
+      statusBox.textContent = `Probando conexión con ${st.badgeLabel}...`;
+
+      try {
+        const reply = await callExternalAiModel('Confirma en una frase corta que tienes acceso a nuestros datos del ciclo activo y menciona nuestra liquidez consolidada.');
+        statusBox.className = 'text-xs rounded-xl p-2.5 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium';
+        statusBox.textContent = `✓ Conexión exitosa (${st.badgeLabel}): ${reply.slice(0, 220)}`;
+      } catch (err) {
+        statusBox.className = 'text-xs rounded-xl p-2.5 bg-rose-500/15 text-rose-600 dark:text-rose-400 font-medium';
+        statusBox.textContent = `Error al conectar con ${st.badgeLabel}: ${err.message}`;
+      }
+    }
+
+    function openAiConfigFromChat() {
+      if (aiChatOpen) toggleAiChatDrawer();
+      switchTab('ajustes');
+      switchAjustesSubtab('config');
+      setTimeout(() => {
+        const card = document.getElementById('cfg-ai-card');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    }
+
+    function clearAiChatHistory() {
+      aiChatHistory = [];
+      refreshAiAssistantContextUI();
+      renderAiChatMessages();
+      lucide.createIcons();
+    }
+
+    function getLiveTabLabels() {
+      const readTab = (id, fallback) => {
+        const el = document.querySelector(`#${id} span`);
+        return (el && el.textContent.trim()) ? el.textContent.trim() : fallback;
+      };
+      return {
+        flujo: readTab('nav-flujo', 'Flujo'),
+        plan: readTab('nav-plan', 'Plan vs Ejecución'),
+        metas: readTab('nav-metas', 'Saldos y Metas'),
+        ajustes: readTab('nav-ajustes', 'Movs/Ajustes')
+      };
+    }
+
+    function getAppKnowledgeSnapshot() {
+      const tabs = getLiveTabLabels();
+      const range = getPeriodRange(selectedMonth);
+      const startDay = getCycleStartDay();
+      const activeCuentas = (state.cuentas || []).filter(c => c.estado !== 'Archivada');
+      const activeTcs = (state.tarjetas_credito || []).filter(t => t.estado !== 'Cerrada');
+      const activeFids = (state.fiducias || []).filter(f => f.estado !== 'Cerrada');
+      const activeMods = (state.modulos || []).filter(m => m.estado !== 'Archivado');
+      return {
+        tabs,
+        range,
+        startDay,
+        activeCuentas,
+        activeTcs,
+        activeFids,
+        activeMods,
+        cycleDesc: startDay > 1
+          ? `del día ${startDay} al día ${startDay - 1} del mes siguiente`
+          : 'mes calendario (del día 1 al último día del mes)'
+      };
+    }
+
+    function buildAiGreetingText() {
+      const ctx = getAppKnowledgeSnapshot();
+      const st = getAiConfigStatus();
+      if (st.isExternalReady) {
+        return `Hola, soy tu **Agente Nexo IA** impulsado por **${st.badgeLabel}** (ciclo **${ctx.range.fullLabel}**). Tengo visibilidad en tiempo real de tus cuentas, tarjetas, presupuesto, fiducias, bolsillos y movimientos. Pregúntame qué mejorar, cómo optimizar el **4x1000**, analiza tus gastos o pídelo directo para registrar un movimiento.`;
+      }
+      return `Hola, soy tu **Agente Nexo IA** en modo local (ciclo **${ctx.range.fullLabel}**). Puedo diagnosticar tus finanzas, analizar tu liquidez, 4x1000, fiducias y guiarte en la app. *Tip:* Pulsa el ícono de engranaje arriba para conectar **Gemini 4 Hydrogen** (gratis en Google AI Studio) y habilitar análisis conversacional avanzado.`;
+    }
+
+    function refreshAiAssistantContextUI() {
+      const ctx = getAppKnowledgeSnapshot();
+      const st = getAiConfigStatus();
+      const subEl = document.getElementById('ai-chat-subtitle');
+      if (subEl) {
+        subEl.textContent = `Ciclo: ${ctx.range.fullLabel} · ${ctx.activeCuentas.length} cta(s) · ${ctx.activeTcs.length} TC · ${ctx.activeFids.length} FIC`;
+      }
+      const badgeEl = document.getElementById('ai-engine-badge');
+      if (badgeEl) {
+        badgeEl.textContent = st.badgeLabel;
+        badgeEl.className = st.isExternalReady
+          ? 'text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300'
+          : 'text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-slate-700 text-slate-300';
+      }
+      if (aiChatHistory.length === 0) {
+        aiChatHistory.push({ role: 'assistant', text: buildAiGreetingText(), isGreeting: true });
+      } else if (aiChatHistory[0] && aiChatHistory[0].isGreeting) {
+        aiChatHistory[0].text = buildAiGreetingText();
+      }
+    }
 
     function toggleAiChatDrawer() {
       aiChatOpen = !aiChatOpen;
@@ -6439,23 +6756,35 @@
       drawer.classList.toggle('hidden', !aiChatOpen);
       drawer.classList.toggle('flex', aiChatOpen);
       if (aiChatOpen) {
+        refreshAiAssistantContextUI();
         renderAiChatMessages();
         lucide.createIcons();
         setTimeout(() => document.getElementById('ai-chat-input')?.focus(), 60);
       }
     }
 
+    function formatAiMarkdown(text) {
+      return esc(text)
+        .replace(/^###\s+(.+)$/gm, '<strong class="block text-emerald-700 dark:text-emerald-300 mt-1.5">$1</strong>')
+        .replace(/^##\s+(.+)$/gm, '<strong class="block text-emerald-700 dark:text-emerald-300 mt-1.5">$1</strong>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
+        .replace(/`([^`]+?)`/g, '<code class="px-1 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700 font-mono text-[11px]">$1</code>')
+        .split('\n').join('<br/>');
+    }
+
     function renderAiChatMessages() {
       const box = document.getElementById('ai-chat-messages');
       if (!box) return;
+      refreshAiAssistantContextUI();
       box.innerHTML = aiChatHistory.map(m => {
         const isUser = m.role === 'user';
-        const formatted = esc(m.text)
-          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-          .split('\n').join('<br/>');
+        const formatted = m.loading
+          ? `<span class="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-300 italic"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>${esc(m.text)}</span>`
+          : formatAiMarkdown(m.text);
         return `
           <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
-            <div class="max-w-[85%] px-3 py-2 rounded-2xl ${isUser ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100'} leading-relaxed">
+            <div class="max-w-[88%] px-3 py-2 rounded-2xl ${isUser ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100'} leading-relaxed">
               ${formatted}
             </div>
           </div>
@@ -6466,6 +6795,7 @@
 
     function handleAiChatSubmit(e) {
       e.preventDefault();
+      if (aiChatBusy) return;
       const inp = document.getElementById('ai-chat-input');
       const q = (inp?.value || '').trim();
       if (!q) return;
@@ -6473,8 +6803,336 @@
       sendAiPrompt(q);
     }
 
-    function sendAiPrompt(question) {
+    function buildFinancialContextForAI() {
+      const ctx = getAppKnowledgeSnapshot();
+      const st = getAiConfigStatus();
+      const anon = st.anonymize;
+      const m = getMonthMetrics(selectedMonth);
+      const pf = getPortfolioAnalytics();
+
+      // Previous cycle comparison
+      const [cy, cm] = selectedMonth.split('-').map(Number);
+      const prevDate = new Date(cy, cm - 2, 1);
+      const prevKey = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+      const prevM = getMonthMetrics(prevKey);
+
+      const tcsSummary = ctx.activeTcs.map(tc => {
+        const a = getTarjetaAnalytics(tc);
+        return {
+          nombre: tc.nombre,
+          titular: tc.titular,
+          deuda_actual: Math.round(a.deudaActual),
+          cupo_total: Math.round(a.cupo),
+          cupo_disponible: Math.round(a.cupoDisponible),
+          uso_cupo_pct: a.cupo > 0 ? Number(((a.deudaActual / a.cupo) * 100).toFixed(1)) : 0
+        };
+      });
+      const totalDeudaTc = tcsSummary.reduce((acc, x) => acc + x.deuda_actual, 0);
+
+      const cuentasSummary = (m.cuentasInfo.details || []).map(c => ({
+        nombre: c.nombre,
+        tipo: c.tipo,
+        titular: c.titular,
+        saldo_actual: Math.round(c.saldoActual),
+        incluir_en_flujo: c.incluir,
+        exenta_4x1000: c.exenta_4x1000 === true || String(c.exenta_4x1000).toUpperCase() === 'TRUE'
+      }));
+
+      const fiduciasSummary = pf.fidDetails.map(f => ({
+        nombre: f.nombre,
+        entidad: f.entidad,
+        titular: f.titular,
+        ...(anon ? {} : { encargo: f.numero_encargo }),
+        capital_neto: Math.round(f.capitalNeto),
+        saldo_mercado: Math.round(f.saldoMercado),
+        rendimiento_pesos: Math.round(f.rendimientoPesos),
+        rendimiento_pct: Number(f.rendimientoPct.toFixed(2)),
+        tasa_ea_pct: Number(f.tasaEa.toFixed(2)),
+        ultima_valoracion: f.lastDate
+      }));
+
+      const bolsillosSummary = ctx.activeMods.map(mod => {
+        const bal = getModuloBalance(mod);
+        const obj = num(mod.meta_objetivo);
+        return {
+          nombre: mod.nombre,
+          tipo: mod.categoria_bolsillo,
+          saldo_actual: Math.round(bal.actual),
+          meta_objetivo: Math.round(obj),
+          avance_pct: obj > 0 ? Number(((bal.actual / obj) * 100).toFixed(1)) : 0,
+          aporte_mensual_planeado: Math.round(num(mod.aporte_mensual_planeado)),
+          fecha_objetivo: mod.fecha_objetivo || ''
+        };
+      });
+
+      const categoriasResumen = [...m.catList]
+        .sort((a, b) => Math.max(b.presupuesto, b.real) - Math.max(a.presupuesto, a.real))
+        .map(c => ({
+          categoria: c.categoria,
+          presupuesto: Math.round(c.presupuesto),
+          real: Math.round(c.real),
+          disponible: Math.round(c.presupuesto - c.real),
+          ejecucion_pct: c.presupuesto > 0 ? Number(((c.real / c.presupuesto) * 100).toFixed(1)) : (c.real > 0 ? 100 : 0)
+        }));
+
+      const ingresosPlanResumen = state.ingresos_plan
+        .filter(i => i.activa !== false && String(i.activa).toUpperCase() !== 'FALSE')
+        .map(i => ({
+          concepto: i.concepto,
+          persona: i.persona,
+          naturaleza: i.naturaleza,
+          frecuencia: i.frecuencia,
+          monto_mes_esperado: Math.round(num(i.monto_esperado) * (i.frecuencia === 'Quincenal' ? 2 : 1))
+        }));
+
+      const recentMovs = [...m.monthMovs]
+        .filter(mv => !(mv.seccion === 'Aporte Ahorro/Fiducia' && String(mv.descripcion || '').includes('[Bolsillo:') && !mv.cuenta_id))
+        .sort((a, b) => String(b.fecha_iso).localeCompare(String(a.fecha_iso)))
+        .slice(0, 40)
+        .map(mv => ({
+          fecha: mv.fecha_iso,
+          seccion: mv.seccion,
+          categoria: mv.categoria,
+          subcategoria: mv.subcategoria,
+          descripcion: mv.descripcion,
+          monto: Math.round(num(mv.monto)),
+          medio_pago: mv.medio_pago,
+          responsable: mv.responsable
+        }));
+
+      const timePct = Number(calcMonthTimeProgress(selectedMonth, ctx.startDay).toFixed(1));
+      const spendPct = m.planGastoMes > 0 ? Number(((m.realGastoMes / m.planGastoMes) * 100).toFixed(1)) : 0;
+
+      return {
+        fecha_hoy: todayIso(),
+        moneda: state.config.moneda || 'COP',
+        hogar: anon ? 'Hogar (anonimizado)' : (state.config.nombre_pareja || 'Nuestro Hogar'),
+        ciclo_activo: {
+          etiqueta: ctx.range.fullLabel,
+          inicio: ctx.range.startIso,
+          fin: ctx.range.endIso,
+          dia_corte_mes: ctx.startDay,
+          dias_totales: ctx.range.totalDays,
+          avance_tiempo_pct: timePct,
+          ejecucion_gastos_pct: spendPct
+        },
+        patrimonio_liquido: {
+          total_liquidez_consolidada: Math.round(m.cuentasInfo.totalConsolidadoActual + pf.totalMercado),
+          disponible_cuentas: Math.round(m.cuentasInfo.totalConsolidadoActual),
+          portafolio_fiducias: Math.round(pf.totalMercado),
+          deuda_tarjetas_credito: Math.round(totalDeudaTc),
+          liquidez_neta_despues_tc: Math.round(m.cuentasInfo.totalConsolidadoActual + pf.totalMercado - totalDeudaTc),
+          rentabilidad_fiducias_ea_ponderada_pct: Number(pf.weightedEa.toFixed(2))
+        },
+        resumen_ciclo_activo: {
+          saldo_inicial_cuentas: Math.round(m.saldoIniReal),
+          ingresos_plan: Math.round(m.planIngTotal),
+          ingresos_plan_fijos: Math.round(m.planIngFijo),
+          ingresos_plan_variables: Math.round(m.planIngVar),
+          ingresos_real: Math.round(m.realIngTotal),
+          gastos_presupuesto: Math.round(m.planGastoMes),
+          gastos_real: Math.round(m.realGastoMes),
+          ahorro_meta_plan: Math.round(m.planAhorroMes),
+          ahorro_aportes_real: Math.round(m.realAporteAhorro),
+          ahorro_retiros_real: Math.round(m.realRetiroAhorro),
+          balance_plan_neto: Math.round(m.planIngTotal - m.planGastoMes - m.planAhorroMes),
+          flujo_neto_real: Math.round(m.flujoNetoMesReal),
+          tasa_ahorro_plan_pct: m.planIngTotal > 0 ? Number(((m.planAhorroMes / m.planIngTotal) * 100).toFixed(1)) : 0,
+          tasa_ahorro_real_pct: Number(m.tasaAhorroReal.toFixed(1)),
+          saldo_final_esperado: Math.round(m.saldoFinalEsp),
+          saldo_final_real_calculado: Math.round(m.saldoFinalRealCalc),
+          pagos_tc_mes: Math.round(m.realPagoTC)
+        },
+        comparativo_ciclo_anterior: {
+          etiqueta: getPeriodRange(prevKey).fullLabel,
+          ingresos_real: Math.round(prevM.realIngTotal),
+          gastos_real: Math.round(prevM.realGastoMes),
+          ahorro_aportes_real: Math.round(prevM.realAporteAhorro),
+          flujo_neto_real: Math.round(prevM.flujoNetoMesReal)
+        },
+        conciliacion_bancaria: m.bankRecon ? {
+          tiene_cortes: m.bankRecon.hasData,
+          fuente: m.bankRecon.source,
+          parcial: m.bankRecon.isPartial,
+          cuentas_con_corte: m.bankRecon.reportedAccountsCount,
+          cuentas_totales_flujo: m.bankRecon.totalAccountsCount,
+          saldo_reportado: m.bankRecon.reportedBalance !== null ? Math.round(m.bankRecon.reportedBalance) : null,
+          diferencia: m.bankRecon.diff !== null ? Math.round(m.bankRecon.diff) : null
+        } : null,
+        cuentas_bancarias: cuentasSummary,
+        tarjetas_credito: tcsSummary,
+        fiducias: fiduciasSummary,
+        bolsillos_metas: bolsillosSummary,
+        ingresos_planeados: ingresosPlanResumen,
+        presupuesto_vs_real_categorias: categoriasResumen,
+        movimientos_recientes_ciclo: recentMovs
+      };
+    }
+
+    function buildAiSystemPrompt(tabs) {
+      return [
+        'Eres el Agente Nexo IA, un asesor financiero personal y de finanzas del hogar experto en FP&A, flujo de caja, presupuestación, ahorro en fiducias (FICs), tarjetas de crédito y optimización tributaria básica en Colombia (como el 4x1000 / GMF).',
+        'Responde siempre en español claro, directo, empático y accionable. Usa formato Markdown limpio (**negritas**, listas con viñetas, cifras formateadas con separadores de miles).',
+        'Basa TODOS tus análisis exclusivamente en el JSON de datos reales del hogar que se adjunta. Nunca inventes cuentas, saldos ni movimientos.',
+        'Cuando el usuario pida consejos o mejoras financieras, analiza proactivamente los datos reales: (1) balance planificado (déficit o superávit), (2) brechas entre presupuesto y ejecución real (si el real está en $0 en un ciclo iniciado, señálalo como pendiente de registro o arranque del ciclo), (3) peso de gastos fijos vs ingresos y concentración por categoría, (4) liquidez ociosa vs rendimiento en fiducias, (5) optimización de cuentas exentas de 4x1000, (6) nivel de deuda/uso de tarjetas de crédito y (7) avance de bolsillos/metas y conciliación bancaria.',
+        `Estructura vigente de la app Nexo Finanzas V4 (úsalos exactos si das instrucciones de navegación; NO existe botón flotante "+"):`,
+        `- Pestaña 1 "${tabs.flujo}": liquidez consolidada, saldos por cuenta y TC, Burn Rate del ciclo y conciliación automática con "+ Corte Cuenta".`,
+        `- Pestaña 2 "${tabs.plan}": Ingresos, Gastos Mensuales y Ahorro/Metas con "+ Plan" (solo presupuesto), "+ Real" / "+ Real Extra" (ejecución real) y botones superiores de "Traslado entre Cuentas", "Pago Tarjeta TC" y "Cruce Bolsillos / Fiducias".`,
+        `- Pestaña 3 "${tabs.metas}": Cuentas Bancarias (con marca exenta 4x1000), Tarjetas de Crédito, Control y Monitoreo de Saldos ("+ Corte Cuenta" / "+ Saldo TC"), Fiducias y Bolsillos.`,
+        `- Pestaña 4 "${tabs.ajustes}": Movimientos, Importar Banco (selector superior de Cuenta Bancaria / Tarjeta de Crédito + subir/pegar extracto + Cruzar + Guardar Corte Cuenta/TC) y Cuentas y Config (Día corte mes 1-28, Motor IA, Google Sheets).`
+      ].join('\n');
+    }
+
+    async function callExternalAiModel(userQuestion) {
+      const st = getAiConfigStatus();
+      const ctx = getAppKnowledgeSnapshot();
+      const finData = buildFinancialContextForAI();
+      const systemPrompt = buildAiSystemPrompt(ctx.tabs);
+      const dataBlock = `DATOS FINANCIEROS EN VIVO DEL HOGAR (JSON):\n${JSON.stringify(finData)}`;
+
+      // Build clean alternating recent turns (excluding greeting and loading bubbles)
+      const recentTurns = aiChatHistory
+        .filter(msg => !msg.isGreeting && !msg.loading && msg.text && msg.text.trim())
+        .slice(-7);
+
+      // Ensure final turn is the current user question
+      const turns = recentTurns.map(t => ({
+        role: t.role === 'user' ? 'user' : 'assistant',
+        text: t.text
+      }));
+      if (turns.length === 0 || turns[turns.length - 1].role !== 'user' || turns[turns.length - 1].text !== userQuestion) {
+        turns.push({ role: 'user', text: userQuestion });
+      }
+
+      // 1. Proxy mode via Google Apps Script (API Key kept server-side in Script Properties)
+      if (st.transport === 'proxy') {
+        const res = await callGasPost('ai_chat', {
+          provider: st.provider,
+          model: st.model,
+          systemPrompt: `${systemPrompt}\n\n${dataBlock}`,
+          turns
+        });
+        if (res && res.ok && res.data && res.data.reply) {
+          return String(res.data.reply).trim();
+        }
+        throw new Error((res && res.error) || 'El proxy ai_chat en Codigo.gs no respondió correctamente.');
+      }
+
+      // 2. Direct Gemini Developer API (Gemini 4 Hydrogen / 3.8 Flash / 3.5 Flash-Lite / 4 Neon)
+      if (st.provider === 'gemini') {
+        const contents = [];
+        turns.forEach(t => {
+          const gRole = t.role === 'user' ? 'user' : 'model';
+          // Avoid leading model turn or consecutive same-role turns
+          if (contents.length === 0 && gRole !== 'user') return;
+          if (contents.length > 0 && contents[contents.length - 1].role === gRole) {
+            contents[contents.length - 1].parts[0].text += `\n\n${t.text}`;
+          } else {
+            contents.push({ role: gRole, parts: [{ text: t.text }] });
+          }
+        });
+        if (contents.length === 0 || contents[contents.length - 1].role !== 'user') {
+          contents.push({ role: 'user', parts: [{ text: userQuestion }] });
+        }
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(st.model)}:generateContent`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': st.apiKey
+          },
+          body: JSON.stringify({
+            system_instruction: {
+              parts: [{ text: `${systemPrompt}\n\n${dataBlock}` }]
+            },
+            contents
+          })
+        });
+
+        const json = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          const msg = json?.error?.message || `HTTP ${resp.status}`;
+          throw new Error(msg);
+        }
+        const parts = json?.candidates?.[0]?.content?.parts || [];
+        const replyText = parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('\n').trim();
+        if (!replyText) {
+          throw new Error('Gemini devolvió una respuesta vacía.');
+        }
+        return replyText;
+      }
+
+      // 3. Direct OpenAI API (GPT-5 Mini / GPT-5 Nano / GPT-5)
+      if (st.provider === 'openai') {
+        const messages = [
+          { role: 'system', content: `${systemPrompt}\n\n${dataBlock}` },
+          ...turns.map(t => ({ role: t.role === 'user' ? 'user' : 'assistant', content: t.text }))
+        ];
+        const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${st.apiKey}`
+          },
+          body: JSON.stringify({
+            model: st.model,
+            messages
+          })
+        });
+        const json = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(json?.error?.message || `HTTP ${resp.status}`);
+        }
+        const replyText = json?.choices?.[0]?.message?.content?.trim();
+        if (!replyText) throw new Error('OpenAI devolvió una respuesta vacía.');
+        return replyText;
+      }
+
+      throw new Error('Proveedor de IA no soportado.');
+    }
+
+    async function sendAiPrompt(question) {
+      if (aiChatBusy) return;
+      refreshAiAssistantContextUI();
       aiChatHistory.push({ role: 'user', text: question });
+
+      // Check if it's an explicit movement registration command first (executes local state mutation)
+      const directReg = tryDirectLocalRegistration(question);
+      if (directReg) {
+        aiChatHistory.push({ role: 'assistant', text: directReg });
+        renderAiChatMessages();
+        lucide.createIcons();
+        return;
+      }
+
+      const st = getAiConfigStatus();
+      if (st.isExternalReady) {
+        aiChatBusy = true;
+        const loadingMsg = { role: 'assistant', text: `Analizando tus datos financieros con ${st.shortModel}...`, loading: true };
+        aiChatHistory.push(loadingMsg);
+        renderAiChatMessages();
+
+        try {
+          const reply = await callExternalAiModel(question);
+          const idx = aiChatHistory.indexOf(loadingMsg);
+          if (idx >= 0) aiChatHistory[idx] = { role: 'assistant', text: reply };
+          else aiChatHistory.push({ role: 'assistant', text: reply });
+        } catch (err) {
+          console.warn('External AI error:', err);
+          const fallback = generateLocalFinancialAgentReply(question);
+          const idx = aiChatHistory.indexOf(loadingMsg);
+          const errNote = `*Nota:* No se pudo contactar **${st.badgeLabel}** (${err.message}). Respondo con el motor analítico local:\n\n${fallback}`;
+          if (idx >= 0) aiChatHistory[idx] = { role: 'assistant', text: errNote };
+          else aiChatHistory.push({ role: 'assistant', text: errNote });
+        } finally {
+          aiChatBusy = false;
+          renderAiChatMessages();
+          lucide.createIcons();
+        }
+        return;
+      }
+
       const reply = generateLocalFinancialAgentReply(question);
       aiChatHistory.push({ role: 'assistant', text: reply });
       renderAiChatMessages();
@@ -6494,79 +7152,202 @@
       return parseSmartAmount(token);
     }
 
-    function generateLocalFinancialAgentReply(q) {
-      const ql = String(q || '').toLowerCase();
-      const m = getMonthMetrics(selectedMonth);
-      const pf = getPortfolioAnalytics();
-
-      // 1. Direct movement registration if user asks to register an expense, income, or aporte/retiro
-      const wantsRegister = /registra|anota|agrega|guarda|pon un gasto|pon un ingreso|gaste|pague|recibi|consigne|aporte/.test(ql);
+    function tryDirectLocalRegistration(q) {
+      const ql = String(q || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const isQuestionHow = /(como |donde |cual es|puedo |paso|instrucc|guia|ayuda|explica|\?$)/.test(ql) || /^(como|donde|cual|que debo|puedo)/.test(ql);
+      const wantsRegister = /\b(registra|anota|agrega|guarda|carga|pon un gasto|pon un ingreso|gaste|pague|recibi|consigne|aporte)\b/.test(ql);
       const extractedAmt = parseAmountFromNaturalText(q);
 
-      if (wantsRegister && Math.abs(extractedAmt) > 0) {
-        const isIngreso = /ingreso|salario|nomina|recibi|comision|arriendo/.test(ql) && !/gaste|pague/.test(ql);
-        const isAporte = /fiducia|fic|bolsillo|aporte|retiro/.test(ql);
-        const seccion = isIngreso ? 'Ingreso' : (isAporte ? 'Aporte Ahorro/Fiducia' : 'Gasto Mensual');
+      if (isQuestionHow || !wantsRegister || Math.abs(extractedAmt) <= 0) return null;
 
-        let categoria = isIngreso ? 'Ingresos' : (isAporte ? 'Ahorro / Fiducias' : 'Alimentación');
-        if (/mercado|super|carulla|exito|d1|comida|almuerzo|cena/.test(ql)) categoria = 'Alimentación';
-        else if (/uber|didi|gasolina|peaje|carro|moto|transporte/.test(ql)) categoria = 'Transporte';
-        else if (/luz|agua|gas|internet|servicio|administracion|arriendo/.test(ql)) categoria = 'Vivienda';
-        else if (/restaurante|cine|salida|ocio|pareja/.test(ql)) categoria = 'Ocio y Pareja';
+      const ctx = getAppKnowledgeSnapshot();
+      const T = ctx.tabs;
+      const isIngreso = /ingreso|salario|nomina|recibi|comision|arriendo/.test(ql) && !/gaste|pague/.test(ql);
+      const isAporte = /fiducia|fic|bolsillo|aporte|retiro/.test(ql);
+      const seccion = isIngreso ? 'Ingreso' : (isAporte ? 'Aporte Ahorro/Fiducia' : 'Gasto Mensual');
 
-        const descClean = String(q).replace(/registra|anota|agrega|guarda|un gasto de|un ingreso de|gaste|pague|recibi|consigne/gi, '').trim() || categoria;
-        const fecha = todayIso();
-        const mov = {
-          id: uid('mov'),
-          fecha_iso: fecha,
-          mes_clave: fecha.slice(0, 7),
-          seccion,
-          naturaleza: 'Variable',
-          categoria,
-          subcategoria: categoria,
-          descripcion: descClean.slice(0, 60),
-          monto: isAporte ? extractedAmt : Math.abs(extractedAmt),
-          responsable: state.config.integrante_a || 'Cuenta Conjunta',
-          medio_pago: 'Debito',
-          origen: 'Agente IA',
-          modulo_meta_id: '',
-          fiducia_id: '',
-          cuenta_id: state.cuentas[0]?.id || '',
-          cuenta_destino_id: '',
-          hash_dedup: buildDedupHash(fecha, Math.abs(extractedAmt), descClean),
-          created_at: new Date().toISOString()
-        };
+      let categoria = isIngreso ? 'Ingresos' : (isAporte ? 'Ahorro / Fiducias' : 'Alimentación');
+      if (/mercado|super|carulla|exito|d1|comida|almuerzo|cena/.test(ql)) categoria = 'Alimentación';
+      else if (/uber|didi|gasolina|peaje|carro|moto|transporte/.test(ql)) categoria = 'Transporte';
+      else if (/luz|agua|gas|internet|servicio|administracion|arriendo/.test(ql)) categoria = 'Vivienda';
+      else if (/restaurante|cine|salida|ocio|pareja/.test(ql)) categoria = 'Ocio y Pareja';
 
-        state.movimientos.push(mov);
-        selectedMonth = getPeriodKeyForDate(mov.fecha_iso);
-        enqueueSync('upsert_movimientos', [mov]);
-        renderAll();
-        return `Listo, registré el movimiento en **${mov.mes_clave}**:\n• **Sección:** ${mov.seccion}\n• **Categoría:** ${mov.categoria}\n• **Monto:** ${fmtMoney(mov.monto)}\n• **Descripción:** ${mov.descripcion}\nYa quedó reflejado en tus tableros y en cola de sincronización.`;
+      const descClean = String(q).replace(/registra|anota|agrega|guarda|carga|un gasto de|un ingreso de|gaste|pague|recibi|consigne/gi, '').trim() || categoria;
+      const fecha = todayIso();
+      const defaultCta = ctx.activeCuentas[0] || null;
+      const mov = {
+        id: uid('mov'),
+        fecha_iso: fecha,
+        mes_clave: fecha.slice(0, 7),
+        seccion,
+        naturaleza: 'Variable',
+        categoria,
+        subcategoria: categoria,
+        descripcion: descClean.slice(0, 60),
+        monto: isAporte ? extractedAmt : Math.abs(extractedAmt),
+        responsable: state.config.integrante_a || 'Cuenta Conjunta',
+        medio_pago: 'Debito',
+        origen: 'Agente IA',
+        modulo_meta_id: '',
+        fiducia_id: '',
+        cuenta_id: defaultCta ? defaultCta.id : '',
+        cuenta_destino_id: '',
+        hash_dedup: buildDedupHash(fecha, Math.abs(extractedAmt), descClean),
+        created_at: new Date().toISOString()
+      };
+
+      state.movimientos.push(mov);
+      selectedMonth = getPeriodKeyForDate(mov.fecha_iso);
+      enqueueSync('upsert_movimientos', [mov]);
+      renderAll();
+      const destRange = getPeriodRange(selectedMonth);
+      return `Listo, registré el movimiento en el ciclo **${destRange.fullLabel}**:\n• **Sección:** ${mov.seccion}\n• **Categoría:** ${mov.categoria}\n• **Monto:** ${fmtMoney(mov.monto)}\n• **Cuenta:** ${defaultCta ? defaultCta.nombre : 'Sin asignar'}\n• **Descripción:** ${mov.descripcion}\nPuedes editarlo en **${T.ajustes} → Movimientos**.`;
+    }
+
+    function generateLocalFinancialDiagnostic(m, pf, ctx) {
+      const T = ctx.tabs;
+      const findings = [];
+      const balancePlan = m.planIngTotal - m.planGastoMes - m.planAhorroMes;
+      const totalLiquido = m.cuentasInfo.totalConsolidadoActual + pf.totalMercado;
+      const totalDeudaTc = ctx.activeTcs.reduce((acc, tc) => acc + getTarjetaAnalytics(tc).deudaActual, 0);
+
+      // 1. Planned Deficit or Tight Budget
+      if (balancePlan < 0) {
+        findings.push(`• **Déficit en el presupuesto planeado (${fmtMoney(balancePlan)}):** Tus egresos planeados (${fmtMoney(m.planGastoMes + m.planAhorroMes)}) superan los ingresos planeados (${fmtMoney(m.planIngTotal)}). Revisa en **${T.plan}** qué rubro variable o meta puedes recortar o financiar con un bolsillo.`);
+      } else if (m.planIngTotal > 0) {
+        const ahorroPlanPct = (m.planAhorroMes / m.planIngTotal) * 100;
+        if (ahorroPlanPct < 15) {
+          findings.push(`• **Tasa de ahorro planeada baja (${ahorroPlanPct.toFixed(1)}%):** Destinas ${fmtMoney(m.planAhorroMes)} a ahorro/metas sobre ${fmtMoney(m.planIngTotal)} de ingresos. Intenta llevarla progresivamente hacia 20%+.`);
+        } else {
+          findings.push(`• **Plan equilibrado con ahorro proyectado de ${ahorroPlanPct.toFixed(1)}%** (${fmtMoney(m.planAhorroMes)}) y superávit de ${fmtMoney(balancePlan)}.`);
+        }
       }
 
-      // 2. Step-by-step instructions / how-to guidance
-      if (/como |cómo |instrucc|paso|guiar|guia|guía|registrar|usar/.test(ql)) {
-        return `Guía rápida paso a paso:\n1. **Plan mensual:** En la pestaña **Ejecución**, define tus **Ingresos** (Fijo/Variable) y **Egresos** (elige *Gasto Puntual* si aplica solo a un mes específico, o vincula *Bolsillo/Meta* obligatorio en Ahorro).\n2. **Registrar movimientos:** Puedes usar el botón **+** o escribirme aquí mismo (ej: *"Registra gasto de 120.000 en mercado"*).\n3. **Conciliar extractos:** En **Movs/Ajustes → Importar Banco**, sube o pega el extracto, ingresa el saldo final del extracto y pulsa **Cruzar**.`;
+      // 2. Execution Gap (0 real movements vs budget)
+      if ((m.planIngTotal > 0 || m.planGastoMes > 0) && m.realIngTotal === 0 && m.realGastoMes === 0) {
+        findings.push(`• **Sin ejecución real registrada en ${ctx.range.fullLabel}:** Aún figuran $0 en ingresos y gastos reales. Registra los movimientos con **+ Real** en **${T.plan}** o impórtalos en **${T.ajustes} → Importar Banco** para medir tu ritmo real.`);
+      } else {
+        const overCats = m.catList.filter(c => c.presupuesto > 0 && c.real > c.presupuesto).sort((a, b) => (b.real - b.presupuesto) - (a.real - a.presupuesto));
+        if (overCats.length > 0) {
+          const topOver = overCats.slice(0, 2).map(c => `**${c.categoria}** (+${fmtMoney(c.real - c.presupuesto)})`).join(' y ');
+          findings.push(`• **Categorías excedidas:** ${topOver} ya superaron su presupuesto en este ciclo.`);
+        }
       }
 
+      // 3. Top Budget Concentration
+      const topBudgetCats = [...m.catList].filter(c => c.presupuesto > 0).sort((a, b) => b.presupuesto - a.presupuesto).slice(0, 2);
+      if (topBudgetCats.length > 0 && m.planGastoMes > 0) {
+        const topSum = topBudgetCats.reduce((acc, c) => acc + c.presupuesto, 0);
+        const share = (topSum / m.planGastoMes) * 100;
+        findings.push(`• **Mayor concentración de gasto planeado:** ${topBudgetCats.map(c => `${c.categoria} (${fmtMoney(c.presupuesto)})`).join(' y ')} concentran el **${share.toFixed(0)}%** de tu presupuesto mensual.`);
+      }
+
+      // 4. Liquidity Mix & 4x1000
+      if (totalLiquido > 0) {
+        const fidShare = (pf.totalMercado / totalLiquido) * 100;
+        const exemptCount = (m.cuentasInfo.details || []).filter(c => c.exenta_4x1000 === true || String(c.exenta_4x1000).toUpperCase() === 'TRUE').length;
+        if (exemptCount === 0 && (m.cuentasInfo.details || []).length > 0) {
+          findings.push(`• **Optimización 4x1000 pendiente:** Ninguna cuenta está marcada como exenta de 4x1000 en **${T.metas}**. Marca tu cuenta exenta para que la app te sugiera de dónde debitar sin pagar GMF.`);
+        }
+        if (pf.totalMercado > 0 && pf.weightedEa === 0) {
+          findings.push(`• **Actualiza la rentabilidad de tus fiducias:** Tienes **${fmtMoney(pf.totalMercado)}** (${fidShare.toFixed(0)}% de tu liquidez) en fiducias sin tasa E.A. reciente. Registra una valoración en **${T.metas}** para monitorear si rinden por encima de inflación.`);
+        }
+      }
+
+      // 5. Credit Card & Reconciliation
+      if (totalDeudaTc > 0) {
+        findings.push(`• **Deuda en Tarjetas de Crédito (${fmtMoney(totalDeudaTc)}):** Prioriza pagar el total a una cuota para evitar intereses corrientes.`);
+      }
+      if (!m.bankRecon || !m.bankRecon.hasData) {
+        findings.push(`• **Conciliación bancaria pendiente:** Registra el saldo real de tus cuentas con **+ Corte Cuenta** en **${T.flujo}** para detectar gastos hormiga o cobros bancarios no anotados.`);
+      }
+
+      return `**Diagnóstico financiero del ciclo ${ctx.range.fullLabel}:**\n${findings.join('\n')}\n\n*Tip:* Para un análisis conversacional mucho más profundo (comparativos, escenarios y plan de acción a medida), conecta **Gemini 4 Hydrogen** en el ícono de engranaje arriba.`;
+    }
+
+    function generateLocalFinancialAgentReply(q) {
+      const ql = String(q || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const m = getMonthMetrics(selectedMonth);
+      const pf = getPortfolioAnalytics();
+      const ctx = getAppKnowledgeSnapshot();
+      const T = ctx.tabs;
+
+      const isQuestionHow = /(como |donde |cual es|puedo |paso|instrucc|guia|ayuda|explica|\?$)/.test(ql) || /^(como|donde|cual|que debo|puedo)/.test(ql);
+
+      // 1. Direct Financial Improvement / Diagnosis request
+      if (/mejorar|recomienda|recomendacion|consejo|diagnostico|evalua|oportunidad|salud financiera|que opinas|como vamos|analisis/.test(ql)) {
+        return generateLocalFinancialDiagnostic(m, pf, ctx);
+      }
+
+      // 2. Specific How-To: Cargar / registrar un gasto
+      if (isQuestionHow && /gasto|egreso|compra|factura|pago/.test(ql) && !/tarjeta|tc|traslado|transfer|concil/.test(ql)) {
+        return `Para cargar un **gasto real** en la versión actual tienes 4 opciones:\n1. **Gasto alineado a tu plan:** Ve a **${T.plan}** → *Egresos: Gastos Mensuales*, ubica el rubro y pulsa **+ Real** (elige monto, fecha, medio de pago: *Cuenta Bancaria*, *Tarjeta de Crédito* o *Efectivo*, y responsable).\n2. **Gasto no planeado:** En esa misma sección pulsa **+ Real Extra**, selecciona o crea la categoría/subcategoría y elige el medio de pago.\n3. **Desde extracto bancario:** Ve a **${T.ajustes} → Importar Banco**, selecciona arriba tu **Cuenta Bancaria / Tarjeta de Crédito**, sube el archivo \`.xlsx\`/\`.csv\` o pega filas y pulsa **Importar Seleccionados** o **Conciliar**.\n4. **Directo por este chat:** Escríbeme por ejemplo: *"Registra gasto de 85.000 en mercado"*.\n\n*Nota:* Para agregar un rubro nuevo al presupuesto (solo plan), usa el botón **+ Plan** en **${T.plan}**.`;
+      }
+
+      // 3. Specific How-To: Cargar / registrar un ingreso
+      if (isQuestionHow && /ingreso|salario|nomina|bono|prima/.test(ql)) {
+        return `Para registrar un **ingreso real**:\n1. Entra a **${T.plan}** → *Ingresos de la Pareja (Plan vs. Real)*.\n2. Si ya está presupuestado, pulsa **+ Real** en ese rubro y elige la cuenta donde entró el dinero.\n3. Si es un ingreso extra no planeado, pulsa **+ Real Extra**.\n4. También puedes escribirme aquí, por ejemplo: *"Recibi ingreso de 1.500.000 por bono"*.`;
+      }
+
+      // 4. Specific How-To: Ciclo mensual / fecha de corte / rango de fechas
+      if (/ciclo|dia corte|fecha de inicio|rango de fecha|cambiar fecha/.test(ql)) {
+        return `Tu ciclo mensual actual está parametrizado en **Día corte mes = ${ctx.startDay}** (*${ctx.cycleDesc}*), mostrando el periodo **${ctx.range.fullLabel}** (\`${ctx.range.startIso} a ${ctx.range.endIso}\`).\n\nPara cambiarlo:\n1. Ve a **${T.ajustes} → Cuentas y Config → Perfil del Hogar y Fecha de Corte Global**.\n2. Cambia **Día corte mes (1–28)** (verás la vista previa en vivo del rango) y pulsa **Actualizar Perfil**.\n3. El selector superior, **${T.flujo}**, **${T.plan}**, el *Burn Rate* y los cortes de conciliación se ajustan automáticamente.`;
+      }
+
+      // 5. Specific How-To: Traslados entre cuentas, Pago TC o Cruce Bolsillos/Fiducias
+      if (isQuestionHow && /traslado|transfer|entre cuentas|pago tc|pagar tarjeta|aporte|retiro|bolsillo|fiducia/.test(ql)) {
+        return `En el panel superior de **${T.plan}** tienes los 3 accesos rápidos:\n• **Traslado entre Cuentas:** Mueve dinero entre cuentas bancarias y fiducias (con listas desplegables de categoría/subcategoría).\n• **Pago Tarjeta TC:** Debita tu cuenta origen y descuenta la deuda de la tarjeta seleccionada sin duplicar gasto mensual.\n• **Cruce Bolsillos / Fiducias:** Registra aportes (\`+\`) o retiros (\`-\`) globales o repartidos por bolsillo (también disponible con **+ Real** en cada meta de *Ahorro y Metas de Largo Plazo*).`;
+      }
+
+      // 6. Specific How-To: Conciliación o cortes de cuenta
+      if (isQuestionHow && /concil|corte|extracto|cuadrar/.test(ql)) {
+        return `Tienes 2 formas conectadas para conciliar en el ciclo **${ctx.range.fullLabel}**:\n1. **Corte rápido por cuenta:** Pulsa **+ Corte Cuenta** directamente en el recuadro de conciliación de **${T.flujo}** (o en **${T.metas} → Control y Monitoreo de Saldos**). **${T.flujo}** suma automáticamente los últimos cortes de tus cuentas en el ciclo y evita diferencias falsas si solo has reportado algunas.\n2. **Cruce línea a línea con extracto:** Ve a **${T.ajustes} → Importar Banco**, elige arriba tu **Cuenta Bancaria / Tarjeta de Crédito**, sube \`.xlsx\`/\`.csv\` o pega las filas, escribe el **Saldo final extracto $** y pulsa **Cruzar**. Luego usa **Conciliar** en filas faltantes y **Guardar Corte Cuenta** / **Guardar Saldo TC**.`;
+      }
+
+      // 7. General Step-by-Step Guide (100% synced with current 4-tab layout)
+      if (/como |instrucc|paso|guiar|guia|usar|ayuda/.test(ql)) {
+        return `Guía actualizada de **Nexo Finanzas V4** (ciclo **${ctx.range.fullLabel}**):\n1. **${T.flujo}:** Muestra tu liquidez consolidada (cuentas + fiducias), deudas de TC, *Burn Rate* del ciclo y la conciliación automática conectada a **+ Corte Cuenta**.\n2. **${T.plan}:** Gestiona tu presupuesto (**+ Plan**) y registra movimientos reales con **+ Real** / **+ Real Extra** en cada sección, más accesos directos para **Traslado entre Cuentas**, **Pago Tarjeta TC** y **Cruce Bolsillos / Fiducias**.\n3. **${T.metas}:** Administra tus cuentas bancarias (incluyendo exención **4x1000**), **Tarjetas de Crédito**, **Control y Monitoreo de Saldos**, **Fiducias** y **Bolsillos**.\n4. **${T.ajustes}:** Consulta/edita **Movimientos**, cruza extractos por cuenta o tarjeta en **Importar Banco**, y ajusta **Día corte mes**, **Motor IA** o Google Sheets en **Cuentas y Config**.\n\nTambién puedes escribirme aquí para registrar directo (ej: *"Registra gasto de 120.000 en mercado"*).`;
+      }
+
+      // 8. Credit Cards analytics
+      if (/tarjeta|cupo|deuda tc|\btc\b/.test(ql) && !/concil|extracto|cruce/.test(ql)) {
+        if (ctx.activeTcs.length === 0) {
+          return `No tienes tarjetas de crédito registradas todavía. Créalas en **${T.metas} → Tarjetas de Crédito → + Tarjeta TC** para controlar deuda, consumos, pagos y cupo disponible por titular.`;
+        }
+        let totalDeuda = 0;
+        const lines = ctx.activeTcs.map(tc => {
+          const st = getTarjetaAnalytics(tc);
+          totalDeuda += st.deudaActual;
+          const cupoTxt = st.cupo > 0 ? ` · Cupo disp: ${fmtMoney(st.cupoDisponible)}` : '';
+          return `• **${tc.nombre}** (${tc.titular}): deuda **${fmtMoney(st.deudaActual)}**${cupoTxt}`;
+        }).join('\n');
+        return `Resumen de **Tarjetas de Crédito** (deuda total **${fmtMoney(totalDeuda)}**):\n${lines}\n\nPara registrar un pago usa **${T.plan} → Pago Tarjeta TC**, o concilia su extracto en **${T.ajustes} → Importar Banco**.`;
+      }
+
+      // 9. Bolsillos & Fiducias analytics
       if (/bolsillo|fiducia|fic|meta|ahorro/.test(ql)) {
-        const mods = state.modulos.filter(x => x.estado !== 'Archivado');
-        const progSum = mods.reduce((a, b) => a + num(b.aporte_mensual_planeado), 0);
-        return `En **Fiducias y Metas** tienes **${pf.fidDetails.length} fiducias** con saldo de mercado de **${fmtMoney(pf.totalMercado)}** (rendimiento acumulado **${fmtMoney(pf.totalRendPesos)}** / **${pf.totalRendPct.toFixed(1)}%**) y **${mods.length} bolsillos activos** con aporte mensual programado total de **${fmtMoney(progSum)}/mes**.`;
+        const progSum = ctx.activeMods.reduce((a, b) => a + num(b.aporte_mensual_planeado), 0);
+        const bolsSaldo = ctx.activeMods.reduce((a, b) => a + getModuloBalance(b).actual, 0);
+        return `En **${T.metas}** tienes **${pf.fidDetails.length} fiducia(s)** con saldo de mercado de **${fmtMoney(pf.totalMercado)}** (rendimiento acumulado **${fmtMoney(pf.totalRendPesos)}** / **${pf.totalRendPct.toFixed(1)}%**, tasa ponderada **${pf.weightedEa.toFixed(2)}% E.A.**) y **${ctx.activeMods.length} bolsillo(s) activos** con saldo total de **${fmtMoney(bolsSaldo)}** y aporte planeado de **${fmtMoney(progSum)}/ciclo**.`;
       }
 
-      if (/concil|extracto|tarjeta|diferencia|cruce/.test(ql)) {
+      // 10. Conciliation status (synced with automatic account cutoffs)
+      if (/concil|extracto|diferencia|cruce/.test(ql)) {
         const recon = m.bankRecon;
         if (!recon || !recon.hasData) {
-          return `Para el ciclo **${getPeriodRange(selectedMonth).fullLabel}**, el saldo calculado en cuentas es **${fmtMoney(m.saldoFinalRealCalc)}** y aún no has registrado cortes de banco. Pulsa **+ Corte Cuenta** en **Flujo** o **Saldos y Metas** para conciliar automáticamente, o carga tu extracto en **Movs/Ajustes → Importar Banco**.`;
+          return `Para el ciclo **${ctx.range.fullLabel}**, el saldo calculado en cuentas es **${fmtMoney(m.saldoFinalRealCalc)}** y aún no hay cortes reportados. Pulsa **+ Corte Cuenta** en **${T.flujo}** o **${T.metas}** para conciliar automáticamente, o elige tu cuenta/tarjeta en **${T.ajustes} → Importar Banco** para cruzar un extracto.`;
         }
         const scopeTxt = recon.source === 'cortes'
-          ? `(${recon.reportedAccountsCount}/${recon.totalAccountsCount} cuentas con corte)`
+          ? `(${recon.reportedAccountsCount}/${recon.totalAccountsCount} cuentas con corte${recon.latestDate ? ' · ' + recon.latestDate : ''})`
           : '(reporte manual)';
-        return `Para el ciclo **${getPeriodRange(selectedMonth).fullLabel}**, el saldo reportado en banco ${scopeTxt} es **${fmtMoney(recon.reportedBalance)}** frente a **${fmtMoney(recon.appBaseline)}** en la app (diferencia: **${fmtMoney(recon.diff)}**).`;
+        const partialNote = (recon.source === 'cortes' && recon.isPartial)
+          ? ` *Conciliación parcial:* solo compara las cuentas con corte en este ciclo.`
+          : '';
+        return `Para el ciclo **${ctx.range.fullLabel}**, el saldo reportado en banco ${scopeTxt} es **${fmtMoney(recon.reportedBalance)}** frente a **${fmtMoney(recon.appBaseline)}** en la app (diferencia: **${fmtMoney(recon.diff)}**).${partialNote}`;
       }
 
-      if (/4x1000|4 x 1000|gravamen|gmf|debitar|de que cuenta|qué cuenta|optimiz/.test(ql)) {
+      // 11. 4x1000 optimization
+      if (/4x1000|4 x 1000|gravamen|gmf|debitar|de que cuenta|que cuenta|optimiz/.test(ql)) {
         const cInfo = getAllCuentasAnalytics(selectedMonth);
         const sortedCtas = [...cInfo.details].sort((a, b) => {
           const ea = (a.exenta_4x1000 === true || String(a.exenta_4x1000).toUpperCase() === 'TRUE') ? 1 : 0;
@@ -6575,26 +7356,30 @@
           return b.saldoActual - a.saldoActual;
         });
         if (sortedCtas.length === 0) {
-          return 'Aún no tienes cuentas bancarias registradas. Créalas en **Saldos y Metas → Cuentas Bancarias Disponibles** y marca cuál está **exenta de 4x1000**.';
+          return `Aún no tienes cuentas bancarias registradas. Créalas en **${T.metas} → Cuentas Bancarias Disponibles** y marca cuál está **exenta de 4x1000**.`;
         }
         const lines = sortedCtas.map((c, idx) => {
           const ex = (c.exenta_4x1000 === true || String(c.exenta_4x1000).toUpperCase() === 'TRUE') ? 'EXENTA 4x1000' : 'Gravada 4x1000';
           return `${idx + 1}. **${c.nombre}** (${c.titular}): **${fmtMoney(c.saldoActual)}** — *${ex}*`;
         }).join('\n');
         const top = sortedCtas[0];
-        return `Para minimizar el **4x1000 (GMF)** en **${getPeriodRange(selectedMonth).fullLabel}**, prioriza debitar directamente desde **${top.nombre}** (${fmtMoney(top.saldoActual)}) sin hacer traslados intermedios entre cuentas:\n${lines}\n\n*Tip operativo:* Cada rubro en **Plan vs Ejecución** ya te indica automáticamente de qué cuenta debitarlo según su saldo y exención.`;
+        return `Para minimizar el **4x1000 (GMF)** en **${ctx.range.fullLabel}**, prioriza debitar directamente desde **${top.nombre}** (${fmtMoney(top.saldoActual)}) sin traslados intermedios:\n${lines}\n\n*Tip operativo:* Cada rubro en **${T.plan}** ya te indica automáticamente de qué cuenta debitarlo según saldo y exención.`;
       }
 
+      // 12. Burn Rate / Ritmo de gasto
       if (/ritmo|burn|gasto|categor/.test(ql)) {
         const spendPct = m.planGastoMes > 0 ? (m.realGastoMes / m.planGastoMes) * 100 : 0;
-        const timePct = calcMonthTimeProgress(selectedMonth, getCycleStartDay());
+        const timePct = calcMonthTimeProgress(selectedMonth, ctx.startDay);
         const topCat = [...m.catList].sort((a, b) => b.real - a.real)[0];
         const topMsg = topCat ? ` La categoría con mayor consumo es **${topCat.categoria}** (${fmtMoney(topCat.real)}).` : '';
-        return `Llevas **${spendPct.toFixed(0)}%** del presupuesto de gastos ejecutado frente a un **${timePct.toFixed(0)}%** de avance del mes.${topMsg}`;
+        return `En el ciclo **${ctx.range.fullLabel}** (${ctx.range.totalDays} días) llevas **${spendPct.toFixed(0)}%** del presupuesto de gastos ejecutado (**${fmtMoney(m.realGastoMes)}** de **${fmtMoney(m.planGastoMes)}**) frente a un **${timePct.toFixed(0)}%** de avance del ciclo.${topMsg}`;
       }
 
+      // 13. Default: Full Cycle Summary
       const totalLiquido = m.cuentasInfo.totalConsolidadoActual + pf.totalMercado;
-      return `En **${getPeriodRange(selectedMonth).fullLabel}** tu **Liquidez Consolidada** es **${fmtMoney(totalLiquido)}** (**${fmtMoney(m.cuentasInfo.totalConsolidadoActual)}** en cuentas + **${fmtMoney(pf.totalMercado)}** en fiducias). Ingresos reales: **${fmtMoney(m.realIngTotal)}** vs. Plan **${fmtMoney(m.planIngTotal)}**; Gastos reales: **${fmtMoney(m.realGastoMes)}** vs. Ppto **${fmtMoney(m.planGastoMes)}**; Flujo neto: **${fmtMoney(m.flujoNetoMesReal)}**.`;
+      const totalDeudaTc = ctx.activeTcs.reduce((acc, tc) => acc + getTarjetaAnalytics(tc).deudaActual, 0);
+      const tcPart = totalDeudaTc > 0 ? ` Deuda total en TC: **${fmtMoney(totalDeudaTc)}**.` : '';
+      return `En el ciclo **${ctx.range.fullLabel}** tu **Liquidez Consolidada** es **${fmtMoney(totalLiquido)}** (**${fmtMoney(m.cuentasInfo.totalConsolidadoActual)}** en cuentas + **${fmtMoney(pf.totalMercado)}** en fiducias).${tcPart}\n• **Ingresos:** ${fmtMoney(m.realIngTotal)} vs. Plan ${fmtMoney(m.planIngTotal)}\n• **Gastos:** ${fmtMoney(m.realGastoMes)} vs. Ppto ${fmtMoney(m.planGastoMes)}\n• **Ahorro / Fiducias:** ${fmtMoney(m.realAporteAhorro)} vs. Meta ${fmtMoney(m.planAhorroMes)}\n• **Flujo neto real:** ${fmtMoney(m.flujoNetoMesReal)}`;
     }
 
 
