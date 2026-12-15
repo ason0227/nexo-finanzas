@@ -1911,6 +1911,10 @@
           if (!Array.isArray(state.cuentas)) state.cuentas = [];
         }
 
+        if (state.config && state.config.pin_seguridad && (!connSettings.pin || connSettings.pin === '1234')) {
+          connSettings.pin = String(state.config.pin_seguridad).trim();
+        }
+
         const savedQueue = localStorage.getItem(QUEUE_KEY);
         if (savedQueue) syncQueue = JSON.parse(savedQueue) || [];
       } catch (e) {
@@ -1984,7 +1988,7 @@
             throw new Error((res && res.error) || 'Error en sincronización batch');
           }
         } else {
-          const url = `${connSettings.gasUrl}?action=pull_all&pin=${encodeURIComponent(connSettings.pin)}`;
+          const url = `${connSettings.gasUrl}?action=pull_all&pin=${encodeURIComponent(getEffectivePin())}`;
           const resp = await fetch(url, { method: 'GET', redirect: 'follow' });
           const json = await resp.json();
           if (json && json.ok && json.data) {
@@ -2014,28 +2018,38 @@
           state.controles_saldo = remote.config.controles_saldo;
         }
       }
-      if (Array.isArray(remote.cuentas)) state.cuentas = remote.cuentas;
-      if (Array.isArray(remote.ingresos_plan)) state.ingresos_plan = remote.ingresos_plan;
-      if (Array.isArray(remote.presupuesto_egresos)) state.presupuesto_egresos = remote.presupuesto_egresos;
-      if (Array.isArray(remote.movimientos)) state.movimientos = remote.movimientos;
-      if (Array.isArray(remote.flujo_caja)) state.flujo_caja = remote.flujo_caja;
-      if (Array.isArray(remote.modulos)) state.modulos = remote.modulos;
-      if (Array.isArray(remote.fiducias)) state.fiducias = remote.fiducias;
-      if (Array.isArray(remote.valoraciones)) state.valoraciones = remote.valoraciones;
-      if (Array.isArray(remote.controles_saldo)) state.controles_saldo = remote.controles_saldo;
-      if (Array.isArray(remote.tarjetas_credito)) state.tarjetas_credito = remote.tarjetas_credito;
-      if (Array.isArray(remote.reglas)) state.reglas = remote.reglas;
+      if (Array.isArray(remote.cuentas) && (remote.cuentas.length > 0 || state.cuentas.length === 0)) state.cuentas = remote.cuentas;
+      if (Array.isArray(remote.ingresos_plan) && (remote.ingresos_plan.length > 0 || state.ingresos_plan.length === 0)) state.ingresos_plan = remote.ingresos_plan;
+      if (Array.isArray(remote.presupuesto_egresos) && (remote.presupuesto_egresos.length > 0 || state.presupuesto_egresos.length === 0)) state.presupuesto_egresos = remote.presupuesto_egresos;
+      if (Array.isArray(remote.movimientos) && (remote.movimientos.length > 0 || state.movimientos.length === 0)) state.movimientos = remote.movimientos;
+      if (Array.isArray(remote.flujo_caja) && (remote.flujo_caja.length > 0 || state.flujo_caja.length === 0)) state.flujo_caja = remote.flujo_caja;
+      if (Array.isArray(remote.modulos) && (remote.modulos.length > 0 || state.modulos.length === 0)) state.modulos = remote.modulos;
+      if (Array.isArray(remote.fiducias) && (remote.fiducias.length > 0 || state.fiducias.length === 0)) state.fiducias = remote.fiducias;
+      if (Array.isArray(remote.valoraciones) && (remote.valoraciones.length > 0 || state.valoraciones.length === 0)) state.valoraciones = remote.valoraciones;
+      if (Array.isArray(remote.controles_saldo) && (remote.controles_saldo.length > 0 || state.controles_saldo.length === 0)) state.controles_saldo = remote.controles_saldo;
+      if (Array.isArray(remote.tarjetas_credito) && (remote.tarjetas_credito.length > 0 || state.tarjetas_credito.length === 0)) state.tarjetas_credito = remote.tarjetas_credito;
+      if (Array.isArray(remote.reglas) && (remote.reglas.length > 0 || state.reglas.length === 0)) state.reglas = remote.reglas;
       applyTheme(state.config.modo_tema || 'light');
     }
 
+    function getEffectivePin() {
+      const cfgInput = document.getElementById('cfg-pin');
+      const fromInput = cfgInput ? String(cfgInput.value || '').trim() : '';
+      const raw = fromInput || String(connSettings.pin || '').trim() || String(state.config?.pin_seguridad || '').trim() || '1234';
+      connSettings.pin = raw;
+      return raw;
+    }
+
     async function callGasPost(action, payload) {
-      const resp = await fetch(connSettings.gasUrl, {
+      const activePin = getEffectivePin();
+      const postUrl = `${connSettings.gasUrl}${connSettings.gasUrl.includes('?') ? '&' : '?'}pin=${encodeURIComponent(activePin)}`;
+      const resp = await fetch(postUrl, {
         method: 'POST',
         redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action,
-          pin: connSettings.pin,
+          pin: activePin,
           payload
         })
       });
@@ -5191,7 +5205,7 @@
         { action: 'upsert_modulo', payload: state.modulos },
         { action: 'upsert_fiducia', payload: state.fiducias },
         { action: 'upsert_valoraciones', payload: state.valoraciones },
-
+        { action: 'upsert_controles_saldo', payload: state.controles_saldo },
         { action: 'save_reglas', payload: state.reglas }
       ];
       syncQueue = ops;
