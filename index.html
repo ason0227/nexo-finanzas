@@ -495,7 +495,12 @@
           </button>
         </div>
 
-        <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="ingresos-filter-pills"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar" id="ingresos-filter-pills"></div>
+          <button type="button" onclick="openRealIngresoModal(null)" class="px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold flex items-center gap-1">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Registrar Real (No Planeado / Extra)
+          </button>
+        </div>
         <div id="ingresos-plan-list" class="space-y-2"></div>
         <div id="ingresos-plan-totalizador" class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs tabular-nums">
           <span class="font-bold text-slate-600 dark:text-slate-300">Total Ingresos Planificados (vista actual)</span>
@@ -512,9 +517,14 @@
             </h2>
             <p class="text-[11px] text-slate-400">Gastos operativos fijos y variables del hogar</p>
           </div>
-          <button onclick="openEgresoModal(null, 'Gasto Mensual')" class="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:opacity-90 text-white text-xs font-semibold flex items-center gap-1">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Gasto
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openRealGastoModal(null)" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[11px] font-bold flex items-center gap-1">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Real Extra
+            </button>
+            <button onclick="openEgresoModal(null, 'Gasto Mensual')" class="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:opacity-90 text-white text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Plan
+            </button>
+          </div>
         </div>
         <div id="egresos-gastos-list" class="space-y-2"></div>
         <div id="egresos-gastos-totalizador" class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs tabular-nums">
@@ -666,6 +676,13 @@
         </div>
 
         <div id="modulos-cards-list" class="space-y-3"></div>
+        <div id="bolsillos-totalizador-fecha" class="bg-gradient-to-r from-indigo-950 to-slate-900 text-white rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider text-indigo-300 font-semibold block">Total Bolsillos a la Fecha</span>
+            <span id="bolsillos-total-meta-hint" class="text-[11px] text-slate-300">Suma de saldos actuales de bolsillos activos</span>
+          </div>
+          <div id="bolsillos-total-valor" class="text-xl font-extrabold text-emerald-300">$0</div>
+        </div>
       </div>
     </section>
 
@@ -1503,6 +1520,142 @@
         <button onclick="addReglaItem()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold">+ Agregar</button>
       </div>
       <div id="reglas-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 10: REGISTRAR INGRESO REAL (ALINEADO A PLAN O NO PLANEADO)      -->
+  <!-- ===================================================================== -->
+  <div id="modal-real-ingreso" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-emerald-600 dark:text-emerald-400">Registrar Ingreso Real</h3>
+        <button onclick="closeModal('modal-real-ingreso')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <input type="hidden" id="ring-plan-id" />
+
+      <div id="ring-matched-banner" class="hidden p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs space-y-0.5">
+        <div class="font-bold text-emerald-800 dark:text-emerald-300" id="ring-matched-title">Alineado con plan</div>
+        <div class="text-[11px] text-slate-600 dark:text-slate-300" id="ring-matched-meta"></div>
+      </div>
+
+      <div id="ring-unplanned-selectors" class="hidden space-y-2.5 p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/50">
+        <div class="text-[11px] font-bold text-amber-800 dark:text-amber-300">Ingreso no planeado — Selecciona o crea Categoría y Subcategoría:</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">Categoría</label>
+            <select id="ring-cat-select" onchange="handleRingCatChange()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"></select>
+            <input id="ring-cat-custom" type="text" placeholder="Nueva categoría..." class="hidden mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-emerald-400 bg-white dark:bg-slate-900 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">Subcategoría</label>
+            <select id="ring-sub-select" onchange="handleRingSubChange()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"></select>
+            <input id="ring-sub-custom" type="text" placeholder="Nueva subcategoría..." class="hidden mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-emerald-400 bg-white dark:bg-slate-900 text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-500 mb-1">Naturaleza</label>
+          <select id="ring-nat-select" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+            <option value="Variable">Variable</option>
+            <option value="Fijo">Fijo</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-500 mb-1">Monto Real ($)</label>
+        <input id="ring-monto" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-lg font-extrabold tabular-nums" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Cuenta a donde ingresa</label>
+          <select id="ring-cuenta-id" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Fecha</label>
+          <input id="ring-fecha" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-500 mb-1">Persona / Responsable</label>
+        <select id="ring-persona" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"></select>
+      </div>
+
+      <button onclick="saveRealIngreso()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Guardar Ingreso Real</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 11: REGISTRAR GASTO REAL (MEDIO DE PAGO: CUENTA / TC / EFECTIVO) -->
+  <!-- ===================================================================== -->
+  <div id="modal-real-gasto" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-rose-600 dark:text-rose-400">Registrar Gasto Real del Mes</h3>
+        <button onclick="closeModal('modal-real-gasto')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <input type="hidden" id="rgas-plan-id" />
+
+      <div id="rgas-matched-banner" class="hidden p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs space-y-0.5">
+        <div class="font-bold text-rose-800 dark:text-rose-300" id="rgas-matched-title">Alineado con rubro planeado</div>
+        <div class="text-[11px] text-slate-600 dark:text-slate-300" id="rgas-matched-meta"></div>
+      </div>
+
+      <div id="rgas-unplanned-selectors" class="hidden space-y-2 p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/50">
+        <div class="text-[11px] font-bold text-amber-800 dark:text-amber-300">Gasto no planeado — Selecciona o crea Categoría y Subcategoría:</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">Categoría</label>
+            <select id="rgas-cat-select" onchange="handleRgasCatChange()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"></select>
+            <input id="rgas-cat-custom" type="text" placeholder="Nueva categoría..." class="hidden mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-rose-400 bg-white dark:bg-slate-900 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">Subcategoría</label>
+            <select id="rgas-sub-select" onchange="handleRgasSubChange()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"></select>
+            <input id="rgas-sub-custom" type="text" placeholder="Nueva subcategoría..." class="hidden mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-rose-400 bg-white dark:bg-slate-900 text-xs" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-500 mb-1">Monto Real ($)</label>
+        <input id="rgas-monto" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-lg font-extrabold tabular-nums" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Medio de Pago</label>
+          <select id="rgas-medio" onchange="toggleRgasCuentaField()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+            <option value="Debito">Cuenta Bancaria</option>
+            <option value="Credito">Tarjeta de Crédito</option>
+            <option value="Efectivo">Efectivo</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Fecha</label>
+          <input id="rgas-fecha" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+        </div>
+      </div>
+
+      <div id="rgas-cuenta-wrap" class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Cuenta Bancaria / Tarjeta</label>
+          <select id="rgas-cuenta-id" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Responsable</label>
+          <select id="rgas-responsable" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"></select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-500 mb-1">Descripción / Nota (Opcional)</label>
+        <input id="rgas-desc" type="text" placeholder="Ej. Mercado semanal, recibo energía..." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+      </div>
+
+      <button onclick="saveRealGasto()" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Guardar Gasto Real</button>
     </div>
   </div>
 
@@ -2718,6 +2871,7 @@
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-xs font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">${fmtMoney(monthlyVal)}</span>
+                <button type="button" onclick="openRealIngresoModal('${item.id}')" title="Registrar ingreso real alineado" class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">+ Real</button>
                 <button onclick="openIngresoModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                 <button onclick="deleteIngresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
@@ -2799,6 +2953,7 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <span class="text-xs font-extrabold tabular-nums ${isNeg ? 'text-amber-700 dark:text-amber-300' : ''}">${fmtMoney(val)}</span>
+              <button type="button" onclick="openRealGastoModal('${item.id}')" title="Registrar gasto real alineado" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[10px] font-bold">+ Real</button>
               <button onclick="openEgresoModal('${item.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
               <button onclick="deleteEgresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </div>
@@ -3030,6 +3185,12 @@
           `;
         }).join('');
       }
+
+      const totalBolsillosFecha = sortedMods.reduce((acc, m) => acc + getModuloBalance(m).actual, 0);
+      const totBolsEl = document.getElementById('bolsillos-total-valor');
+      if (totBolsEl) totBolsEl.textContent = fmtMoney(totalBolsillosFecha);
+      const totBolsHint = document.getElementById('bolsillos-total-meta-hint');
+      if (totBolsHint) totBolsHint.textContent = `${sortedMods.length} bolsillo(s) en la vista actual · Total a la fecha`;
     }
 
     function renderFiduciasChart() {
@@ -5081,6 +5242,293 @@
       return `En **${selectedMonth}** tu **Liquidez Consolidada** es **${fmtMoney(totalLiquido)}** (**${fmtMoney(m.cuentasInfo.totalConsolidadoActual)}** en cuentas + **${fmtMoney(pf.totalMercado)}** en fiducias). Ingresos reales: **${fmtMoney(m.realIngTotal)}** vs. Plan **${fmtMoney(m.planIngTotal)}**; Gastos reales: **${fmtMoney(m.realGastoMes)}** vs. Ppto **${fmtMoney(m.planGastoMes)}**; Flujo neto: **${fmtMoney(m.flujoNetoMesReal)}**.`;
     }
 
+
+
+    // =========================================================================
+    // REGISTRO DE VALORES REALES DESDE PLAN (INGRESOS Y GASTOS SIN BOLSILLOS)
+    // =========================================================================
+    function openRealIngresoModal(planId = null) {
+      populateCuentaSelect('ring-cuenta-id', false);
+      populatePersonSelect('ring-persona', true);
+      document.getElementById('ring-plan-id').value = planId || '';
+      document.getElementById('ring-fecha').value = todayIso();
+      document.getElementById('ring-monto').value = '';
+
+      const banner = document.getElementById('ring-matched-banner');
+      const unplBox = document.getElementById('ring-unplanned-selectors');
+
+      if (planId) {
+        const planItem = state.ingresos_plan.find(x => x.id === planId);
+        if (planItem) {
+          banner.classList.remove('hidden');
+          unplBox.classList.add('hidden');
+          document.getElementById('ring-matched-title').textContent = `Alineado con plan: ${planItem.concepto}`;
+          document.getElementById('ring-matched-meta').textContent = `Naturaleza: ${planItem.naturaleza} · Persona: ${planItem.persona} · Planeado: ${fmtMoney(num(planItem.monto_esperado))}`;
+          document.getElementById('ring-persona').value = normalizePersonaKey(planItem.persona);
+          openModal('modal-real-ingreso');
+          return;
+        }
+      }
+
+      banner.classList.add('hidden');
+      unplBox.classList.remove('hidden');
+
+      const catSel = document.getElementById('ring-cat-select');
+      const cats = [...new Set(['Ingresos', 'Bonificaciones', 'Rentas / Arriendos', ...getAvailableCategoriesList()])];
+      catSel.innerHTML = `<option value="">-- Selecciona categoría --</option>` +
+        cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') +
+        `<option value="__OTRO__">+ Otro (crear categoría)...</option>`;
+      catSel.value = 'Ingresos';
+      document.getElementById('ring-cat-custom').classList.add('hidden');
+      document.getElementById('ring-cat-custom').value = '';
+      populateRingSubSelect('Ingresos');
+      openModal('modal-real-ingreso');
+    }
+
+    function populateRingSubSelect(catVal) {
+      const subSel = document.getElementById('ring-sub-select');
+      const planSubs = state.ingresos_plan.map(i => String(i.concepto || '').trim()).filter(Boolean);
+      const baseSubs = ['Salario Nómina', 'Comisiones', 'Prima / Bono', 'Ingreso Extra', ...planSubs, ...getAvailableSubcategoriesList(catVal === '__OTRO__' ? '' : catVal)];
+      const subs = [...new Set(baseSubs)];
+      subSel.innerHTML = `<option value="">-- Selecciona subcategoría --</option>` +
+        subs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('') +
+        `<option value="__OTRO__">+ Otro (crear subcategoría)...</option>`;
+      document.getElementById('ring-sub-custom').classList.add('hidden');
+      document.getElementById('ring-sub-custom').value = '';
+    }
+
+    function handleRingCatChange() {
+      const sel = document.getElementById('ring-cat-select');
+      const cust = document.getElementById('ring-cat-custom');
+      if (sel.value === '__OTRO__') {
+        cust.classList.remove('hidden');
+        cust.focus();
+        populateRingSubSelect('');
+      } else {
+        cust.classList.add('hidden');
+        cust.value = '';
+        populateRingSubSelect(sel.value);
+      }
+    }
+
+    function handleRingSubChange() {
+      const sel = document.getElementById('ring-sub-select');
+      const cust = document.getElementById('ring-sub-custom');
+      if (sel.value === '__OTRO__') {
+        cust.classList.remove('hidden');
+        cust.focus();
+      } else {
+        cust.classList.add('hidden');
+        cust.value = '';
+      }
+    }
+
+    function saveRealIngreso() {
+      const monto = parseMoney(document.getElementById('ring-monto').value);
+      if (monto <= 0) { showToast('Ingresa un monto real mayor a cero', 'error'); return; }
+
+      const planId = document.getElementById('ring-plan-id').value;
+      const fecha = document.getElementById('ring-fecha').value || todayIso();
+      const cuentaId = document.getElementById('ring-cuenta-id').value || '';
+      const persona = document.getElementById('ring-persona').value;
+
+      let categoria = 'Ingresos';
+      let subcategoria = 'Ingreso Real';
+      let naturaleza = 'Variable';
+
+      if (planId) {
+        const planItem = state.ingresos_plan.find(x => x.id === planId);
+        if (planItem) {
+          categoria = 'Ingresos';
+          subcategoria = planItem.concepto;
+          naturaleza = planItem.naturaleza || 'Variable';
+        }
+      } else {
+        const catSel = document.getElementById('ring-cat-select').value;
+        const catCust = document.getElementById('ring-cat-custom').value.trim();
+        categoria = (catSel === '__OTRO__' ? catCust : (catCust || catSel)) || 'Ingresos';
+
+        const subSel = document.getElementById('ring-sub-select').value;
+        const subCust = document.getElementById('ring-sub-custom').value.trim();
+        subcategoria = (subSel === '__OTRO__' ? subCust : (subCust || subSel)) || categoria;
+        naturaleza = document.getElementById('ring-nat-select').value || 'Variable';
+      }
+
+      const mov = {
+        id: uid('mov'),
+        fecha_iso: fecha,
+        mes_clave: fecha.slice(0, 7),
+        seccion: 'Ingreso',
+        naturaleza,
+        categoria,
+        subcategoria,
+        descripcion: subcategoria,
+        monto,
+        responsable: persona,
+        medio_pago: '',
+        origen: planId ? 'Plan Alineado' : 'Plan No Planeado',
+        modulo_meta_id: '',
+        fiducia_id: '',
+        cuenta_id: cuentaId,
+        cuenta_destino_id: '',
+        hash_dedup: buildDedupHash(fecha, monto, `${subcategoria}|${persona}`),
+        created_at: new Date().toISOString()
+      };
+
+      state.movimientos.push(mov);
+      selectedMonth = mov.mes_clave;
+      enqueueSync('upsert_movimientos', [mov]);
+      closeModal('modal-real-ingreso');
+      renderAll();
+      showToast('Ingreso real registrado y alineado', 'success');
+    }
+
+    function openRealGastoModal(planId = null) {
+      populateCuentaSelect('rgas-cuenta-id', true);
+      populatePersonSelect('rgas-responsable', true);
+      document.getElementById('rgas-plan-id').value = planId || '';
+      document.getElementById('rgas-fecha').value = todayIso();
+      document.getElementById('rgas-monto').value = '';
+      document.getElementById('rgas-medio').value = 'Debito';
+      document.getElementById('rgas-desc').value = '';
+
+      const banner = document.getElementById('rgas-matched-banner');
+      const unplBox = document.getElementById('rgas-unplanned-selectors');
+
+      if (planId) {
+        const planItem = state.presupuesto_egresos.find(x => x.id === planId);
+        if (planItem) {
+          banner.classList.remove('hidden');
+          unplBox.classList.add('hidden');
+          document.getElementById('rgas-matched-title').textContent = `Alineado: ${planItem.categoria} · ${planItem.subcategoria}`;
+          document.getElementById('rgas-matched-meta').textContent = `Tipo: ${planItem.tipo_gasto} · Planeado: ${fmtMoney(num(planItem.monto_presupuestado))}`;
+          toggleRgasCuentaField();
+          openModal('modal-real-gasto');
+          return;
+        }
+      }
+
+      banner.classList.add('hidden');
+      unplBox.classList.remove('hidden');
+
+      const catSel = document.getElementById('rgas-cat-select');
+      const cats = getAvailableCategoriesList();
+      catSel.innerHTML = `<option value="">-- Selecciona categoría --</option>` +
+        cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') +
+        `<option value="__OTRO__">+ Otro (crear categoría)...</option>`;
+      catSel.value = cats[0] || '';
+      document.getElementById('rgas-cat-custom').classList.add('hidden');
+      document.getElementById('rgas-cat-custom').value = '';
+      populateRgasSubSelect(catSel.value);
+      toggleRgasCuentaField();
+      openModal('modal-real-gasto');
+    }
+
+    function populateRgasSubSelect(catVal) {
+      const subSel = document.getElementById('rgas-sub-select');
+      const subs = getAvailableSubcategoriesList(catVal === '__OTRO__' ? '' : catVal);
+      subSel.innerHTML = `<option value="">-- Selecciona subcategoría --</option>` +
+        subs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('') +
+        `<option value="__OTRO__">+ Otro (crear subcategoría)...</option>`;
+      document.getElementById('rgas-sub-custom').classList.add('hidden');
+      document.getElementById('rgas-sub-custom').value = '';
+    }
+
+    function handleRgasCatChange() {
+      const sel = document.getElementById('rgas-cat-select');
+      const cust = document.getElementById('rgas-cat-custom');
+      if (sel.value === '__OTRO__') {
+        cust.classList.remove('hidden');
+        cust.focus();
+        populateRgasSubSelect('');
+      } else {
+        cust.classList.add('hidden');
+        cust.value = '';
+        populateRgasSubSelect(sel.value);
+      }
+    }
+
+    function handleRgasSubChange() {
+      const sel = document.getElementById('rgas-sub-select');
+      const cust = document.getElementById('rgas-sub-custom');
+      if (sel.value === '__OTRO__') {
+        cust.classList.remove('hidden');
+        cust.focus();
+      } else {
+        cust.classList.add('hidden');
+        cust.value = '';
+      }
+    }
+
+    function toggleRgasCuentaField() {
+      const medio = document.getElementById('rgas-medio')?.value;
+      const ctaSel = document.getElementById('rgas-cuenta-id');
+      if (!ctaSel) return;
+      if (medio === 'Efectivo') {
+        ctaSel.value = '';
+      }
+    }
+
+    function saveRealGasto() {
+      const monto = parseMoney(document.getElementById('rgas-monto').value);
+      if (monto <= 0) { showToast('Ingresa un monto real mayor a cero', 'error'); return; }
+
+      const planId = document.getElementById('rgas-plan-id').value;
+      const fecha = document.getElementById('rgas-fecha').value || todayIso();
+      const medio = document.getElementById('rgas-medio').value || 'Debito';
+      const cuentaId = medio === 'Efectivo' ? '' : (document.getElementById('rgas-cuenta-id').value || '');
+      const responsable = document.getElementById('rgas-responsable').value;
+      const note = document.getElementById('rgas-desc').value.trim();
+
+      let categoria = 'General';
+      let subcategoria = 'Gasto Real';
+      let naturaleza = 'Variable';
+
+      if (planId) {
+        const planItem = state.presupuesto_egresos.find(x => x.id === planId);
+        if (planItem) {
+          categoria = planItem.categoria;
+          subcategoria = planItem.subcategoria;
+          naturaleza = planItem.tipo_gasto === 'Fijo' ? 'Fijo' : 'Variable';
+        }
+      } else {
+        const catSel = document.getElementById('rgas-cat-select').value;
+        const catCust = document.getElementById('rgas-cat-custom').value.trim();
+        categoria = (catSel === '__OTRO__' ? catCust : (catCust || catSel)) || 'General';
+
+        const subSel = document.getElementById('rgas-sub-select').value;
+        const subCust = document.getElementById('rgas-sub-custom').value.trim();
+        subcategoria = (subSel === '__OTRO__' ? subCust : (subCust || subSel)) || categoria;
+      }
+
+      const mov = {
+        id: uid('mov'),
+        fecha_iso: fecha,
+        mes_clave: fecha.slice(0, 7),
+        seccion: 'Gasto Mensual',
+        naturaleza,
+        categoria,
+        subcategoria,
+        descripcion: note || subcategoria,
+        monto,
+        responsable,
+        medio_pago: medio,
+        origen: planId ? 'Plan Alineado' : 'Plan No Planeado',
+        modulo_meta_id: '',
+        fiducia_id: '',
+        cuenta_id: cuentaId,
+        cuenta_destino_id: '',
+        hash_dedup: buildDedupHash(fecha, monto, `${subcategoria}|${note}`),
+        created_at: new Date().toISOString()
+      };
+
+      state.movimientos.push(mov);
+      selectedMonth = mov.mes_clave;
+      enqueueSync('upsert_movimientos', [mov]);
+      closeModal('modal-real-gasto');
+      renderAll();
+      showToast('Gasto real registrado', 'success');
+    }
 
   </script>
 </body>
