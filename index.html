@@ -511,7 +511,7 @@
             <h2 class="text-sm font-bold flex items-center gap-2">
               <i data-lucide="scale" class="w-4 h-4 text-emerald-600"></i> Flujo de Caja Consolidado y Conciliación
             </h2>
-            <p class="text-[11px] text-slate-400">Calculado desde saldos iniciales (cuentas y efectivo) + movimientos desde fecha de corte</p>
+            <p class="text-[11px] text-slate-400">Flujo por causación: incluye gastos pagados con TC sin duplicar al abonar la tarjeta</p>
           </div>
           <button onclick="openCashflowEditModal()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1">
             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Conciliar
@@ -3387,6 +3387,122 @@
       };
     }
 
+    function getTcAccrualLedger(monthKey) {
+      const periodRange = getPeriodRange(monthKey);
+      const globalCutoff = normDateIso(state.config.fecha_inicio_saldos) || '1900-01-01';
+      const activeTcs = Array.isArray(state.tarjetas_credito) ? state.tarjetas_credito : [];
+      const tcIdSet = new Set(activeTcs.map(t => t.id));
+
+      const cardState = new Map();
+      activeTcs.forEach(tc => {
+        cardState.set(tc.id, {
+          isRegistered: true,
+          cutoff: normDateIso(tc.fecha_saldo_inicial) || globalCutoff,
+          remInitialDebt: Math.max(num(tc.deuda_inicial), 0),
+          unpaidAccrued: 0
+        });
+      });
+      cardState.set('__GENERIC_TC__', {
+        isRegistered: false,
+        cutoff: globalCutoff,
+        remInitialDebt: 0,
+        unpaidAccrued: 0
+      });
+
+      const tcPaymentExpenseById = new Map();
+      const tcPaymentSettlementById = new Map();
+
+      const orderedMovs = (state.movimientos || [])
+        .map((m, idx) => ({ m, idx, dt: normDateIso(m.fecha_iso), ts: extractRecordTimestamp(m) }))
+        .filter(x => x.m && !isPocketSubRowMov(x.m) && x.dt && x.dt >= globalCutoff && x.dt <= periodRange.endIso)
+        .sort((a, b) => a.dt.localeCompare(b.dt) || (a.ts - b.ts) || (a.idx - b.idx));
+
+      const sumUnpaid = () => {
+        let s = 0;
+        cardState.forEach(st => { s += st.unpaidAccrued; });
+        return s;
+      };
+
+      let unpaidAccruedStartOfCycle = 0;
+      let capturedStart = false;
+      let tcAccruedPurchasesCycle = 0;
+      let tcPaidInitialCycle = 0;
+      let tcPaidAccruedCycle = 0;
+
+      orderedMovs.forEach(({ m, dt }) => {
+        if (!capturedStart && dt >= periodRange.startIso) {
+          unpaidAccruedStartOfCycle = sumUnpaid();
+          capturedStart = true;
+        }
+
+        const amt = Math.abs(num(m.monto));
+        if (amt === 0) return;
+
+        const isCardCharge = m.seccion === 'Gasto Mensual' && (m.medio_pago === 'Credito' || tcIdSet.has(m.cuenta_id));
+        if (isCardCharge) {
+          const key = tcIdSet.has(m.cuenta_id) ? m.cuenta_id : '__GENERIC_TC__';
+          const st = cardState.get(key);
+          if (st && dt >= st.cutoff) {
+            st.unpaidAccrued += amt;
+            if (dt >= periodRange.startIso) tcAccruedPurchasesCycle += amt;
+          }
+          return;
+        }
+
+        if (m.seccion === 'Transferencia/Pago TC') {
+          const key = tcIdSet.has(m.cuenta_destino_id)
+            ? m.cuenta_destino_id
+            : (tcIdSet.has(m.cuenta_id) ? m.cuenta_id : '__GENERIC_TC__');
+          const st = cardState.get(key);
+          if (!st || dt < st.cutoff) {
+            tcPaymentExpenseById.set(m.id, 0);
+            tcPaymentSettlementById.set(m.id, amt);
+            return;
+          }
+
+          let appliedToInitial = 0;
+          let appliedToAccrued = 0;
+
+          if (st.isRegistered) {
+            // FIFO: primero amortiza deuda_inicial (compras previas al corte nunca causadas en la app);
+            // el remanente liquida compras TC ya causadas en Gasto Mensual (evita duplicar gasto)
+            appliedToInitial = Math.min(amt, st.remInitialDebt);
+            st.remInitialDebt -= appliedToInitial;
+            appliedToAccrued = amt - appliedToInitial;
+            st.unpaidAccrued -= appliedToAccrued;
+          } else {
+            // Sin tarjeta registrada: primero liquida compras TC sin tarjeta ya causadas; solo el excedente cuenta como gasto previo
+            appliedToAccrued = Math.min(amt, Math.max(st.unpaidAccrued, 0));
+            st.unpaidAccrued -= appliedToAccrued;
+            appliedToInitial = amt - appliedToAccrued;
+          }
+
+          tcPaymentExpenseById.set(m.id, appliedToInitial);
+          tcPaymentSettlementById.set(m.id, appliedToAccrued);
+
+          if (dt >= periodRange.startIso) {
+            tcPaidInitialCycle += appliedToInitial;
+            tcPaidAccruedCycle += appliedToAccrued;
+          }
+        }
+      });
+
+      if (!capturedStart) {
+        unpaidAccruedStartOfCycle = sumUnpaid();
+      }
+      const unpaidAccruedEndOfCycle = sumUnpaid();
+
+      return {
+        tcPaymentExpenseById,
+        tcPaymentSettlementById,
+        unpaidAccruedStartOfCycle,
+        unpaidAccruedEndOfCycle,
+        tcAccruedPurchasesCycle,
+        tcPaidInitialCycle,
+        tcPaidAccruedCycle
+      };
+    }
+
     function getMonthMetrics(monthKey) {
       const cuentasInfo = getAllCuentasAnalytics(monthKey);
 
@@ -3485,9 +3601,12 @@
       let realGastoSinTC = 0;
       let realGastoConTC = 0;
       let realGastoEfectivoSinCuenta = 0;
+      const tcLedger = getTcAccrualLedger(monthKey);
       let realAporteAhorro = 0;
       let realRetiroAhorro = 0;
       let realPagoTC = 0;
+      let realPagoTCInicial = 0;
+      let realPagoTCAccrued = 0;
       let bankFlowNetDelta = 0;
       let cashFlowNetDelta = 0;
       const spendByResp = {};
@@ -3600,14 +3719,22 @@
           realRetiroAhorro += amt;
         } else if (sec === 'Transferencia/Pago TC') {
           realPagoTC += amt;
-          realGastoMes += amt;
-          const existingTcCatKey = Object.keys(catBudgetMap).find(k => normMatchText(k).includes('tarjeta'));
-          const tcCatKey = existingTcCatKey || findTcCategoryName();
-          if (!catBudgetMap[tcCatKey]) {
-            catBudgetMap[tcCatKey] = { categoria: tcCatKey, presupuesto: 0, real: 0, umbral: 85 };
+          const expPortion = tcLedger.tcPaymentExpenseById.has(m.id) ? tcLedger.tcPaymentExpenseById.get(m.id) : 0;
+          const settlePortion = tcLedger.tcPaymentSettlementById.has(m.id) ? tcLedger.tcPaymentSettlementById.get(m.id) : (amt - expPortion);
+          realPagoTCInicial += expPortion;
+          realPagoTCAccrued += settlePortion;
+          // Solo la porción que amortiza deuda inicial (previa al corte) entra como gasto;
+          // los pagos de compras ya registradas con TC NO se duplican en Gastos Mensuales
+          if (expPortion > 0) {
+            realGastoMes += expPortion;
+            const existingTcCatKey = Object.keys(catBudgetMap).find(k => normMatchText(k).includes('tarjeta'));
+            const tcCatKey = existingTcCatKey || findTcCategoryName();
+            if (!catBudgetMap[tcCatKey]) {
+              catBudgetMap[tcCatKey] = { categoria: tcCatKey, presupuesto: 0, real: 0, umbral: 85 };
+            }
+            catBudgetMap[tcCatKey].real += expPortion;
+            spendByResp[resp] = (spendByResp[resp] || 0) + expPortion;
           }
-          catBudgetMap[tcCatKey].real += amt;
-          spendByResp[resp] = (spendByResp[resp] || 0) + amt;
         } else if (sec === 'Transferencia entre Cuentas') {
           const fromFid = fidIdSet.has(m.cuenta_id);
           const toFid = fidIdSet.has(m.cuenta_destino_id);
@@ -3630,7 +3757,7 @@
       };
 
       const saldoInicioEfectivoTotal = (cuentasInfo.saldoInicioMesEfectivoCuentas || 0) + saldoInicioEfectivoSinCuenta;
-      const saldoInicioTotalAuto = cuentasInfo.saldoInicioMesFlujo + saldoInicioEfectivoTotal;
+      const saldoInicioTotalAuto = cuentasInfo.saldoInicioMesFlujo + saldoInicioEfectivoTotal - tcLedger.unpaidAccruedStartOfCycle;
 
       const saldoIniEsp = num(cfRec.saldo_inicial_esperado) !== 0
         ? num(cfRec.saldo_inicial_esperado)
@@ -3644,10 +3771,12 @@
       const saldoTeoricoTotalEsp = saldoIniEsp + planIngTotal - planGastoMes - planAhorroMes;
       const saldoTeoricoTotalReal = saldoIniReal + flujoNetoMesReal;
 
-      // Saldo final consolidado (Cuentas + Efectivo) y saldo final solo bancos (para conciliación bancaria)
+      // Saldo final por causación: (Cuentas + Efectivo) neto de compras TC ya causadas pendientes de débito banco
+      // Al pagar la TC, bankFlowNetDelta baja y unpaidTcDelta baja en la misma magnitud → efecto neto $0 (sin duplicar)
+      const unpaidTcDelta = tcLedger.unpaidAccruedEndOfCycle - tcLedger.unpaidAccruedStartOfCycle;
       const saldoFinalEsp = saldoTeoricoTotalEsp;
       const saldoFinalBancosCalc = cuentasInfo.saldoInicioMesFlujo + bankFlowNetDelta;
-      const saldoFinalRealCalc = saldoIniReal + bankFlowNetDelta + cashFlowNetDelta;
+      const saldoFinalRealCalc = saldoIniReal + bankFlowNetDelta + cashFlowNetDelta - unpaidTcDelta;
 
       // Ajuste residual solo si existen traslados con cuentas excluidas de flujo o movs previos a corte individual
       const tableSumBeforeAdj =
@@ -3656,8 +3785,7 @@
         realIngVar -
         realGastoMes -
         realAporteAhorro +
-        realRetiroAhorro +
-        realGastoConTC;
+        realRetiroAhorro;
       const otrosAjustesFlujo = saldoFinalRealCalc - tableSumBeforeAdj;
 
       const netTransferFlujoOut = -otrosAjustesFlujo;
@@ -3668,11 +3796,14 @@
       return {
         periodRange,
         cuentasInfo,
+        tcLedger,
         planIngTotal, planIngFijo, planIngVar, planIngByPerson,
         planGastoMes, planAhorroMes,
         realIngTotal, realIngFijo, realIngVar, realIngEfectivoSinCuenta,
         realGastoMes, realGastoSinTC, realGastoConTC, realGastoEfectivoSinCuenta,
-        realAporteAhorro, realRetiroAhorro, netAhorroReal, realPagoTC,
+        realAporteAhorro, realRetiroAhorro, netAhorroReal, realPagoTC, realPagoTCInicial, realPagoTCAccrued,
+        unpaidAccruedStartOfCycle: tcLedger.unpaidAccruedStartOfCycle,
+        unpaidAccruedEndOfCycle: tcLedger.unpaidAccruedEndOfCycle,
         netTransferFlujoOut, otrosAjustesFlujo,
         flujoNetoMesReal, saldoTeoricoTotalEsp, saldoTeoricoTotalReal, tasaAhorroReal,
         cfRec, saldoIniEsp, saldoIniReal, saldoFinalEsp, saldoFinalRealCalc, saldoFinalBancosCalc, saldoBancoReportado, bankRecon,
@@ -4610,9 +4741,6 @@
       if (m.realRetiroAhorro > 0) {
         cfRows.push({ label: '(+) Uso Bolsillos / Retiro FIC', esp: 0, real: m.realRetiroAhorro, color: 'text-sky-600 dark:text-sky-400' });
       }
-      if (m.realGastoConTC > 0) {
-        cfRows.push({ label: '(+) Compras con TC (pendientes de débito banco)', esp: 0, real: m.realGastoConTC, color: 'text-slate-500 dark:text-slate-400' });
-      }
       if (m.otrosAjustesFlujo && Math.abs(m.otrosAjustesFlujo) >= 1) {
         cfRows.push({
           label: m.otrosAjustesFlujo > 0 ? '(+) Traslados desde otras cuentas / ajustes' : '(-) Traslados a otras cuentas / ajustes',
@@ -4689,11 +4817,14 @@
 
       const tcNote = document.getElementById('cf-tc-note');
       const tcNotesArr = [];
-      if (m.realPagoTC > 0) {
-        tcNotesArr.push(`Pagos de Tarjeta de Crédito del ciclo: ${fmtMoney(m.realPagoTC)} (incluidos en Gastos Mensuales y descontados del flujo de cuentas).`);
-      }
       if (m.realGastoConTC > 0) {
-        tcNotesArr.push(`Compras con Tarjeta de Crédito del ciclo: ${fmtMoney(m.realGastoConTC)} (cargadas a deuda TC; no salen de caja hasta que registres el pago TC).`);
+        tcNotesArr.push(`Compras con TC del ciclo: ${fmtMoney(m.realGastoConTC)} (causadas en Gastos Mensuales; al pagar la tarjeta no se duplicarán como gasto).`);
+      }
+      if (m.realPagoTCAccrued > 0) {
+        tcNotesArr.push(`Abonos TC a compras ya causadas: ${fmtMoney(m.realPagoTCAccrued)} (descontados de bancos y deuda TC, sin duplicar gasto).`);
+      }
+      if (m.realPagoTCInicial > 0) {
+        tcNotesArr.push(`Pagos de deuda inicial TC (previa al corte): ${fmtMoney(m.realPagoTCInicial)} (incluidos en Gastos Mensuales).`);
       }
 
       if (tcNotesArr.length > 0) {
@@ -5035,7 +5166,7 @@
         return hay.includes(gasSearch);
       });
       const gasMovs = monthMovs.filter(mv => mv.seccion === 'Gasto Mensual' || mv.seccion === 'Transferencia/Pago TC');
-      renderEgresoGroup('egresos-gastos-list', gastosItems, 'Gasto Mensual', gasMovs);
+      renderEgresoGroup('egresos-gastos-list', gastosItems, 'Gasto Mensual', gasMovs, m.tcLedger);
 
       // 3. EGRESOS: AHORRO Y METAS DE LARGO PLAZO (Plan vs Real per item/bolsillo)
       const ahorroItems = state.presupuesto_egresos.filter(e => {
@@ -5283,9 +5414,16 @@
       return groupPlanTotal;
     }
 
-    function renderEgresoGroup(containerId, items, bloqueName, gasMovs = []) {
+    function renderEgresoGroup(containerId, items, bloqueName, gasMovs = [], tcLedger = null) {
       const container = document.getElementById(containerId);
       const matchedMovIds = new Set();
+      const tcExpMap = tcLedger && tcLedger.tcPaymentExpenseById ? tcLedger.tcPaymentExpenseById : null;
+      const getMovExpenseAmt = (mv) => {
+        if (mv.seccion === 'Transferencia/Pago TC' && tcExpMap) {
+          return tcExpMap.has(mv.id) ? tcExpMap.get(mv.id) : 0;
+        }
+        return Math.abs(num(mv.monto));
+      };
 
       const plannedRowsHtml = items.map(item => {
         const planVal = num(item.monto_presupuestado);
@@ -5294,7 +5432,7 @@
 
         const matchingMovs = gasMovs.filter(mv => doesMovementMatchExpenseItem(mv, item));
         matchingMovs.forEach(mv => matchedMovIds.add(mv.id));
-        const realVal = matchingMovs.reduce((acc, mv) => acc + Math.abs(num(mv.monto)), 0);
+        const realVal = matchingMovs.reduce((acc, mv) => acc + getMovExpenseAmt(mv), 0);
 
         return `
           <div class="p-3 rounded-xl ${isNeg ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/50' : 'bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800'} space-y-2">
@@ -5318,7 +5456,12 @@
             </div>
             ${matchingMovs.length > 0 ? `<div class="flex flex-wrap gap-1 pt-1">${matchingMovs.map(mm => {
               const obsTxt = (mm.descripcion && normMatchText(mm.descripcion) !== normMatchText(mm.subcategoria)) ? ` · "${esc(mm.descripcion)}"` : '';
-              return `<button type="button" onclick="openQuickMoveModal('${mm.id}')" class="text-[10px] px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold hover:bg-rose-500/20 text-left">Real ${esc(mm.fecha_iso)}: ${fmtMoney(Math.abs(num(mm.monto)))}${obsTxt} · Editar</button>`;
+              const effAmt = getMovExpenseAmt(mm);
+              const isNonExpSettlement = mm.seccion === 'Transferencia/Pago TC' && effAmt === 0;
+              if (isNonExpSettlement) {
+                return `<button type="button" onclick="openQuickMoveModal('${mm.id}')" class="text-[10px] px-2 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold hover:opacity-85 text-left">Abono TC ${esc(mm.fecha_iso)}: ${fmtMoney(Math.abs(num(mm.monto)))} (sin duplicar gasto) · Editar</button>`;
+              }
+              return `<button type="button" onclick="openQuickMoveModal('${mm.id}')" class="text-[10px] px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold hover:bg-rose-500/20 text-left">Real ${esc(mm.fecha_iso)}: ${fmtMoney(effAmt)}${obsTxt} · Editar</button>`;
             }).join('')}</div>` : ''}
             <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px] tabular-nums">
               <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>${fmtMoney(planVal)}</strong></div>
@@ -5329,10 +5472,10 @@
         `;
       });
 
-      // Unplanned real expenses in selectedMonth
-      const unplannedGasMovs = gasMovs.filter(mv => !matchedMovIds.has(mv.id));
+      // Unplanned real expenses in selectedMonth (excluye abonos TC que liquidan compras ya causadas)
+      const unplannedGasMovs = gasMovs.filter(mv => !matchedMovIds.has(mv.id) && getMovExpenseAmt(mv) > 0);
       const unplannedGasHtml = unplannedGasMovs.map(mv => {
-        const realVal = Math.abs(num(mv.monto));
+        const realVal = getMovExpenseAmt(mv);
         return `
           <div class="p-3 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/50 space-y-2">
             <div class="flex items-start justify-between gap-2">
@@ -5392,7 +5535,7 @@
               return !mk || mk === selectedMonth;
             })
             .reduce((acc, it) => acc + num(it.monto_presupuestado), 0);
-          const allGasReal = gasMovs.reduce((acc, mv) => acc + Math.abs(num(mv.monto)), 0);
+          const allGasReal = gasMovs.reduce((acc, mv) => acc + getMovExpenseAmt(mv), 0);
           gasSecTotEl.innerHTML = `
             <div><span class="text-slate-500 text-[10px] block">Total Plan Gastos</span><strong class="text-slate-800 dark:text-slate-100">${fmtMoney(allGasPlan)}</strong></div>
             <div><span class="text-slate-500 text-[10px] block">Total Real Gastos</span><strong class="text-rose-600 dark:text-rose-400">${fmtMoney(allGasReal)}</strong></div>
@@ -8665,7 +8808,9 @@
           tasa_ahorro_plan_pct: m.planIngTotal > 0 ? Number(((m.planAhorroMes / m.planIngTotal) * 100).toFixed(1)) : 0,
           tasa_ahorro_real_pct: Number(m.tasaAhorroReal.toFixed(1)),
           saldo_final_esperado: Math.round(m.saldoFinalEsp),
-          saldo_final_real_calculado: Math.round(m.saldoFinalRealCalc),
+          saldo_final_real_causacion: Math.round(m.saldoFinalRealCalc),
+          saldo_final_bancos_calculado: Math.round(m.saldoFinalBancosCalc),
+          compras_tc_pendientes_debito: Math.round(m.unpaidAccruedEndOfCycle || 0),
           pagos_tc_mes: Math.round(m.realPagoTC)
         },
         comparativo_ciclo_anterior: {
@@ -9062,7 +9207,7 @@
       if (/concil|extracto|diferencia|cruce/.test(ql)) {
         const recon = m.bankRecon;
         if (!recon || !recon.hasData) {
-          return `Para el ciclo **${ctx.range.fullLabel}**, el saldo calculado en cuentas es **${fmtMoney(m.saldoFinalRealCalc)}** y aún no hay cortes reportados. Pulsa **+ Corte Cuenta** en **${T.flujo}** o **${T.metas}** para conciliar automáticamente, o elige tu cuenta/tarjeta en **${T.ajustes} → Importar Banco** para cruzar un extracto.`;
+          return `Para el ciclo **${ctx.range.fullLabel}**, el saldo calculado en cuentas bancarias es **${fmtMoney(m.saldoFinalBancosCalc)}** y aún no hay cortes reportados. Pulsa **+ Corte Cuenta** en **${T.flujo}** o **${T.metas}** para conciliar automáticamente, o elige tu cuenta/tarjeta en **${T.ajustes} → Importar Banco** para cruzar un extracto.`;
         }
         const scopeTxt = recon.source === 'cortes'
           ? `(${recon.reportedAccountsCount}/${recon.totalAccountsCount} cuentas con corte${recon.latestDate ? ' · ' + recon.latestDate : ''})`
