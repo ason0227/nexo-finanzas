@@ -293,7 +293,7 @@
             <span class="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold">Liquidez Neta Consolidada</span>
             <div id="kpi-patrimonio-liquido" class="text-2xl sm:text-3xl font-extrabold tabular-nums mt-0.5">$0</div>
             <p class="text-[11px] text-slate-300/90 mt-0.5">Cuentas + Efectivo + Fiducias − Deuda Tarjetas de Crédito</p>
-            <div id="hero-liquidez-compare" class="text-[10px] text-slate-300/90 mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 tabular-nums"></div>
+            <div id="hero-liquidez-compare" class="hidden text-[10px] text-slate-300/90 mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 tabular-nums"></div>
           </div>
           <div class="flex flex-col items-end gap-1.5">
             <span id="hdr-fecha-corte-badge" class="text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-slate-200 font-medium">Corte inicial: -</span>
@@ -306,22 +306,22 @@
           <button type="button" onclick="focusDashboardKpiCard('cuentas')" class="text-left p-2 rounded-xl bg-white/5 hover:bg-white/10 transition space-y-0.5">
             <span class="text-slate-300 text-[10px] block">(+) Cuentas</span>
             <strong id="hero-kpi-cuentas" class="text-xs sm:text-sm text-emerald-300 block">$0</strong>
-            <span id="hero-kpi-cuentas-cmp" class="text-[9px] text-slate-300/80 block leading-tight">Rep: — · App: $0</span>
+            <span id="hero-kpi-cuentas-cmp" class="hidden text-[9px] text-amber-200/90 block leading-tight"></span>
           </button>
           <button type="button" onclick="focusDashboardKpiCard('efectivo')" class="text-left p-2 rounded-xl bg-white/5 hover:bg-white/10 transition space-y-0.5">
             <span class="text-slate-300 text-[10px] block">(+) Efectivo</span>
             <strong id="hero-kpi-efectivo" class="text-xs sm:text-sm text-amber-300 block">$0</strong>
-            <span id="hero-kpi-efectivo-cmp" class="text-[9px] text-slate-300/80 block leading-tight">Rep: — · App: $0</span>
+            <span id="hero-kpi-efectivo-cmp" class="hidden text-[9px] text-amber-200/90 block leading-tight"></span>
           </button>
           <button type="button" onclick="focusDashboardKpiCard('fiducias')" class="text-left p-2 rounded-xl bg-white/5 hover:bg-white/10 transition space-y-0.5">
             <span class="text-slate-300 text-[10px] block">(+) Fiducias</span>
             <strong id="hero-kpi-fiducias" class="text-xs sm:text-sm text-sky-300 block">$0</strong>
-            <span id="hero-kpi-fiducias-cmp" class="text-[9px] text-slate-300/80 block leading-tight">Rep: — · App: $0</span>
+            <span id="hero-kpi-fiducias-cmp" class="hidden text-[9px] text-amber-200/90 block leading-tight"></span>
           </button>
           <button type="button" onclick="focusDashboardKpiCard('tc')" class="text-left p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/20 transition space-y-0.5">
             <span class="text-rose-200 text-[10px] block">(−) Deuda TC</span>
             <strong id="hero-kpi-tc" class="text-xs sm:text-sm text-rose-300 block">$0</strong>
-            <span id="hero-kpi-tc-cmp" class="text-[9px] text-rose-200/80 block leading-tight">Rep: — · App: $0</span>
+            <span id="hero-kpi-tc-cmp" class="hidden text-[9px] text-amber-200/90 block leading-tight"></span>
           </button>
         </div>
       </div>
@@ -351,7 +351,7 @@
                 </button>
               </div>
             </div>
-            <div id="kpi-cuentas-recon" class="text-[10px] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1 border-t border-emerald-200/50 dark:border-emerald-900/40"></div>
+            <div id="kpi-cuentas-recon" class="hidden text-[10px] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1 border-t border-emerald-200/50 dark:border-emerald-900/40"></div>
           </div>
           <div id="kpi-alert-cuentas" class="hidden px-3.5 py-2 bg-amber-50/90 dark:bg-amber-950/30 border-b border-amber-200/70 dark:border-amber-900/40 text-[11px] text-amber-800 dark:text-amber-300"></div>
           <div id="kpi-body-cuentas" class="px-3.5 py-2">
@@ -379,7 +379,7 @@
                 </button>
               </div>
             </div>
-            <div id="kpi-efectivo-recon" class="text-[10px] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1 border-t border-amber-200/50 dark:border-amber-900/40"></div>
+            <div id="kpi-efectivo-recon" class="hidden text-[10px] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1 border-t border-amber-200/50 dark:border-amber-900/40"></div>
           </div>
           <div id="kpi-alert-efectivo" class="hidden px-3.5 py-2 bg-amber-50/90 dark:bg-amber-950/30 border-b border-amber-200/70 dark:border-amber-900/40 text-[11px] text-amber-800 dark:text-amber-300"></div>
           <div id="kpi-body-efectivo" class="px-3.5 py-2">
@@ -406,7 +406,7 @@
                 </button>
               </div>
             </div>
-            <div id="kpi-fiducias-recon" class="text-[10px] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1 border-t border-sky-200/50 dark:border-sky-900/40"></div>
+            <div id="kpi-fiducias-recon" class="hidden text-[10px] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1 border-t border-sky-200/50 dark:border-sky-900/40"></div>
           </div>
           <div id="kpi-alert-fiducias" class="hidden px-3.5 py-2 bg-amber-50/90 dark:bg-amber-950/30 border-b border-amber-200/70 dark:border-amber-900/40 text-[11px] text-amber-800 dark:text-amber-300"></div>
           <div id="kpi-body-fiducias" class="px-3.5 py-2">
@@ -433,7 +433,7 @@
                 </button>
               </div>
             </div>
-            <div id="kpi-tc-recon" class="text-[10px] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1 border-t border-rose-200/50 dark:border-rose-900/40"></div>
+            <div id="kpi-tc-recon" class="hidden text-[10px] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1 border-t border-rose-200/50 dark:border-rose-900/40"></div>
           </div>
           <div id="kpi-alert-tc" class="hidden px-3.5 py-2 bg-amber-50/90 dark:bg-amber-950/30 border-b border-amber-200/70 dark:border-amber-900/40 text-[11px] text-amber-800 dark:text-amber-300"></div>
           <div id="kpi-body-tc" class="px-3.5 py-2">
@@ -946,8 +946,55 @@
               <option value="Transferencia/Pago TC">Pago TC</option>
             </select>
             <select id="mov-filter-cuenta" onchange="renderMovimientosList()" class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
-              <option value="ALL">Todas las cuentas</option>
+              <option value="ALL">Todos los productos</option>
             </select>
+          </div>
+
+          <!-- Filtro de Fecha y Rango de Fechas -->
+          <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <div class="flex items-center gap-1 text-slate-500">
+                  <i data-lucide="calendar" class="w-3.5 h-3.5 text-emerald-600"></i>
+                  <select id="mov-filter-date-mode" onchange="handleMovDateModeChange()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    <option value="cycle">Ciclo activo</option>
+                    <option value="exact">Fecha exacta</option>
+                    <option value="range">Rango de fechas</option>
+                    <option value="all">Todo el historial</option>
+                  </select>
+                </div>
+                <div class="flex flex-wrap items-center gap-1">
+                  <button type="button" onclick="applyMovDatePreset('today')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 text-[10px] font-semibold transition">Hoy</button>
+                  <button type="button" onclick="applyMovDatePreset('7d')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 text-[10px] font-semibold transition">Últ. 7 días</button>
+                  <button type="button" onclick="applyMovDatePreset('30d')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 text-[10px] font-semibold transition">Últ. 30 días</button>
+                  <button type="button" onclick="applyMovDatePreset('cycle')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-700 dark:hover:text-emerald-300 text-[10px] font-semibold transition">Ciclo</button>
+                </div>
+              </div>
+              <button type="button" id="mov-clear-filters-btn" onclick="resetMovFilters()" class="hidden text-[10px] font-bold px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition">Limpiar filtros</button>
+            </div>
+
+            <!-- Input Fecha Exacta -->
+            <div id="mov-date-exact-wrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label for="mov-filter-date-exact" class="block text-[10px] font-medium text-slate-500 mb-1">Fecha exacta</label>
+                <input id="mov-filter-date-exact" type="date" onchange="renderMovimientosList()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold tabular-nums" />
+              </div>
+            </div>
+
+            <!-- Inputs Rango de Fechas -->
+            <div id="mov-date-range-wrap" class="hidden grid grid-cols-2 gap-2">
+              <div>
+                <label for="mov-filter-date-from" class="block text-[10px] font-medium text-slate-500 mb-1">Desde</label>
+                <input id="mov-filter-date-from" type="date" onchange="renderMovimientosList()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold tabular-nums" />
+              </div>
+              <div>
+                <label for="mov-filter-date-to" class="block text-[10px] font-medium text-slate-500 mb-1">Hasta</label>
+                <input id="mov-filter-date-to" type="date" onchange="renderMovimientosList()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold tabular-nums" />
+              </div>
+            </div>
+
+            <!-- Resumen de resultados del filtro -->
+            <div id="mov-filter-summary" class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-0.5 tabular-nums"></div>
           </div>
         </div>
         <div id="movimientos-full-list" class="space-y-2"></div>
@@ -3039,13 +3086,16 @@
         if (isPocketSubRow) return;
         const signedAmt = num(m.monto);
         if (m.cuenta_id === cuenta.id) {
-          if (sec === 'Ingreso' || sec === 'Retiro Ahorro/Fiducia') {
+          if (sec === 'Ingreso') {
+            if (m.medio_pago !== 'Efectivo' || cuenta.tipo === 'Efectivo') delta += Math.abs(signedAmt);
+          } else if (sec === 'Retiro Ahorro/Fiducia') {
             delta += Math.abs(signedAmt);
           } else if (sec === 'Aporte Ahorro/Fiducia') {
             // Positive = aporte (reduces account); Negative = retiro de fiducia/bolsillo (adds to account)
             delta -= signedAmt;
+          } else if (sec === 'Gasto Mensual') {
+            if (m.medio_pago !== 'Efectivo' || cuenta.tipo === 'Efectivo') delta -= Math.abs(signedAmt);
           } else if (
-            sec === 'Gasto Mensual' ||
             sec === 'Transferencia/Pago TC' ||
             sec === 'Transferencia entre Cuentas'
           ) {
@@ -3547,8 +3597,61 @@
       return 0;
     }
 
+    function isPocketSubRowMov(m) {
+      return Boolean(m && m.seccion === 'Aporte Ahorro/Fiducia' && String(m.descripcion || '').includes('[Bolsillo:') && !m.cuenta_id);
+    }
+
+    function getPocketBatchIntegrity() {
+      const movs = Array.isArray(state.movimientos) ? state.movimientos : [];
+      const parents = movs.filter(m => m && m.seccion === 'Aporte Ahorro/Fiducia' && !isPocketSubRowMov(m));
+      const children = movs.filter(m => isPocketSubRowMov(m));
+
+      const parentIdsWithChildren = new Set();
+      const orphanSubRowIds = new Set();
+      const childIdsByParent = new Map();
+
+      children.forEach(c => {
+        const cDate = normDateIso(c.fecha_iso);
+        const cTs = extractRecordTimestamp(c);
+        const cDesc = String(c.descripcion || '').trim();
+
+        const matchedParent = parents.find(p => {
+          if (normDateIso(p.fecha_iso) !== cDate) return false;
+          const pDesc = String(p.descripcion || '').trim();
+          const descMatches = Boolean(pDesc && cDesc.startsWith(`${pDesc} [Bolsillo:`));
+          const pTs = extractRecordTimestamp(p);
+          const tsMatches = Boolean(pTs > 0 && cTs > 0 && Math.abs(pTs - cTs) <= 5000);
+          return descMatches || tsMatches;
+        });
+
+        if (matchedParent) {
+          parentIdsWithChildren.add(matchedParent.id);
+          if (!childIdsByParent.has(matchedParent.id)) childIdsByParent.set(matchedParent.id, []);
+          childIdsByParent.get(matchedParent.id).push(c.id);
+        } else {
+          orphanSubRowIds.add(c.id);
+        }
+      });
+
+      return { parentIdsWithChildren, orphanSubRowIds, childIdsByParent };
+    }
+
+    function cleanOrphanPocketSubRows() {
+      const { orphanSubRowIds } = getPocketBatchIntegrity();
+      if (orphanSubRowIds.size === 0) {
+        showToast('No hay sub-movimientos huérfanos por limpiar.', 'info');
+        return;
+      }
+      const ids = [...orphanSubRowIds];
+      state.movimientos = state.movimientos.filter(m => !orphanSubRowIds.has(m.id));
+      ids.forEach(id => enqueueSync('delete_movimiento', { id }));
+      renderAll();
+      showToast(`Se limpiaron ${ids.length} sub-movimiento(s) huérfano(s) de bolsillos.`, 'success');
+    }
+
     function getPortfolioAnalytics() {
       const activeFids = state.fiducias.filter(f => f.estado !== 'Cerrada');
+      const { parentIdsWithChildren, orphanSubRowIds } = getPocketBatchIntegrity();
       let totalMercado = 0;
       let totalReportado = 0;
       let totalReportadoConFallback = 0;
@@ -3580,23 +3683,31 @@
         let latestPostMovDate = '';
 
         state.movimientos.forEach(m => {
+          if (!m || orphanSubRowIds.has(m.id)) return;
           const dt = normDateIso(m.fecha_iso);
           if (!dt || dt < cutoff) return;
           const signedAmt = num(m.monto);
           let delta = 0;
 
           if (m.seccion === 'Transferencia entre Cuentas') {
-            if (m.cuenta_destino_id === f.id) delta += Math.abs(signedAmt);
-            if (m.cuenta_id === f.id) delta -= Math.abs(signedAmt);
+            // Aislamiento estricto: solo impacta origen y destino exactos, jamás fiducia_id residual
+            if (m.cuenta_destino_id === f.id && m.cuenta_id !== f.id) delta += Math.abs(signedAmt);
+            else if (m.cuenta_id === f.id && m.cuenta_destino_id !== f.id) delta -= Math.abs(signedAmt);
           } else if (m.seccion === 'Aporte Ahorro/Fiducia') {
-            if (m.fiducia_id === f.id) {
-              delta += signedAmt;
-            } else if (!m.fiducia_id) {
+            // Si es un movimiento padre con sub-filas [Bolsillo:...], el impacto a cada fiducia viene SOLO de sus sub-filas
+            if (parentIdsWithChildren.has(m.id)) return;
+            if (m.fiducia_id) {
+              if (m.fiducia_id === f.id) delta += signedAmt;
+            } else {
               if (m.cuenta_destino_id === f.id && signedAmt > 0) delta += signedAmt;
-              if (m.cuenta_id === f.id && signedAmt < 0) delta += signedAmt;
+              else if (m.cuenta_id === f.id && signedAmt < 0) delta += signedAmt;
             }
           } else if (m.seccion === 'Retiro Ahorro/Fiducia') {
-            if (m.fiducia_id === f.id || m.cuenta_id === f.id) delta -= Math.abs(signedAmt);
+            if (m.fiducia_id) {
+              if (m.fiducia_id === f.id) delta -= Math.abs(signedAmt);
+            } else if (m.cuenta_id === f.id) {
+              delta -= Math.abs(signedAmt);
+            }
           }
 
           if (delta === 0) return;
@@ -3697,9 +3808,11 @@
     function getModuloBalance(mod) {
       const ini = num(mod.saldo_inicial);
       const fidIdSet = new Set((Array.isArray(state.fiducias) ? state.fiducias : []).map(f => f.id));
+      const { orphanSubRowIds } = getPocketBatchIntegrity();
       let aportes = 0;
       let retiros = 0;
       state.movimientos.forEach(m => {
+        if (!m || orphanSubRowIds.has(m.id)) return;
         if (m.modulo_meta_id === mod.id) {
           const signedAmt = num(m.monto);
           if (m.seccion === 'Aporte Ahorro/Fiducia') {
@@ -3708,8 +3821,10 @@
           } else if (m.seccion === 'Retiro Ahorro/Fiducia') {
             retiros += Math.abs(signedAmt);
           } else if (m.seccion === 'Transferencia entre Cuentas') {
-            if (fidIdSet.has(m.cuenta_destino_id) && !fidIdSet.has(m.cuenta_id)) aportes += Math.abs(signedAmt);
-            else if (fidIdSet.has(m.cuenta_id) && !fidIdSet.has(m.cuenta_destino_id)) retiros += Math.abs(signedAmt);
+            const destMatches = fidIdSet.has(m.cuenta_destino_id) && !fidIdSet.has(m.cuenta_id) && (!mod.fiducia_id || m.cuenta_destino_id === mod.fiducia_id);
+            const origMatches = fidIdSet.has(m.cuenta_id) && !fidIdSet.has(m.cuenta_destino_id) && (!mod.fiducia_id || m.cuenta_id === mod.fiducia_id);
+            if (destMatches) aportes += Math.abs(signedAmt);
+            else if (origMatches) retiros += Math.abs(signedAmt);
           }
         }
       });
@@ -3796,6 +3911,17 @@
       return `<span class="text-amber-600 dark:text-amber-400 font-bold">Dif: ${diff >= 0 ? '+' : ''}${fmtMoney(diff)}</span>`;
     }
 
+    function renderDiffComparisonBar(repVal, appVal, diffVal, hasReport = true) {
+      if (!hasReport || Math.abs(diffVal) < 1) return '';
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400 bg-amber-50/75 dark:bg-amber-950/25 border border-amber-200/60 dark:border-amber-900/40 px-2 py-1 rounded-lg">
+          <span>Rep: <strong class="text-slate-700 dark:text-slate-200">${fmtMoney(repVal)}</strong></span>
+          <span>App: <strong class="text-slate-700 dark:text-slate-200">${fmtMoney(appVal)}</strong></span>
+          <span>${fmtDiffChip(diffVal, true)}</span>
+        </div>
+      `;
+    }
+
     function getEfectivoAnalytics(monthKey, cuentasInfo) {
       const range = getPeriodRange(monthKey);
       const today = todayIso();
@@ -3834,7 +3960,7 @@
         const dt = normDateIso(m.fecha_iso);
         if (!dt || dt < globalCutoff || dt > refDate) return;
 
-        const isUnbankedCash = m.medio_pago === 'Efectivo' && !allCtaIds.has(m.cuenta_id);
+        const isUnbankedCash = m.medio_pago === 'Efectivo' && !String(m.cuenta_id || '').trim();
         const isCashAccountMov = cashCtaIds.has(m.cuenta_id);
         if (!isUnbankedCash && !isCashAccountMov) return;
 
@@ -3997,9 +4123,7 @@
                 <div class="text-[10px] text-slate-400 mt-0.5">
                   Corte ${esc(c.cutoff)} · Inicial: ${fmtMoney(c.saldo_inicial)}
                 </div>
-                <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-                  Rep: <strong>${c.usaReportado ? fmtMoney(c.saldoReportado) : 'Sin corte'}</strong> · App: <strong>${fmtMoney(c.saldoCalculado)}</strong> · ${fmtDiffChip(accDiff, c.usaReportado)}
-                </div>
+                ${c.usaReportado && Math.abs(accDiff) >= 1 ? `<div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">Rep: <strong>${fmtMoney(c.saldoReportado)}</strong> · App: <strong>${fmtMoney(c.saldoCalculado)}</strong> · ${fmtDiffChip(accDiff, true)}</div>` : ''}
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <div class="text-right tabular-nums">
@@ -4033,75 +4157,93 @@
       const setHtml = (id, val) => { const el = document.getElementById(id); if (el) el.innerHTML = val; };
 
       setTxt('kpi-patrimonio-liquido', fmtMoney(totalLiquidoNeto));
-      setHtml('hero-liquidez-compare', `
-        <span>Reportado*: <strong class="text-white">${fmtMoney(totalLiquidoRep)}</strong></span>
-        <span>·</span>
-        <span>Calculado App: <strong class="text-emerald-200">${fmtMoney(totalLiquidoApp)}</strong></span>
-        <span>·</span>
-        <span class="${Math.abs(diffLiquidezTotal) < 1 ? 'text-emerald-300 font-bold' : 'text-amber-300 font-bold'}">
-          ${Math.abs(diffLiquidezTotal) < 1 ? '✓ Cuadra $0' : `Dif: ${diffLiquidezTotal >= 0 ? '+' : ''}${fmtMoney(diffLiquidezTotal)}`}
-        </span>
-      `);
+      const heroCmpEl = document.getElementById('hero-liquidez-compare');
+      if (heroCmpEl) {
+        if (Math.abs(diffLiquidezTotal) >= 1) {
+          heroCmpEl.classList.remove('hidden');
+          heroCmpEl.innerHTML = `
+            <span>Reportado*: <strong class="text-white">${fmtMoney(totalLiquidoRep)}</strong></span>
+            <span>·</span>
+            <span>Calculado App: <strong class="text-emerald-200">${fmtMoney(totalLiquidoApp)}</strong></span>
+            <span>·</span>
+            <span class="text-amber-300 font-bold">Dif: ${diffLiquidezTotal >= 0 ? '+' : ''}${fmtMoney(diffLiquidezTotal)}</span>
+          `;
+        } else {
+          heroCmpEl.classList.add('hidden');
+          heroCmpEl.innerHTML = '';
+        }
+      }
+
+      const renderHeroMiniCmp = (elId, hasDiff, repVal, appVal) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        if (!hasDiff) {
+          el.classList.add('hidden');
+          el.textContent = '';
+          return;
+        }
+        el.classList.remove('hidden');
+        el.textContent = `Rep: ${fmtMoney(repVal)} · App: ${fmtMoney(appVal)}`;
+      };
+
+      const renderKpiHeaderRecon = (elId, hasDiff, repVal, appVal, diffVal) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        if (!hasDiff) {
+          el.classList.add('hidden');
+          el.innerHTML = '';
+          return;
+        }
+        el.classList.remove('hidden');
+        el.innerHTML = `
+          <span class="text-slate-600 dark:text-slate-300">Rep: <strong>${fmtMoney(repVal)}</strong></span>
+          <span class="text-slate-400">·</span>
+          <span class="text-slate-600 dark:text-slate-300">App: <strong>${fmtMoney(appVal)}</strong></span>
+          <span class="text-slate-400">·</span>
+          ${fmtDiffChip(diffVal, true)}
+        `;
+      };
+
+      const hasBankDiff = ef.bankDiffList.length > 0;
+      const hasCashDiff = ef.cashDiffList.length > 0;
+      const hasFidDiff = pf.diffList.length > 0;
+      const hasTcDiff = tcSum.diffList.length > 0;
 
       setTxt('hero-kpi-cuentas', fmtMoney(ef.totalBancos));
-      setTxt('hero-kpi-cuentas-cmp', `Rep: ${ef.bankReportedCount > 0 ? fmtMoney(ef.totalBancosReportado) : 'Sin corte'} · App: ${fmtMoney(ef.totalBancosCalculado)}`);
+      renderHeroMiniCmp('hero-kpi-cuentas-cmp', hasBankDiff, ef.totalBancos, ef.totalBancosCalculado);
 
       setTxt('hero-kpi-efectivo', fmtMoney(ef.totalEfectivo));
-      setTxt('hero-kpi-efectivo-cmp', `Rep: ${ef.efectivoReportedCount > 0 ? fmtMoney(ef.totalEfectivoReportado) : 'Sin corte'} · App: ${fmtMoney(ef.totalEfectivoCalculado)}`);
+      renderHeroMiniCmp('hero-kpi-efectivo-cmp', hasCashDiff, ef.totalEfectivo, ef.totalEfectivoCalculado);
 
       setTxt('hero-kpi-fiducias', fmtMoney(pf.totalMercado));
-      setTxt('hero-kpi-fiducias-cmp', `Rep: ${pf.reportedCount > 0 ? fmtMoney(pf.totalReportado) : 'Sin val.'} · App: ${fmtMoney(pf.totalCalculado)}`);
+      renderHeroMiniCmp('hero-kpi-fiducias-cmp', hasFidDiff, pf.totalReportadoConFallback, pf.totalCalculado);
 
       setTxt('hero-kpi-tc', `-${fmtMoney(tcSum.totalDeuda)}`);
-      setTxt('hero-kpi-tc-cmp', `Rep: ${tcSum.reportedCount > 0 ? fmtMoney(tcSum.totalDeudaReportada) : 'Sin corte'} · App: ${fmtMoney(tcSum.totalDeudaCalculada)}`);
+      renderHeroMiniCmp('hero-kpi-tc-cmp', hasTcDiff, tcSum.totalDeuda, tcSum.totalDeudaCalculada);
 
-      // KPI 1 Header: Cuentas
+      // KPI 1 Header: Cuentas (muestra barra Rep/App/Dif solo si hay diferencias)
       setTxt('kpi-cuentas-consolidado', fmtMoney(ef.totalBancos));
       setTxt('kpi-cuentas-sub', `${ef.bankAccounts.length} cuenta(s) · ${ef.bankReportedCount}/${ef.bankAccounts.length} con corte`);
-      setHtml('kpi-cuentas-recon', `
-        <span class="text-slate-600 dark:text-slate-300">Rep: <strong>${ef.bankReportedCount > 0 ? fmtMoney(ef.totalBancosReportado) : 'Sin corte'}</strong></span>
-        <span class="text-slate-400">·</span>
-        <span class="text-slate-600 dark:text-slate-300">App: <strong>${fmtMoney(ef.totalBancosCalculado)}</strong></span>
-        <span class="text-slate-400">·</span>
-        ${fmtDiffChip(ef.totalBancosDiff, ef.bankReportedCount > 0)}
-      `);
+      renderKpiHeaderRecon('kpi-cuentas-recon', hasBankDiff, ef.totalBancos, ef.totalBancosCalculado, ef.totalBancosDiff);
 
       // KPI 2 Header: Efectivo
       setTxt('kpi-efectivo-consolidado', fmtMoney(ef.totalEfectivo));
       setTxt('kpi-efectivo-sub', `Ciclo: +${fmtMoney(ef.ingresosCiclo)} / −${fmtMoney(ef.gastosCiclo)}`);
-      setHtml('kpi-efectivo-recon', `
-        <span class="text-slate-600 dark:text-slate-300">Rep: <strong>${ef.efectivoReportedCount > 0 ? fmtMoney(ef.totalEfectivoReportado) : 'Sin corte'}</strong></span>
-        <span class="text-slate-400">·</span>
-        <span class="text-slate-600 dark:text-slate-300">App: <strong>${fmtMoney(ef.totalEfectivoCalculado)}</strong></span>
-        <span class="text-slate-400">·</span>
-        ${fmtDiffChip(ef.totalEfectivoDiff, ef.efectivoReportedCount > 0)}
-      `);
+      renderKpiHeaderRecon('kpi-efectivo-recon', hasCashDiff, ef.totalEfectivo, ef.totalEfectivoCalculado, ef.totalEfectivoDiff);
 
       // KPI 3 Header: Fiducias
       setTxt('kpi-fiducias-consolidado', fmtMoney(pf.totalMercado));
       setTxt('kpi-fiducias-sub', `${pf.fidDetails.length} encargo(s) · ${pf.weightedEa.toFixed(2)}% E.A. pond.`);
-      setHtml('kpi-fiducias-recon', `
-        <span class="text-slate-600 dark:text-slate-300">Rep: <strong>${pf.reportedCount > 0 ? fmtMoney(pf.totalReportado) : 'Sin val.'}</strong></span>
-        <span class="text-slate-400">·</span>
-        <span class="text-slate-600 dark:text-slate-300">App: <strong>${fmtMoney(pf.totalCalculado)}</strong></span>
-        <span class="text-slate-400">·</span>
-        ${fmtDiffChip(pf.totalDiffConciliacion, pf.reportedCount > 0)}
-      `);
+      renderKpiHeaderRecon('kpi-fiducias-recon', hasFidDiff, pf.totalReportadoConFallback, pf.totalCalculado, pf.totalDiffConciliacion);
 
       // KPI 4 Header: Tarjetas de Crédito
       setTxt('kpi-tc-consolidado', fmtMoney(tcSum.totalDeuda));
       setTxt('kpi-tc-sub', tcSum.details.length > 0
         ? `${tcSum.conDeudaCount} con saldo · ${tcSum.reportedCount}/${tcSum.details.length} con corte`
         : 'Sin tarjetas registradas');
-      setHtml('kpi-tc-recon', `
-        <span class="text-slate-600 dark:text-slate-300">Rep: <strong>${tcSum.reportedCount > 0 ? fmtMoney(tcSum.totalDeudaReportada) : 'Sin corte'}</strong></span>
-        <span class="text-slate-400">·</span>
-        <span class="text-slate-600 dark:text-slate-300">App: <strong>${fmtMoney(tcSum.totalDeudaCalculada)}</strong></span>
-        <span class="text-slate-400">·</span>
-        ${fmtDiffChip(tcSum.totalDiff, tcSum.reportedCount > 0)}
-      `);
+      renderKpiHeaderRecon('kpi-tc-recon', hasTcDiff, tcSum.totalDeuda, tcSum.totalDeudaCalculada, tcSum.totalDiff);
 
-      // Per-card potential differences alert strips
+      // Per-card potential differences alert strips (ocultas si no hay diferencias)
       const renderCardAlert = (elId, items, hintText) => {
         const el = document.getElementById(elId);
         if (!el) return;
@@ -4120,7 +4262,7 @@
       renderCardAlert('kpi-alert-fiducias', pf.diffList, 'Hay traslados/aportes posteriores a la última valoración reportada; actualiza con + Valoración cuando aparezca en extracto.');
       renderCardAlert('kpi-alert-tc', tcSum.diffList, 'Revisa consumos o pagos de TC pendientes de reflejarse en tu corte.');
 
-      // Global Potential Differences Alert Banner across ALL 4 pillars
+      // Global Potential Differences Alert Banner (solo visible cuando existan diferencias)
       const globalDiffBanner = document.getElementById('dashboard-diff-banner');
       if (globalDiffBanner) {
         const allDiffItems = [
@@ -4130,48 +4272,39 @@
           ...tcSum.diffList.map(x => Object.assign({ grupo: 'TC', cls: 'bg-rose-500/15 text-rose-800 dark:text-rose-200' }, x))
         ];
 
-        const missingReportsCount =
-          (ef.bankAccounts.length - ef.bankReportedCount) +
-          (pf.fidDetails.length - pf.reportedCount) +
-          (tcSum.details.length - tcSum.reportedCount);
-
-        if (allDiffItems.length > 0) {
+        const { orphanSubRowIds } = getPocketBatchIntegrity();
+        if (allDiffItems.length > 0 || orphanSubRowIds.size > 0) {
           globalDiffBanner.classList.remove('hidden');
           globalDiffBanner.className = 'rounded-2xl p-3.5 border border-amber-300/80 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/30 text-xs space-y-2';
           globalDiffBanner.innerHTML = `
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-200">
                 <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
-                <span>Potenciales diferencias entre Reportado y Calculado App (${allDiffItems.length})</span>
+                <span>${allDiffItems.length > 0 ? `Potenciales diferencias entre Reportado y Calculado App (${allDiffItems.length})` : `Se detectaron ${orphanSubRowIds.size} sub-movimiento(s) huérfano(s) ignorados`}</span>
               </div>
               <div class="flex flex-wrap gap-1">
+                ${orphanSubRowIds.size > 0 ? `<button type="button" onclick="cleanOrphanPocketSubRows()" class="px-2 py-1 rounded-lg bg-slate-800 text-white text-[10px] font-bold">Limpiar ${orphanSubRowIds.size} huérfano(s)</button>` : ''}
                 ${ef.bankDiffList.length > 0 ? `<button type="button" onclick="openSaldoCorteModal('Cuenta')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">+ Corte Cuenta</button>` : ''}
                 ${pf.diffList.length > 0 ? `<button type="button" onclick="openValoracionModal()" class="px-2 py-1 rounded-lg bg-sky-600 text-white text-[10px] font-bold">+ Valoración FIC</button>` : ''}
                 ${tcSum.diffList.length > 0 ? `<button type="button" onclick="openSaldoCorteModal('Tarjeta')" class="px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold">+ Saldo TC</button>` : ''}
                 ${ef.cashDiffList.length > 0 ? `<button type="button" onclick="openSaldoCorteModal('Efectivo')" class="px-2 py-1 rounded-lg bg-amber-600 text-white text-[10px] font-bold">+ Corte Efectivo</button>` : ''}
               </div>
             </div>
-            <div class="flex flex-wrap gap-1.5 tabular-nums">
+            ${allDiffItems.length > 0 ? `<div class="flex flex-wrap gap-1.5 tabular-nums">
               ${allDiffItems.map(d => `
-                <span class="px-2 py-1 rounded-lg text-[11px] font-medium ${d.cls}">
-                  <strong>${esc(d.grupo)}:</strong> ${esc(d.nombre)} · Rep ${fmtMoney(d.reportado)} vs App ${fmtMoney(d.calculado)} (<strong>${d.diff >= 0 ? '+' : ''}${fmtMoney(d.diff)}</strong>)
-                </span>
+                <button type="button" onclick="inspectProductMovements('${esc(d.id || '')}')" title="Ver movimientos que afectan a ${esc(d.nombre)}" class="text-left px-2 py-1 rounded-lg text-[11px] font-medium hover:opacity-85 transition cursor-pointer ${d.cls}">
+                  <strong>${esc(d.grupo)}:</strong> ${esc(d.nombre)} · Rep ${fmtMoney(d.reportado)} vs App ${fmtMoney(d.calculado)} (<strong>${d.diff >= 0 ? '+' : ''}${fmtMoney(d.diff)}</strong>) <span class="underline text-[10px] ml-0.5">Ver movs</span>
+                </button>
               `).join('')}
-            </div>
-          `;
-        } else if (ef.bankReportedCount + pf.reportedCount + tcSum.reportedCount + ef.efectivoReportedCount > 0) {
-          globalDiffBanner.classList.remove('hidden');
-          globalDiffBanner.className = 'rounded-2xl px-3.5 py-2.5 border border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/70 dark:bg-emerald-950/25 text-xs flex flex-wrap items-center justify-between gap-2 text-emerald-800 dark:text-emerald-200';
-          globalDiffBanner.innerHTML = `
-            <span class="font-semibold">✓ Todos los saldos reportados (Cuentas, Efectivo, Fiducias y TC) cuadran en $0 con los cálculos de la app.</span>
-            ${missingReportsCount > 0 ? `<span class="text-[11px] text-slate-500 dark:text-slate-400">${missingReportsCount} instrumento(s) aún sin corte reportado.</span>` : ''}
+            </div>` : ''}
           `;
         } else {
           globalDiffBanner.classList.add('hidden');
+          globalDiffBanner.innerHTML = '';
         }
       }
 
-      // 1. Detalle Cuentas Bancarias debajo del KPI Cuentas (siempre muestra Reportado y App)
+      // 1. Detalle Cuentas Bancarias (muestra Rep/App/Dif solo cuando exista diferencia)
       const flujoSumList = document.getElementById('flujo-cuentas-summary-list');
       if (flujoSumList) {
         if (ef.bankAccounts.length === 0) {
@@ -4179,8 +4312,9 @@
         } else {
           flujoSumList.innerHTML = ef.bankAccounts.map(c => {
             const accDiff = c.usaReportado ? (c.saldoReportado - c.saldoCalculado) : 0;
+            const diffBar = renderDiffComparisonBar(c.saldoReportado, c.saldoCalculado, accDiff, c.usaReportado);
             return `
-              <div class="py-2 space-y-1">
+              <div class="py-2 ${diffBar ? 'space-y-1' : ''}">
                 <div class="flex items-center justify-between gap-2">
                   <div class="min-w-0">
                     <div class="flex items-center gap-1 flex-wrap">
@@ -4193,25 +4327,22 @@
                   </div>
                   <strong class="shrink-0 ${c.saldoActual >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${fmtMoney(c.saldoActual)}</strong>
                 </div>
-                <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/40 px-2 py-1 rounded-lg">
-                  <span>Rep: <strong class="text-slate-700 dark:text-slate-200">${c.usaReportado ? fmtMoney(c.saldoReportado) : 'Sin corte'}</strong></span>
-                  <span>App: <strong class="text-slate-700 dark:text-slate-200">${fmtMoney(c.saldoCalculado)}</strong></span>
-                  <span>${fmtDiffChip(accDiff, c.usaReportado)}</span>
-                </div>
+                ${diffBar}
               </div>
             `;
           }).join('');
         }
       }
 
-      // 2. Detalle Efectivo debajo del KPI Efectivo (siempre muestra Reportado y App)
+      // 2. Detalle Efectivo (muestra Rep/App/Dif solo cuando exista diferencia)
       const flujoEfList = document.getElementById('flujo-efectivo-summary-list');
       if (flujoEfList) {
         const efRows = [];
         ef.cashAccounts.forEach(c => {
           const d = c.usaReportado ? (c.saldoReportado - c.saldoCalculado) : 0;
+          const diffBar = renderDiffComparisonBar(c.saldoReportado, c.saldoCalculado, d, c.usaReportado);
           efRows.push(`
-            <div class="py-2 space-y-1">
+            <div class="py-2 ${diffBar ? 'space-y-1' : ''}">
               <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <span class="font-bold truncate">${esc(c.nombre)}</span>
@@ -4220,19 +4351,16 @@
                 </div>
                 <strong class="shrink-0 ${c.saldoActual >= 0 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-500'}">${fmtMoney(c.saldoActual)}</strong>
               </div>
-              <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/40 px-2 py-1 rounded-lg">
-                <span>Rep: <strong class="text-slate-700 dark:text-slate-200">${c.usaReportado ? fmtMoney(c.saldoReportado) : 'Sin corte'}</strong></span>
-                <span>App: <strong class="text-slate-700 dark:text-slate-200">${fmtMoney(c.saldoCalculado)}</strong></span>
-                <span>${fmtDiffChip(d, c.usaReportado)}</span>
-              </div>
+              ${diffBar}
             </div>
           `);
         });
 
         const sinCtaDiff = ef.sinCuentaUsaReportado ? (ef.sinCuentaReportado - ef.saldoSinCuenta) : 0;
         if (ef.cashAccounts.length === 0 || ef.saldoSinCuenta !== 0 || ef.sinCuentaUsaReportado) {
+          const sinCtaBar = renderDiffComparisonBar(ef.sinCuentaReportado, ef.saldoSinCuenta, sinCtaDiff, ef.sinCuentaUsaReportado);
           efRows.push(`
-            <div class="py-2 space-y-1">
+            <div class="py-2 ${sinCtaBar ? 'space-y-1' : ''}">
               <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <span class="font-bold">Efectivo en mano</span>
@@ -4241,11 +4369,7 @@
                 </div>
                 <strong class="${ef.sinCuentaPrioritario >= 0 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-500'}">${fmtMoney(ef.sinCuentaPrioritario)}</strong>
               </div>
-              <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/40 px-2 py-1 rounded-lg">
-                <span>Rep: <strong class="text-slate-700 dark:text-slate-200">${ef.sinCuentaUsaReportado ? fmtMoney(ef.sinCuentaReportado) : 'Sin corte'}</strong></span>
-                <span>App: <strong class="text-slate-700 dark:text-slate-200">${fmtMoney(ef.saldoSinCuenta)}</strong></span>
-                <span>${fmtDiffChip(sinCtaDiff, ef.sinCuentaUsaReportado)}</span>
-              </div>
+              ${sinCtaBar}
             </div>
           `);
         }
@@ -4267,7 +4391,7 @@
         flujoEfList.innerHTML = efRows.join('');
       }
 
-      // 3. Detalle Fiducias debajo del KPI Fiducias (siempre muestra Reportado, App y Diferencia)
+      // 3. Detalle Fiducias (muestra Rep/App/Dif solo cuando exista diferencia)
       const flujoFidList = document.getElementById('flujo-fiducias-summary-list');
       if (flujoFidList) {
         if (pf.fidDetails.length === 0) {
@@ -4275,8 +4399,9 @@
         } else {
           flujoFidList.innerHTML = pf.fidDetails.map(f => {
             const hasPostMovs = Math.abs(f.diffConciliacion) >= 1;
+            const diffBar = renderDiffComparisonBar(f.saldoReportado, f.saldoCalculado, f.diffConciliacion, f.usaReportado);
             return `
-              <div class="py-2 space-y-1">
+              <div class="py-2 ${diffBar ? 'space-y-1' : ''}">
                 <div class="flex items-center justify-between gap-2">
                   <div class="min-w-0">
                     <div class="flex items-center gap-1 flex-wrap">
@@ -4292,44 +4417,39 @@
                   </div>
                   <strong class="shrink-0 text-sky-700 dark:text-sky-300">${fmtMoney(f.saldoMercado)}</strong>
                 </div>
-                <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/40 px-2 py-1 rounded-lg">
-                  <span>Rep: <strong class="text-slate-700 dark:text-slate-200">${f.usaReportado ? fmtMoney(f.saldoReportado) : 'Sin val.'}</strong></span>
-                  <span>App: <strong class="text-slate-700 dark:text-slate-200">${fmtMoney(f.saldoCalculado)}</strong></span>
-                  <span>${fmtDiffChip(f.diffConciliacion, f.usaReportado)}</span>
-                </div>
+                ${diffBar}
               </div>
             `;
           }).join('');
         }
       }
 
-      // 4. Detalle Tarjetas de Crédito debajo del KPI Deuda TC (siempre muestra Reportado y App)
+      // 4. Detalle Tarjetas de Crédito (muestra Rep/App/Dif solo cuando exista diferencia)
       const flujoTcList = document.getElementById('flujo-tarjetas-summary-list');
       if (flujoTcList) {
         if (tcSum.details.length === 0) {
           flujoTcList.innerHTML = `<div class="py-2.5 text-xs text-slate-400">Sin tarjetas de crédito registradas.</div>`;
         } else {
-          flujoTcList.innerHTML = tcSum.details.map(tc => `
-            <div class="py-2 space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1 flex-wrap">
-                    <span class="font-bold truncate">${esc(tc.nombre)}</span>
-                    ${tc.usaReportado
-                      ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-300">Reportado</span>`
-                      : `<span class="text-[9px] font-medium px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400">Solo App</span>`}
+          flujoTcList.innerHTML = tcSum.details.map(tc => {
+            const diffBar = renderDiffComparisonBar(tc.deudaReportada, tc.deudaCalculada, tc.diff, tc.usaReportado);
+            return `
+              <div class="py-2 ${diffBar ? 'space-y-1' : ''}">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1 flex-wrap">
+                      <span class="font-bold truncate">${esc(tc.nombre)}</span>
+                      ${tc.usaReportado
+                        ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-300">Reportado</span>`
+                        : `<span class="text-[9px] font-medium px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400">Solo App</span>`}
+                    </div>
+                    <div class="text-[10px] text-slate-400">${esc(tc.titular)}${tc.usaReportado && tc.fechaReporte ? ` · ${esc(tc.fechaReporte)}` : ''}</div>
                   </div>
-                  <div class="text-[10px] text-slate-400">${esc(tc.titular)}${tc.usaReportado && tc.fechaReporte ? ` · ${esc(tc.fechaReporte)}` : ''}</div>
+                  <strong class="shrink-0 ${tc.deudaMostrar > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${fmtMoney(tc.deudaMostrar)}</strong>
                 </div>
-                <strong class="shrink-0 ${tc.deudaMostrar > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${fmtMoney(tc.deudaMostrar)}</strong>
+                ${diffBar}
               </div>
-              <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/40 px-2 py-1 rounded-lg">
-                <span>Rep: <strong class="text-slate-700 dark:text-slate-200">${tc.usaReportado ? fmtMoney(tc.deudaReportada) : 'Sin corte'}</strong></span>
-                <span>App: <strong class="text-slate-700 dark:text-slate-200">${fmtMoney(tc.deudaCalculada)}</strong></span>
-                <span>${fmtDiffChip(tc.diff, tc.usaReportado)}</span>
-              </div>
-            </div>
-          `).join('');
+            `;
+          }).join('');
         }
       }
 
@@ -5243,10 +5363,12 @@
                 </strong>
               </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 px-2.5 py-1.5 rounded-xl tabular-nums">
-              <span>Reportado: <strong>${f.usaReportado ? fmtMoney(f.saldoReportado) : 'Sin val.'}</strong> · App: <strong>${fmtMoney(f.saldoCalculado)}</strong> · ${fmtDiffChip(f.diffConciliacion, f.usaReportado)}</span>
-              <span class="text-slate-400">${esc(f.lastDate)}</span>
-            </div>
+            ${f.usaReportado && Math.abs(f.diffConciliacion) >= 1
+              ? `<div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400 bg-amber-50/75 dark:bg-amber-950/25 border border-amber-200/60 dark:border-amber-900/40 px-2.5 py-1.5 rounded-xl tabular-nums">
+                  <span>Rep: <strong>${fmtMoney(f.saldoReportado)}</strong> · App: <strong>${fmtMoney(f.saldoCalculado)}</strong> · ${fmtDiffChip(f.diffConciliacion, true)}</span>
+                  <span class="text-slate-400">${esc(f.lastDate)}</span>
+                </div>`
+              : `<div class="text-[10px] text-slate-400">Última valoración: ${esc(f.lastDate)}</div>`}
           </div>
         `).join('');
       }
@@ -5421,35 +5543,227 @@
     // -------------------------------------------------------------------------
     // RENDER TAB 4: MOVIMIENTOS & CONFIG
     // -------------------------------------------------------------------------
+    function shiftIsoDays(baseIso, deltaDays) {
+      const d = parseLocalDate(baseIso || todayIso());
+      d.setDate(d.getDate() + deltaDays);
+      return toIsoDateLocal(d);
+    }
+
+    function syncMovDateInputsVisibility() {
+      const mode = document.getElementById('mov-filter-date-mode')?.value || 'cycle';
+      const exactWrap = document.getElementById('mov-date-exact-wrap');
+      const rangeWrap = document.getElementById('mov-date-range-wrap');
+      if (exactWrap) exactWrap.classList.toggle('hidden', mode !== 'exact');
+      if (rangeWrap) rangeWrap.classList.toggle('hidden', mode !== 'range');
+    }
+
+    function handleMovDateModeChange() {
+      const mode = document.getElementById('mov-filter-date-mode')?.value || 'cycle';
+      const exactInp = document.getElementById('mov-filter-date-exact');
+      const fromInp = document.getElementById('mov-filter-date-from');
+      const toInp = document.getElementById('mov-filter-date-to');
+
+      if (mode === 'exact' && exactInp && !exactInp.value) {
+        exactInp.value = todayIso();
+      } else if (mode === 'range' && fromInp && toInp && !fromInp.value && !toInp.value) {
+        const range = getPeriodRange(selectedMonth);
+        fromInp.value = range.startIso;
+        toInp.value = range.endIso;
+      }
+      syncMovDateInputsVisibility();
+      renderMovimientosList();
+    }
+
+    function applyMovDatePreset(preset) {
+      const modeSel = document.getElementById('mov-filter-date-mode');
+      const exactInp = document.getElementById('mov-filter-date-exact');
+      const fromInp = document.getElementById('mov-filter-date-from');
+      const toInp = document.getElementById('mov-filter-date-to');
+      const today = todayIso();
+
+      if (preset === 'today') {
+        if (modeSel) modeSel.value = 'exact';
+        if (exactInp) exactInp.value = today;
+      } else if (preset === '7d') {
+        if (modeSel) modeSel.value = 'range';
+        if (fromInp) fromInp.value = shiftIsoDays(today, -6);
+        if (toInp) toInp.value = today;
+      } else if (preset === '30d') {
+        if (modeSel) modeSel.value = 'range';
+        if (fromInp) fromInp.value = shiftIsoDays(today, -29);
+        if (toInp) toInp.value = today;
+      } else {
+        if (modeSel) modeSel.value = 'cycle';
+      }
+      syncMovDateInputsVisibility();
+      renderMovimientosList();
+    }
+
+    function resetMovFilters() {
+      const srch = document.getElementById('mov-search-input');
+      const secSel = document.getElementById('mov-filter-seccion');
+      const ctaSel = document.getElementById('mov-filter-cuenta');
+      const modeSel = document.getElementById('mov-filter-date-mode');
+      const exactInp = document.getElementById('mov-filter-date-exact');
+      const fromInp = document.getElementById('mov-filter-date-from');
+      const toInp = document.getElementById('mov-filter-date-to');
+
+      if (srch) srch.value = '';
+      if (secSel) secSel.value = 'ALL';
+      if (ctaSel) ctaSel.value = 'ALL';
+      if (modeSel) modeSel.value = 'cycle';
+      if (exactInp) exactInp.value = '';
+      if (fromInp) fromInp.value = '';
+      if (toInp) toInp.value = '';
+      syncMovDateInputsVisibility();
+      renderMovimientosList();
+    }
+
+    function inspectProductMovements(productId) {
+      switchTab('ajustes');
+      switchAjustesSubtab('movs');
+      populateFilterCuentaSelect();
+      const sel = document.getElementById('mov-filter-cuenta');
+      const secSel = document.getElementById('mov-filter-seccion');
+      const srch = document.getElementById('mov-search-input');
+      const modeSel = document.getElementById('mov-filter-date-mode');
+      if (secSel) secSel.value = 'ALL';
+      if (srch) srch.value = '';
+      if (modeSel) modeSel.value = 'cycle';
+      syncMovDateInputsVisibility();
+      if (sel && productId && [...sel.options].some(o => o.value === productId)) {
+        sel.value = productId;
+      } else if (sel && productId === 'efectivo_general') {
+        sel.value = '__EFECTIVO__';
+      }
+      renderMovimientosList();
+    }
+
     function populateFilterCuentaSelect() {
       const sel = document.getElementById('mov-filter-cuenta');
       if (!sel) return;
       const cur = sel.value || 'ALL';
-      sel.innerHTML = `<option value="ALL">Todas las cuentas</option>` +
-        state.cuentas.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
-      sel.value = cur;
+      const ctas = (state.cuentas || []).filter(c => c.estado !== 'Archivada');
+      const fids = (state.fiducias || []).filter(f => f.estado !== 'Cerrada');
+      const tcs = (state.tarjetas_credito || []).filter(t => t.estado !== 'Cerrada');
+
+      let html = `<option value="ALL">Todos los productos</option>`;
+      html += `<option value="__EFECTIVO__">Efectivo (sin cuenta bancaria)</option>`;
+      if (ctas.length > 0) {
+        html += `<optgroup label="Cuentas Bancarias">` + ctas.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('') + `</optgroup>`;
+      }
+      if (fids.length > 0) {
+        html += `<optgroup label="Fiducias (FICs)">` + fids.map(f => `<option value="${f.id}">${esc(f.nombre)}</option>`).join('') + `</optgroup>`;
+      }
+      if (tcs.length > 0) {
+        html += `<optgroup label="Tarjetas de Crédito">` + tcs.map(t => `<option value="${t.id}">TC ${esc(t.nombre)}</option>`).join('') + `</optgroup>`;
+      }
+      sel.innerHTML = html;
+      sel.value = [...sel.options].some(o => o.value === cur) ? cur : 'ALL';
     }
 
     function renderMovimientosList() {
       const search = (document.getElementById('mov-search-input')?.value || '').toLowerCase();
       const secFilter = document.getElementById('mov-filter-seccion')?.value || 'ALL';
       const ctaFilter = document.getElementById('mov-filter-cuenta')?.value || 'ALL';
+      const dateMode = document.getElementById('mov-filter-date-mode')?.value || 'cycle';
+      const exactDate = normDateIso(document.getElementById('mov-filter-date-exact')?.value || '');
+      let fromDate = normDateIso(document.getElementById('mov-filter-date-from')?.value || '');
+      let toDate = normDateIso(document.getElementById('mov-filter-date-to')?.value || '');
+      if (fromDate && toDate && fromDate > toDate) {
+        const tmp = fromDate;
+        fromDate = toDate;
+        toDate = tmp;
+      }
+
+      syncMovDateInputsVisibility();
+
+      const clearBtn = document.getElementById('mov-clear-filters-btn');
+      if (clearBtn) {
+        const hasAnyFilter = Boolean(search || secFilter !== 'ALL' || ctaFilter !== 'ALL' || dateMode !== 'cycle');
+        clearBtn.classList.toggle('hidden', !hasAnyFilter);
+      }
+
       const listEl = document.getElementById('movimientos-full-list');
       if (!listEl) return;
 
+      const { orphanSubRowIds } = getPocketBatchIntegrity();
+      const fidIdSetFilter = new Set((state.fiducias || []).map(f => f.id));
+      const filteringByFid = fidIdSetFilter.has(ctaFilter);
+
+      const matchesDateFilter = (m) => {
+        if (dateMode === 'all') return true;
+        if (dateMode === 'cycle') return isMovementInPeriod(m, selectedMonth);
+        const dt = normDateIso(m.fecha_iso);
+        if (!dt) return false;
+        if (dateMode === 'exact') {
+          return exactDate ? dt === exactDate : true;
+        }
+        if (dateMode === 'range') {
+          if (fromDate && dt < fromDate) return false;
+          if (toDate && dt > toDate) return false;
+          return true;
+        }
+        return isMovementInPeriod(m, selectedMonth);
+      };
+
       const filtered = state.movimientos
         .filter(m => {
-          const isPocketSubRow = m.seccion === 'Aporte Ahorro/Fiducia' && String(m.descripcion || '').includes('[Bolsillo:') && !m.cuenta_id;
-          return !isPocketSubRow || search.length > 0;
+          const isSub = isPocketSubRowMov(m);
+          return !isSub || search.length > 0 || filteringByFid || orphanSubRowIds.has(m.id);
         })
-        .filter(m => isMovementInPeriod(m, selectedMonth))
+        .filter(matchesDateFilter)
         .filter(m => secFilter === 'ALL' || m.seccion === secFilter)
-        .filter(m => ctaFilter === 'ALL' || m.cuenta_id === ctaFilter || m.cuenta_destino_id === ctaFilter)
+        .filter(m => {
+          if (ctaFilter === 'ALL') return true;
+          if (ctaFilter === '__EFECTIVO__') return m.medio_pago === 'Efectivo' && !String(m.cuenta_id || '').trim();
+          if (filteringByFid) {
+            if (m.seccion === 'Transferencia entre Cuentas') {
+              return m.cuenta_id === ctaFilter || m.cuenta_destino_id === ctaFilter;
+            }
+            return m.fiducia_id === ctaFilter || m.cuenta_id === ctaFilter || m.cuenta_destino_id === ctaFilter;
+          }
+          return m.cuenta_id === ctaFilter || m.cuenta_destino_id === ctaFilter;
+        })
         .filter(m => !search || `${m.categoria} ${m.subcategoria} ${m.descripcion} ${m.responsable}`.toLowerCase().includes(search))
-        .sort((a, b) => String(b.fecha_iso).localeCompare(String(a.fecha_iso)));
+        .sort((a, b) => String(b.fecha_iso).localeCompare(String(a.fecha_iso)) || (extractRecordTimestamp(b) - extractRecordTimestamp(a)));
+
+      // Summary bar (period/range label + count + totals)
+      const summaryEl = document.getElementById('mov-filter-summary');
+      if (summaryEl) {
+        let rangeDesc = `Ciclo: ${getPeriodRange(selectedMonth).fullLabel}`;
+        if (dateMode === 'exact') rangeDesc = exactDate ? `Fecha: ${exactDate}` : 'Fecha exacta (sin elegir)';
+        else if (dateMode === 'range') {
+          if (fromDate && toDate) rangeDesc = `Rango: ${fromDate} a ${toDate}`;
+          else if (fromDate) rangeDesc = `Desde: ${fromDate}`;
+          else if (toDate) rangeDesc = `Hasta: ${toDate}`;
+          else rangeDesc = 'Rango: todas las fechas';
+        } else if (dateMode === 'all') {
+          rangeDesc = 'Todo el historial';
+        }
+
+        let sumIn = 0;
+        let sumOut = 0;
+        filtered.forEach(m => {
+          if (orphanSubRowIds.has(m.id)) return;
+          if (isPocketSubRowMov(m) && !filteringByFid) return;
+          const amt = Math.abs(num(m.monto));
+          if (m.seccion === 'Ingreso' || m.seccion === 'Retiro Ahorro/Fiducia') sumIn += amt;
+          else if (m.seccion === 'Gasto Mensual' || m.seccion === 'Transferencia/Pago TC') sumOut += amt;
+          else if (m.seccion === 'Aporte Ahorro/Fiducia') {
+            if (num(m.monto) >= 0) sumOut += amt;
+            else sumIn += amt;
+          }
+        });
+
+        summaryEl.innerHTML = `
+          <span><strong>${filtered.length}</strong> mov. · ${esc(rangeDesc)}</span>
+          ${filtered.length > 0 ? `<span>Entradas: <strong class="text-emerald-600 dark:text-emerald-400">+${fmtMoney(sumIn)}</strong> · Salidas: <strong class="text-rose-600 dark:text-rose-400">−${fmtMoney(sumOut)}</strong></span>` : ''}
+        `;
+      }
 
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200/80 dark:border-slate-800">No hay movimientos registrados para este mes/filtro.</div>`;
+        listEl.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200/80 dark:border-slate-800">No hay movimientos registrados para este criterio de fecha o filtro.</div>`;
         return;
       }
 
@@ -5485,6 +5799,7 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-xs font-bold truncate">${esc(m.descripcion || m.subcategoria || m.categoria)}</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">${esc(m.seccion)}</span>
+                ${orphanSubRowIds.has(m.id) ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold">Sub-mov. huérfano (ignorado)</span>` : (isPocketSubRowMov(m) ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-semibold">Bolsillo</span>` : '')}
               </div>
               <div class="text-[11px] text-slate-400 mt-0.5">
                 ${esc(m.fecha_iso)} · ${esc(m.categoria)}${ctaLabel ? ` · <strong>${esc(ctaLabel)}</strong>` : ''} · ${esc(m.responsable)}
@@ -5709,11 +6024,22 @@
       }
 
       // 1. Linkage box (Bolsillo / Fiducia): hidden on Entre Cuentas and Pago Tarjeta TC
+      // Limpia campos ocultos para evitar contaminación cruzada entre productos al cambiar sección
       const linkageBox = document.getElementById('qm-linkage-box');
       const singleLink = document.getElementById('qm-single-linkage');
       const multiBox = document.getElementById('qm-multi-aporte-box');
       if (linkageBox) {
         linkageBox.classList.toggle('hidden', isTransfer || isPagoTc);
+      }
+      if (isTransfer || isPagoTc || sec === 'Ingreso' || sec === 'Gasto Mensual') {
+        const modEl = document.getElementById('qm-modulo-id');
+        const fidEl = document.getElementById('qm-fiducia-id');
+        if (modEl) modEl.value = '';
+        if (fidEl) fidEl.value = '';
+      }
+      if (sec === 'Ingreso' || sec === 'Gasto Mensual' || sec === 'Retiro Ahorro/Fiducia') {
+        const destEl = document.getElementById('qm-cuenta-destino-id');
+        if (destEl) destEl.value = '';
       }
       if (singleLink && multiBox) {
         singleLink.classList.toggle('hidden', isAporte);
@@ -6169,6 +6495,10 @@
 
         if (assignedPockets.length > 0) {
           // 1. Single consolidated cashflow movement for the net amount (+ aporte / - retiro)
+          // Nunca asignar una fiducia en cuenta_destino_id del padre cuando ya existen sub-filas [Bolsillo:...] por fiducia
+          const fidIdSetSave = new Set((state.fiducias || []).map(f => f.id));
+          const safeGlobalCuentaId = fidIdSetSave.has(cuentaId) ? '' : cuentaId;
+          const safeGlobalDestId = (globalMonto < 0 && !fidIdSetSave.has(cuentaDestId)) ? cuentaDestId : '';
           const globalMov = {
             id: uid('mov'),
             fecha_iso: fecha,
@@ -6184,8 +6514,8 @@
             origen: 'Manual',
             modulo_meta_id: '',
             fiducia_id: '',
-            cuenta_id: cuentaId,
-            cuenta_destino_id: cuentaDestId,
+            cuenta_id: safeGlobalCuentaId,
+            cuenta_destino_id: safeGlobalDestId,
             hash_dedup: buildDedupHash(fecha, globalMonto, `${desc}|${batchId}`),
             created_at: createdAt
           };
@@ -6252,19 +6582,55 @@
       }
       const desc = rawDesc || sub;
 
-      let resolvedFidId = document.getElementById('qm-fiducia-id').value || '';
-      let resolvedModId = document.getElementById('qm-modulo-id').value || '';
+      if (currentQmSection === 'Transferencia entre Cuentas' && cuentaId && cuentaDestId && cuentaId === cuentaDestId) {
+        showToast('El origen y el destino de la transferencia no pueden ser el mismo producto', 'error');
+        return;
+      }
+
+      const existingMov = existingId ? state.movimientos.find(x => x.id === existingId) : null;
+      const fidIdSetStrict = new Set((state.fiducias || []).map(f => f.id));
+      let resolvedFidId = '';
+      let resolvedModId = '';
+      let finalCuentaId = cuentaId;
+      let finalCuentaDestId = cuentaDestId;
+
       if (currentQmSection === 'Transferencia entre Cuentas') {
         const destFid = (state.fiducias || []).find(f => f.id === cuentaDestId);
         const origFid = (state.fiducias || []).find(f => f.id === cuentaId);
-        if (!resolvedFidId) {
-          if (destFid && !origFid) resolvedFidId = destFid.id;
-          else if (origFid && !destFid) resolvedFidId = origFid.id;
-        }
-        if (!resolvedModId && (destFid || origFid) && sub) {
-          const matchedMod = (state.modulos || []).find(m => m.estado !== 'Archivado' && normMatchText(m.nombre) === normMatchText(sub));
+        // Siempre recalcular estrictamente desde origen/destino, nunca arrastrar fiducia_id de otro producto
+        if (destFid && !origFid) resolvedFidId = destFid.id;
+        else if (origFid && !destFid) resolvedFidId = origFid.id;
+        else resolvedFidId = '';
+
+        if (resolvedFidId && sub) {
+          const matchedMod = (state.modulos || []).find(
+            m => m.estado !== 'Archivado' &&
+              normMatchText(m.nombre) === normMatchText(sub) &&
+              (!m.fiducia_id || m.fiducia_id === resolvedFidId)
+          );
           if (matchedMod) resolvedModId = matchedMod.id;
         }
+      } else if (currentQmSection === 'Aporte Ahorro/Fiducia' || currentQmSection === 'Retiro Ahorro/Fiducia') {
+        resolvedModId = document.getElementById('qm-modulo-id').value || '';
+        resolvedFidId = document.getElementById('qm-fiducia-id').value || '';
+        if (resolvedModId && !resolvedFidId) {
+          const mObj = (state.modulos || []).find(m => m.id === resolvedModId);
+          if (mObj && mObj.fiducia_id) resolvedFidId = mObj.fiducia_id;
+        }
+        if (currentQmSection === 'Aporte Ahorro/Fiducia' && resolvedFidId && fidIdSetStrict.has(finalCuentaDestId) && finalCuentaDestId !== resolvedFidId) {
+          finalCuentaDestId = '';
+        }
+        if (currentQmSection === 'Retiro Ahorro/Fiducia') {
+          finalCuentaDestId = '';
+        }
+      } else if (currentQmSection === 'Transferencia/Pago TC') {
+        resolvedFidId = '';
+        resolvedModId = '';
+      } else {
+        // Ingreso / Gasto Mensual: jamás contaminan fiducias, bolsillos ni cuenta_destino_id
+        resolvedFidId = '';
+        resolvedModId = '';
+        finalCuentaDestId = '';
       }
 
       const mov = {
@@ -6279,13 +6645,13 @@
         monto: monto,
         responsable,
         medio_pago: medioPago,
-        origen: 'Manual',
+        origen: existingMov ? (existingMov.origen || 'Manual') : 'Manual',
         modulo_meta_id: resolvedModId,
         fiducia_id: resolvedFidId,
-        cuenta_id: cuentaId,
-        cuenta_destino_id: cuentaDestId,
+        cuenta_id: finalCuentaId,
+        cuenta_destino_id: finalCuentaDestId,
         hash_dedup: buildDedupHash(fecha, monto, desc),
-        created_at: new Date().toISOString()
+        created_at: (existingMov && existingMov.created_at) ? existingMov.created_at : new Date().toISOString()
       };
 
       const idx = state.movimientos.findIndex(x => x.id === mov.id);
@@ -6300,10 +6666,19 @@
     }
 
     function deleteMovimiento(id) {
-      state.movimientos = state.movimientos.filter(m => m.id !== id);
-      enqueueSync('delete_movimiento', { id });
+      const { childIdsByParent } = getPocketBatchIntegrity();
+      const childIds = childIdsByParent.get(id) || [];
+      const idsToDelete = new Set([id, ...childIds]);
+
+      state.movimientos = state.movimientos.filter(m => !idsToDelete.has(m.id));
+      idsToDelete.forEach(delId => enqueueSync('delete_movimiento', { id: delId }));
       renderAll();
-      showToast('Movimiento eliminado', 'info');
+      showToast(
+        childIds.length > 0
+          ? `Movimiento y ${childIds.length} distribución(es) de bolsillo eliminados`
+          : 'Movimiento eliminado',
+        'info'
+      );
     }
 
     // --- Ingreso Plan Modal ---
@@ -9344,9 +9719,7 @@
                 <span class="text-xs font-bold truncate">${esc(tc.nombre)}</span>
                 <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-semibold">${esc(tc.titular)}</span>
               </div>
-              <div class="text-[10px] text-slate-500 mt-0.5 tabular-nums">
-                Rep: <strong>${tcCorte ? fmtMoney(tcCorte.saldo) : 'Sin corte'}</strong> · App: <strong>${fmtMoney(st.deudaActual)}</strong> · ${fmtDiffChip(tcDiff, Boolean(tcCorte))}
-              </div>
+              ${tcCorte && Math.abs(tcDiff) >= 1 ? `<div class="text-[10px] text-slate-500 mt-0.5 tabular-nums">Rep: <strong>${fmtMoney(tcCorte.saldo)}</strong> · App: <strong>${fmtMoney(st.deudaActual)}</strong> · ${fmtDiffChip(tcDiff, true)}</div>` : ''}
               <div class="text-[10px] text-slate-400 mt-0.5 tabular-nums">
                 Inicial: ${fmtMoney(st.deudaInicial)} · Consumos: +${fmtMoney(st.consumos)} · Pagos: -${fmtMoney(st.pagos)}
                 ${st.cupo > 0 ? ` · Cupo disp.: ${fmtMoney(cupoDisp)}` : ''}
