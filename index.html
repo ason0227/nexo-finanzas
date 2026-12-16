@@ -286,46 +286,136 @@
     <!-- =================================================================== -->
     <section id="tab-flujo" class="space-y-4">
 
-      <!-- PATRIMONIO LÍQUIDO CONSOLIDADO (CUENTAS + FIDUCIAS) -->
+      <!-- HERO CONSOLIDADO: LIQUIDEZ NETA (CUENTAS + EFECTIVO + FIDUCIAS - DEUDA TC) -->
       <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white rounded-2xl p-4 shadow-md space-y-3">
-        <div class="flex items-start justify-between gap-2">
+        <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <span class="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold">Liquidez Consolidada Total (Cuentas + Fiducias)</span>
-            <div id="kpi-patrimonio-liquido" class="text-2xl font-extrabold tabular-nums mt-0.5">$0</div>
+            <span class="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold">Liquidez Neta Consolidada</span>
+            <div id="kpi-patrimonio-liquido" class="text-2xl sm:text-3xl font-extrabold tabular-nums mt-0.5">$0</div>
+            <p class="text-[11px] text-slate-300/90 mt-0.5">Cuentas + Efectivo + Fiducias − Deuda Tarjetas de Crédito</p>
           </div>
-          <span id="hdr-fecha-corte-badge" class="text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-slate-200 font-medium">Corte inicial: -</span>
+          <div class="flex flex-col items-end gap-1.5">
+            <span id="hdr-fecha-corte-badge" class="text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-slate-200 font-medium">Corte inicial: -</span>
+            <button type="button" id="btn-toggle-all-kpis" onclick="toggleAllDashboardKpis()" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-emerald-200 transition">Contraer detalles</button>
+          </div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-white/15 text-xs tabular-nums">
-          <div class="p-2 rounded-xl bg-white/5">
-            <span class="text-slate-300 text-[11px] block">Disponible en Cuentas</span>
-            <strong id="kpi-cuentas-consolidado" class="text-sm text-emerald-300">$0</strong>
-          </div>
-          <div class="p-2 rounded-xl bg-white/5">
-            <span class="text-slate-300 text-[11px] block">Portafolio Fiducias (FICs)</span>
-            <strong id="kpi-fiducias-consolidado" class="text-sm text-sky-300">$0</strong>
-          </div>
+
+        <!-- Resumen rápido de los 4 pilares (clic para enfocar/desplegar) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2.5 border-t border-white/15 text-xs tabular-nums">
+          <button type="button" onclick="focusDashboardKpiCard('cuentas')" class="text-left p-2 rounded-xl bg-white/5 hover:bg-white/10 transition">
+            <span class="text-slate-300 text-[10px] block">(+) Cuentas</span>
+            <strong id="hero-kpi-cuentas" class="text-xs sm:text-sm text-emerald-300">$0</strong>
+          </button>
+          <button type="button" onclick="focusDashboardKpiCard('efectivo')" class="text-left p-2 rounded-xl bg-white/5 hover:bg-white/10 transition">
+            <span class="text-slate-300 text-[10px] block">(+) Efectivo</span>
+            <strong id="hero-kpi-efectivo" class="text-xs sm:text-sm text-amber-300">$0</strong>
+          </button>
+          <button type="button" onclick="focusDashboardKpiCard('fiducias')" class="text-left p-2 rounded-xl bg-white/5 hover:bg-white/10 transition">
+            <span class="text-slate-300 text-[10px] block">(+) Fiducias</span>
+            <strong id="hero-kpi-fiducias" class="text-xs sm:text-sm text-sky-300">$0</strong>
+          </button>
+          <button type="button" onclick="focusDashboardKpiCard('tc')" class="text-left p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/20 transition">
+            <span class="text-rose-200 text-[10px] block">(−) Deuda TC</span>
+            <strong id="hero-kpi-tc" class="text-xs sm:text-sm text-rose-300">$0</strong>
+          </button>
         </div>
       </div>
 
-      <!-- RESUMEN DE SALDOS POR CUENTA EN FLUJO -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2.5">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-sm font-bold flex items-center gap-2">
-              <i data-lucide="wallet" class="w-4 h-4 text-emerald-600"></i> Resumen de Saldos por Cuenta
-            </h2>
-            <p class="text-[11px] text-slate-400">Consolidado operativo por cuenta · Gestión detallada en <strong>Saldos y Metas</strong></p>
+      <!-- DASHBOARD SUPERIOR DE 4 KPIS CON DETALLE DEBAJO DE CADA KPI -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+        <!-- KPI 1 + DETALLE: CUENTAS BANCARIAS -->
+        <div id="kpi-card-cuentas" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="p-3.5 bg-emerald-50/70 dark:bg-emerald-950/25 border-b border-emerald-100/80 dark:border-emerald-900/40 flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+                <span>Disponible en Cuentas</span>
+              </div>
+              <div id="kpi-cuentas-consolidado" class="text-lg font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300 mt-0.5">$0</div>
+              <div id="kpi-cuentas-sub" class="text-[10px] text-slate-500 dark:text-slate-400">0 cuenta(s) bancaria(s)</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="switchTab('metas')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 hover:opacity-85">Gestionar</button>
+              <button type="button" onclick="toggleDashboardKpiCard('cuentas')" aria-label="Mostrar u ocultar cuentas" class="p-1 rounded-lg hover:bg-emerald-100 dark:hover:bg-slate-800 text-emerald-700 dark:text-emerald-300">
+                <i id="kpi-chev-cuentas" data-lucide="chevron-up" class="w-4 h-4"></i>
+              </button>
+            </div>
           </div>
-          <button type="button" onclick="switchTab('metas')" class="text-xs font-bold text-emerald-600 hover:underline">Gestionar saldos</button>
-        </div>
-        <div id="flujo-cuentas-summary-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
-        <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-rose-500">Tarjetas de Crédito (Deuda Actual)</span>
-            <button type="button" onclick="switchTab('metas')" class="text-[11px] font-bold text-rose-500 hover:underline">Ver TC</button>
+          <div id="kpi-body-cuentas" class="px-3.5 py-2">
+            <div id="flujo-cuentas-summary-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
           </div>
-          <div id="flujo-tarjetas-summary-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
         </div>
+
+        <!-- KPI 2 + DETALLE: EFECTIVO -->
+        <div id="kpi-card-efectivo" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="p-3.5 bg-amber-50/70 dark:bg-amber-950/25 border-b border-amber-100/80 dark:border-amber-900/40 flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                <i data-lucide="banknote" class="w-3.5 h-3.5"></i>
+                <span>Efectivo Disponible</span>
+              </div>
+              <div id="kpi-efectivo-consolidado" class="text-lg font-extrabold tabular-nums text-amber-700 dark:text-amber-300 mt-0.5">$0</div>
+              <div id="kpi-efectivo-sub" class="text-[10px] text-slate-500 dark:text-slate-400">Caja y movimientos en efectivo</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="openRealIngresoEfectivo()" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-amber-700 dark:text-amber-300 hover:opacity-85">+ Efectivo</button>
+              <button type="button" onclick="toggleDashboardKpiCard('efectivo')" aria-label="Mostrar u ocultar efectivo" class="p-1 rounded-lg hover:bg-amber-100 dark:hover:bg-slate-800 text-amber-700 dark:text-amber-300">
+                <i id="kpi-chev-efectivo" data-lucide="chevron-up" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div id="kpi-body-efectivo" class="px-3.5 py-2">
+            <div id="flujo-efectivo-summary-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
+          </div>
+        </div>
+
+        <!-- KPI 3 + DETALLE: PORTAFOLIO FIDUCIAS (FICs) -->
+        <div id="kpi-card-fiducias" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="p-3.5 bg-sky-50/70 dark:bg-sky-950/25 border-b border-sky-100/80 dark:border-sky-900/40 flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
+                <span>Portafolio Fiducias</span>
+              </div>
+              <div id="kpi-fiducias-consolidado" class="text-lg font-extrabold tabular-nums text-sky-700 dark:text-sky-300 mt-0.5">$0</div>
+              <div id="kpi-fiducias-sub" class="text-[10px] text-slate-500 dark:text-slate-400">0 encargo(s) · 0.00% E.A.</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="switchTab('metas'); switchMetasSubtab('fiducias');" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-sky-700 dark:text-sky-300 hover:opacity-85">Ver FICs</button>
+              <button type="button" onclick="toggleDashboardKpiCard('fiducias')" aria-label="Mostrar u ocultar fiducias" class="p-1 rounded-lg hover:bg-sky-100 dark:hover:bg-slate-800 text-sky-700 dark:text-sky-300">
+                <i id="kpi-chev-fiducias" data-lucide="chevron-up" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div id="kpi-body-fiducias" class="px-3.5 py-2">
+            <div id="flujo-fiducias-summary-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
+          </div>
+        </div>
+
+        <!-- KPI 4 + DETALLE: DEUDA TARJETAS DE CRÉDITO -->
+        <div id="kpi-card-tc" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="p-3.5 bg-rose-50/70 dark:bg-rose-950/25 border-b border-rose-100/80 dark:border-rose-900/40 flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+                <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
+                <span>Deuda Tarjetas de Crédito</span>
+              </div>
+              <div id="kpi-tc-consolidado" class="text-lg font-extrabold tabular-nums text-rose-600 dark:text-rose-400 mt-0.5">$0</div>
+              <div id="kpi-tc-sub" class="text-[10px] text-slate-500 dark:text-slate-400">Saldo pendiente por pagar</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="switchTab('metas')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-rose-600 dark:text-rose-300 hover:opacity-85">Ver TC</button>
+              <button type="button" onclick="toggleDashboardKpiCard('tc')" aria-label="Mostrar u ocultar tarjetas" class="p-1 rounded-lg hover:bg-rose-100 dark:hover:bg-slate-800 text-rose-600 dark:text-rose-300">
+                <i id="kpi-chev-tc" data-lucide="chevron-up" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div id="kpi-body-tc" class="px-3.5 py-2">
+            <div id="flujo-tarjetas-summary-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
+          </div>
+        </div>
+
       </div>
 
       <!-- Top 4 KPI Cards del Mes -->
@@ -3558,84 +3648,164 @@
     }
 
     // -------------------------------------------------------------------------
-    // RENDER TAB 1: FLUJO DE CAJA, CUENTAS DESGLOSADAS Y CONSOLIDADO
+    // EFECTIVO, TARJETAS CONSOLIDADO & COLLAPSIBLE TOP DASHBOARD HELPERS
     // -------------------------------------------------------------------------
-    function renderFlujoDashboard() {
-      const m = getMonthMetrics(selectedMonth);
-      const pf = getPortfolioAnalytics();
+    const dashboardKpiCollapsed = { cuentas: false, efectivo: false, fiducias: false, tc: false };
 
-      // Consolidated Liquid Wealth Hero
-      const totalLiquido = m.cuentasInfo.totalConsolidadoActual + pf.totalMercado;
-      document.getElementById('kpi-patrimonio-liquido').textContent = fmtMoney(totalLiquido);
-      document.getElementById('kpi-cuentas-consolidado').textContent = fmtMoney(m.cuentasInfo.totalConsolidadoActual);
-      document.getElementById('kpi-fiducias-consolidado').textContent = fmtMoney(pf.totalMercado);
-
-      // Resumen de Tarjetas de Crédito en Flujo (prioriza saldo reportado si existe en el ciclo)
-      const flujoTcList = document.getElementById('flujo-tarjetas-summary-list');
-      if (flujoTcList) {
-        const activeTcs = (Array.isArray(state.tarjetas_credito) ? state.tarjetas_credito : []).filter(t => t.estado !== 'Cerrada');
-        if (activeTcs.length === 0) {
-          flujoTcList.innerHTML = `<div class="py-1.5 text-[11px] text-slate-400">Sin tarjetas de crédito registradas.</div>`;
-        } else {
-          flujoTcList.innerHTML = activeTcs.map(tc => {
-            const st = getTarjetaAnalytics(tc);
-            const tcCorte = getLatestSaldoCorte('Tarjeta', tc.id, tc.nombre, selectedMonth);
-            const deudaShown = tcCorte ? tcCorte.saldo : st.deudaActual;
-            const tcDiff = tcCorte ? (tcCorte.saldo - st.deudaActual) : 0;
-            return `
-              <div class="py-1.5 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <span class="font-bold truncate">${esc(tc.nombre)}</span>
-                  <span class="text-[10px] text-slate-400 ml-1">(${esc(tc.titular)})</span>
-                  ${tcCorte ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-300 ml-1">Reportado</span>` : ''}
-                </div>
-                <div class="text-right shrink-0">
-                  <strong class="text-rose-600 dark:text-rose-400">${fmtMoney(deudaShown)}</strong>
-                  ${tcCorte && Math.abs(tcDiff) >= 1 ? `<div class="text-[10px] text-slate-400">App: ${fmtMoney(st.deudaActual)}</div>` : ''}
-                </div>
-              </div>
-            `;
-          }).join('');
-        }
+    function applyDashboardKpiCollapseUI() {
+      ['cuentas', 'efectivo', 'fiducias', 'tc'].forEach(k => {
+        const body = document.getElementById(`kpi-body-${k}`);
+        const chev = document.getElementById(`kpi-chev-${k}`);
+        const isCol = Boolean(dashboardKpiCollapsed[k]);
+        if (body) body.classList.toggle('hidden', isCol);
+        if (chev) chev.setAttribute('data-lucide', isCol ? 'chevron-down' : 'chevron-up');
+      });
+      const allCol = Object.values(dashboardKpiCollapsed).every(Boolean);
+      const toggleAllBtn = document.getElementById('btn-toggle-all-kpis');
+      if (toggleAllBtn) {
+        toggleAllBtn.textContent = allCol ? 'Expandir detalles' : 'Contraer detalles';
       }
+      lucide.createIcons();
+    }
 
-      // Resumen de Saldos por Cuenta en Flujo (prioriza lo reportado en Saldos y Metas)
-      const flujoSumList = document.getElementById('flujo-cuentas-summary-list');
-      if (flujoSumList) {
-        if (m.cuentasInfo.details.length === 0) {
-          flujoSumList.innerHTML = `<div class="py-2 text-xs text-slate-400">Sin cuentas activas registradas.</div>`;
-        } else {
-          flujoSumList.innerHTML = m.cuentasInfo.details.map(c => {
-            const accDiff = c.usaReportado ? (c.saldoReportado - c.saldoCalculado) : 0;
-            return `
-              <div class="py-2 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <span class="font-bold truncate">${esc(c.nombre)}</span>
-                  <span class="text-[10px] text-slate-400 ml-1">(${esc(c.titular)})</span>
-                  ${c.usaReportado
-                    ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ml-1" title="Saldo reportado el ${esc(c.fechaReporte)}">Reportado</span>`
-                    : `<span class="text-[9px] font-medium px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400 ml-1">Calculado</span>`}
-                </div>
-                <div class="text-right shrink-0">
-                  <strong class="${c.saldoActual >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${fmtMoney(c.saldoActual)}</strong>
-                  ${c.usaReportado && Math.abs(accDiff) >= 1 ? `<div class="text-[10px] text-amber-600 dark:text-amber-400">App: ${fmtMoney(c.saldoCalculado)} (Dif: ${accDiff >= 0 ? '+' : ''}${fmtMoney(accDiff)})</div>` : ''}
-                </div>
-              </div>
-            `;
-          }).join('');
-        }
+    function toggleDashboardKpiCard(key) {
+      dashboardKpiCollapsed[key] = !dashboardKpiCollapsed[key];
+      applyDashboardKpiCollapseUI();
+    }
+
+    function toggleAllDashboardKpis() {
+      const anyOpen = Object.values(dashboardKpiCollapsed).some(v => !v);
+      ['cuentas', 'efectivo', 'fiducias', 'tc'].forEach(k => {
+        dashboardKpiCollapsed[k] = anyOpen;
+      });
+      applyDashboardKpiCollapseUI();
+    }
+
+    function focusDashboardKpiCard(key) {
+      dashboardKpiCollapsed[key] = false;
+      applyDashboardKpiCollapseUI();
+      const el = document.getElementById(`kpi-card-${key}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function openRealIngresoEfectivo() {
+      openRealIngresoModal(null);
+      const med = document.getElementById('ring-medio');
+      if (med) {
+        med.value = 'Efectivo';
+        toggleRingCuentaField();
       }
+    }
 
-      // Desglose de Cuentas Bancarias (en Saldos y Metas)
+    function getEfectivoAnalytics(monthKey, cuentasInfo) {
+      const range = getPeriodRange(monthKey);
+      const today = todayIso();
+      const isCurrentCycle = today >= range.startIso && today <= range.endIso;
+      const refDate = isCurrentCycle ? today : range.endIso;
+      const globalCutoff = normDateIso(state.config.fecha_inicio_saldos) || '1900-01-01';
+
+      const allDetails = (cuentasInfo && cuentasInfo.details) ? cuentasInfo.details : [];
+      const bankAccounts = allDetails.filter(c => c.tipo !== 'Efectivo');
+      const cashAccounts = allDetails.filter(c => c.tipo === 'Efectivo');
+      const allCtaIds = new Set(allDetails.map(c => c.id));
+      const cashCtaIds = new Set(cashAccounts.map(c => c.id));
+
+      const totalBancos = bankAccounts.reduce((acc, c) => acc + c.saldoActual, 0);
+      const totalCuentasEfectivo = cashAccounts.reduce((acc, c) => acc + c.saldoActual, 0);
+
+      let ingSinCuentaAcum = 0;
+      let gasSinCuentaAcum = 0;
+      let retSinCuentaAcum = 0;
+      let ingresosCiclo = 0;
+      let gastosCiclo = 0;
+
+      (state.movimientos || []).forEach(m => {
+        const isPocketSubRow = m.seccion === 'Aporte Ahorro/Fiducia' && String(m.descripcion || '').includes('[Bolsillo:') && !m.cuenta_id;
+        if (isPocketSubRow) return;
+        const dt = normDateIso(m.fecha_iso);
+        if (!dt || dt < globalCutoff || dt > refDate) return;
+
+        const isUnbankedCash = m.medio_pago === 'Efectivo' && !allCtaIds.has(m.cuenta_id);
+        const isCashAccountMov = cashCtaIds.has(m.cuenta_id);
+        if (!isUnbankedCash && !isCashAccountMov) return;
+
+        const amt = Math.abs(num(m.monto));
+        const signedAmt = num(m.monto);
+
+        if (isUnbankedCash) {
+          if (m.seccion === 'Ingreso') ingSinCuentaAcum += amt;
+          else if (m.seccion === 'Gasto Mensual' || m.seccion === 'Transferencia/Pago TC') gasSinCuentaAcum += amt;
+          else if (m.seccion === 'Retiro Ahorro/Fiducia') retSinCuentaAcum += amt;
+          else if (m.seccion === 'Aporte Ahorro/Fiducia') {
+            if (signedAmt >= 0) gasSinCuentaAcum += signedAmt;
+            else retSinCuentaAcum += Math.abs(signedAmt);
+          }
+        }
+
+        if (isMovementInPeriod(m, monthKey)) {
+          if (m.seccion === 'Ingreso') ingresosCiclo += amt;
+          else if (m.seccion === 'Gasto Mensual' || m.seccion === 'Transferencia/Pago TC') gastosCiclo += amt;
+        }
+      });
+
+      const saldoSinCuenta = ingSinCuentaAcum + retSinCuentaAcum - gasSinCuentaAcum;
+      const totalEfectivo = totalCuentasEfectivo + saldoSinCuenta;
+
+      return {
+        bankAccounts,
+        cashAccounts,
+        totalBancos,
+        totalCuentasEfectivo,
+        saldoSinCuenta,
+        ingSinCuentaAcum,
+        gasSinCuentaAcum,
+        ingresosCiclo,
+        gastosCiclo,
+        netoCiclo: ingresosCiclo - gastosCiclo,
+        totalEfectivo
+      };
+    }
+
+    function getTarjetasConsolidatedSummary(monthKey) {
+      const activeTcs = (Array.isArray(state.tarjetas_credito) ? state.tarjetas_credito : []).filter(t => t.estado !== 'Cerrada');
+      let totalDeuda = 0;
+      let totalCupo = 0;
+      let conDeudaCount = 0;
+
+      const details = activeTcs.map(tc => {
+        const st = getTarjetaAnalytics(tc);
+        const tcCorte = getLatestSaldoCorte('Tarjeta', tc.id, tc.nombre, monthKey);
+        const deudaMostrar = tcCorte ? tcCorte.saldo : st.deudaActual;
+        const diff = tcCorte ? (tcCorte.saldo - st.deudaActual) : 0;
+        totalDeuda += deudaMostrar;
+        totalCupo += st.cupo;
+        if (deudaMostrar > 0) conDeudaCount += 1;
+        return Object.assign({}, tc, {
+          deudaCalculada: st.deudaActual,
+          deudaReportada: tcCorte ? tcCorte.saldo : null,
+          fechaReporte: tcCorte ? tcCorte.fecha_iso : '',
+          usaReportado: Boolean(tcCorte),
+          deudaMostrar,
+          diff,
+          cupo: st.cupo,
+          cupoDisponible: st.cupo > 0 ? Math.max(st.cupo - deudaMostrar, 0) : 0
+        });
+      });
+
+      return { details, totalDeuda, totalCupo, conDeudaCount };
+    }
+
+    function renderCuentasCardsGrid(cuentasInfo) {
       const cuentasGrid = document.getElementById('cuentas-cards-grid');
-      if (m.cuentasInfo.details.length === 0) {
+      if (!cuentasGrid) return;
+      if (!cuentasInfo || cuentasInfo.details.length === 0) {
         cuentasGrid.innerHTML = `
           <div class="col-span-2 p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">
             No tienes cuentas bancarias registradas. Pulsa <strong>+ Cuenta</strong> para agregar tus cuentas y saldos iniciales.
           </div>
         `;
       } else {
-        cuentasGrid.innerHTML = m.cuentasInfo.details.map(c => `
+        cuentasGrid.innerHTML = cuentasInfo.details.map(c => `
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
@@ -3656,6 +3826,163 @@
           </div>
         `).join('');
       }
+    }
+
+    // -------------------------------------------------------------------------
+    // RENDER TAB 1: FLUJO DE CAJA, CUENTAS DESGLOSADAS Y CONSOLIDADO
+    // -------------------------------------------------------------------------
+    function renderFlujoDashboard() {
+      const m = getMonthMetrics(selectedMonth);
+      const pf = getPortfolioAnalytics();
+      const ef = getEfectivoAnalytics(selectedMonth, m.cuentasInfo);
+      const tcSum = getTarjetasConsolidatedSummary(selectedMonth);
+
+      // Liquidez Neta Consolidada = Cuentas + Efectivo + Fiducias - Deuda Tarjetas de Crédito
+      const totalLiquidoNeto = ef.totalBancos + ef.totalEfectivo + pf.totalMercado - tcSum.totalDeuda;
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('kpi-patrimonio-liquido', fmtMoney(totalLiquidoNeto));
+      setTxt('hero-kpi-cuentas', fmtMoney(ef.totalBancos));
+      setTxt('hero-kpi-efectivo', fmtMoney(ef.totalEfectivo));
+      setTxt('hero-kpi-fiducias', fmtMoney(pf.totalMercado));
+      setTxt('hero-kpi-tc', `-${fmtMoney(tcSum.totalDeuda)}`);
+
+      setTxt('kpi-cuentas-consolidado', fmtMoney(ef.totalBancos));
+      setTxt('kpi-cuentas-sub', `${ef.bankAccounts.length} cuenta(s) activa(s)`);
+
+      setTxt('kpi-efectivo-consolidado', fmtMoney(ef.totalEfectivo));
+      setTxt('kpi-efectivo-sub', `Ciclo: +${fmtMoney(ef.ingresosCiclo)} / −${fmtMoney(ef.gastosCiclo)}`);
+
+      setTxt('kpi-fiducias-consolidado', fmtMoney(pf.totalMercado));
+      setTxt('kpi-fiducias-sub', `${pf.fidDetails.length} encargo(s) · ${pf.weightedEa.toFixed(2)}% E.A. pond.`);
+
+      setTxt('kpi-tc-consolidado', fmtMoney(tcSum.totalDeuda));
+      setTxt('kpi-tc-sub', tcSum.details.length > 0
+        ? `${tcSum.conDeudaCount} de ${tcSum.details.length} tarjeta(s) con saldo por pagar`
+        : 'Sin tarjetas registradas');
+
+      // 1. Detalle Cuentas Bancarias debajo del KPI Cuentas
+      const flujoSumList = document.getElementById('flujo-cuentas-summary-list');
+      if (flujoSumList) {
+        if (ef.bankAccounts.length === 0) {
+          flujoSumList.innerHTML = `<div class="py-2.5 text-xs text-slate-400">Sin cuentas bancarias activas registradas.</div>`;
+        } else {
+          flujoSumList.innerHTML = ef.bankAccounts.map(c => {
+            const accDiff = c.usaReportado ? (c.saldoReportado - c.saldoCalculado) : 0;
+            return `
+              <div class="py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1 flex-wrap">
+                    <span class="font-bold truncate">${esc(c.nombre)}</span>
+                    ${c.usaReportado
+                      ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" title="Saldo reportado el ${esc(c.fechaReporte)}">Reportado</span>`
+                      : `<span class="text-[9px] font-medium px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400">Calculado</span>`}
+                  </div>
+                  <div class="text-[10px] text-slate-400">${esc(c.titular)}${c.exenta_4x1000 ? ' · Exenta 4x1000' : ''}</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <strong class="${c.saldoActual >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${fmtMoney(c.saldoActual)}</strong>
+                  ${c.usaReportado && Math.abs(accDiff) >= 1 ? `<div class="text-[10px] text-amber-600 dark:text-amber-400">App: ${fmtMoney(c.saldoCalculado)}</div>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // 2. Detalle Efectivo debajo del KPI Efectivo
+      const flujoEfList = document.getElementById('flujo-efectivo-summary-list');
+      if (flujoEfList) {
+        const efRows = [];
+        ef.cashAccounts.forEach(c => {
+          efRows.push(`
+            <div class="py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="font-bold truncate">${esc(c.nombre)}</span>
+                <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 ml-1">Caja</span>
+                <div class="text-[10px] text-slate-400">${esc(c.titular)}</div>
+              </div>
+              <strong class="shrink-0 ${c.saldoActual >= 0 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-500'}">${fmtMoney(c.saldoActual)}</strong>
+            </div>
+          `);
+        });
+        efRows.push(`
+          <div class="py-2 flex items-center justify-between gap-2">
+            <span class="text-slate-500 dark:text-slate-400">Ingresos en efectivo (ciclo)</span>
+            <strong class="text-emerald-600 dark:text-emerald-400">+${fmtMoney(ef.ingresosCiclo)}</strong>
+          </div>
+          <div class="py-2 flex items-center justify-between gap-2">
+            <span class="text-slate-500 dark:text-slate-400">Gastos en efectivo (ciclo)</span>
+            <strong class="text-rose-600 dark:text-rose-400">−${fmtMoney(ef.gastosCiclo)}</strong>
+          </div>
+          <div class="py-2 flex items-center justify-between gap-2">
+            <span class="text-slate-600 dark:text-slate-300 font-semibold">Flujo neto efectivo (ciclo)</span>
+            <strong class="${ef.netoCiclo >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${ef.netoCiclo >= 0 ? '+' : ''}${fmtMoney(ef.netoCiclo)}</strong>
+          </div>
+        `);
+        if (ef.cashAccounts.length > 0 && ef.saldoSinCuenta !== 0) {
+          efRows.push(`
+            <div class="py-2 flex items-center justify-between gap-2">
+              <span class="text-slate-500 dark:text-slate-400">Efectivo sin caja asignada</span>
+              <strong class="text-amber-700 dark:text-amber-300">${fmtMoney(ef.saldoSinCuenta)}</strong>
+            </div>
+          `);
+        }
+        flujoEfList.innerHTML = efRows.join('');
+      }
+
+      // 3. Detalle Fiducias debajo del KPI Fiducias
+      const flujoFidList = document.getElementById('flujo-fiducias-summary-list');
+      if (flujoFidList) {
+        if (pf.fidDetails.length === 0) {
+          flujoFidList.innerHTML = `<div class="py-2.5 text-xs text-slate-400">Sin encargos fiduciarios registrados.</div>`;
+        } else {
+          flujoFidList.innerHTML = pf.fidDetails.map(f => `
+            <div class="py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1 flex-wrap">
+                  <span class="font-bold truncate">${esc(f.nombre)}</span>
+                  ${f.tasaEa > 0 ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300">${f.tasaEa.toFixed(1)}% E.A.</span>` : ''}
+                </div>
+                <div class="text-[10px] text-slate-400 truncate">${esc(f.entidad)} · ${esc(f.titular || 'Conjunta')}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <strong class="text-sky-700 dark:text-sky-300">${fmtMoney(f.saldoMercado)}</strong>
+                ${Math.abs(f.rendimientoPesos) >= 1 ? `<div class="text-[10px] ${f.rendimientoPesos >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${f.rendimientoPesos >= 0 ? '+' : ''}${fmtMoney(f.rendimientoPesos)}</div>` : ''}
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      // 4. Detalle Tarjetas de Crédito debajo del KPI Deuda TC
+      const flujoTcList = document.getElementById('flujo-tarjetas-summary-list');
+      if (flujoTcList) {
+        if (tcSum.details.length === 0) {
+          flujoTcList.innerHTML = `<div class="py-2.5 text-xs text-slate-400">Sin tarjetas de crédito registradas.</div>`;
+        } else {
+          flujoTcList.innerHTML = tcSum.details.map(tc => `
+            <div class="py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1 flex-wrap">
+                  <span class="font-bold truncate">${esc(tc.nombre)}</span>
+                  ${tc.usaReportado
+                    ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-300">Reportado</span>`
+                    : `<span class="text-[9px] font-medium px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400">Calculado</span>`}
+                </div>
+                <div class="text-[10px] text-slate-400">${esc(tc.titular)}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <strong class="${tc.deudaMostrar > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${fmtMoney(tc.deudaMostrar)}</strong>
+                ${tc.usaReportado && Math.abs(tc.diff) >= 1 ? `<div class="text-[10px] text-slate-400">App: ${fmtMoney(tc.deudaCalculada)}</div>` : ''}
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      applyDashboardKpiCollapseUI();
+      renderCuentasCardsGrid(m.cuentasInfo);
 
       document.getElementById('kpi-ing-real').textContent = fmtMoney(m.realIngTotal);
       document.getElementById('kpi-ing-plan').textContent = `Plan: ${fmtMoney(m.planIngTotal)}`;
@@ -4594,6 +4921,7 @@
         }).join('');
       }
 
+      renderCuentasCardsGrid(getAllCuentasAnalytics(selectedMonth));
       renderTarjetasGrid();
       renderSaldoMonitoringTable();
       renderFiduciasChart();
@@ -7374,18 +7702,18 @@
       const prevKey = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
       const prevM = getMonthMetrics(prevKey);
 
-      const tcsSummary = ctx.activeTcs.map(tc => {
-        const a = getTarjetaAnalytics(tc);
-        return {
-          nombre: tc.nombre,
-          titular: tc.titular,
-          deuda_actual: Math.round(a.deudaActual),
-          cupo_total: Math.round(a.cupo),
-          cupo_disponible: Math.round(a.cupoDisponible),
-          uso_cupo_pct: a.cupo > 0 ? Number(((a.deudaActual / a.cupo) * 100).toFixed(1)) : 0
-        };
-      });
-      const totalDeudaTc = tcsSummary.reduce((acc, x) => acc + x.deuda_actual, 0);
+      const efInfo = getEfectivoAnalytics(selectedMonth, m.cuentasInfo);
+      const tcSumInfo = getTarjetasConsolidatedSummary(selectedMonth);
+      const tcsSummary = tcSumInfo.details.map(tc => ({
+        nombre: tc.nombre,
+        titular: tc.titular,
+        deuda_actual: Math.round(tc.deudaMostrar),
+        usa_reportado: tc.usaReportado,
+        cupo_total: Math.round(tc.cupo),
+        cupo_disponible: Math.round(tc.cupoDisponible),
+        uso_cupo_pct: tc.cupo > 0 ? Number(((tc.deudaMostrar / tc.cupo) * 100).toFixed(1)) : 0
+      }));
+      const totalDeudaTc = tcSumInfo.totalDeuda;
 
       const cuentasSummary = (m.cuentasInfo.details || []).map(c => ({
         nombre: c.nombre,
@@ -7477,11 +7805,11 @@
           ejecucion_gastos_pct: spendPct
         },
         patrimonio_liquido: {
-          total_liquidez_consolidada: Math.round(m.cuentasInfo.totalConsolidadoActual + pf.totalMercado),
-          disponible_cuentas: Math.round(m.cuentasInfo.totalConsolidadoActual),
+          liquidez_neta_consolidada: Math.round(efInfo.totalBancos + efInfo.totalEfectivo + pf.totalMercado - totalDeudaTc),
+          disponible_cuentas_bancarias: Math.round(efInfo.totalBancos),
+          efectivo_disponible: Math.round(efInfo.totalEfectivo),
           portafolio_fiducias: Math.round(pf.totalMercado),
           deuda_tarjetas_credito: Math.round(totalDeudaTc),
-          liquidez_neta_despues_tc: Math.round(m.cuentasInfo.totalConsolidadoActual + pf.totalMercado - totalDeudaTc),
           rentabilidad_fiducias_ea_ponderada_pct: Number(pf.weightedEa.toFixed(2))
         },
         resumen_ciclo_activo: {
@@ -7768,8 +8096,10 @@
       const T = ctx.tabs;
       const findings = [];
       const balancePlan = m.planIngTotal - m.planGastoMes - m.planAhorroMes;
-      const totalLiquido = m.cuentasInfo.totalConsolidadoActual + pf.totalMercado;
-      const totalDeudaTc = ctx.activeTcs.reduce((acc, tc) => acc + getTarjetaAnalytics(tc).deudaActual, 0);
+      const efDiag = getEfectivoAnalytics(selectedMonth, m.cuentasInfo);
+      const tcDiag = getTarjetasConsolidatedSummary(selectedMonth);
+      const totalDeudaTc = tcDiag.totalDeuda;
+      const totalLiquido = efDiag.totalBancos + efDiag.totalEfectivo + pf.totalMercado - totalDeudaTc;
 
       // 1. Planned Deficit or Tight Budget
       if (balancePlan < 0) {
@@ -7936,10 +8266,11 @@
       }
 
       // 13. Default: Full Cycle Summary
-      const totalLiquido = m.cuentasInfo.totalConsolidadoActual + pf.totalMercado;
-      const totalDeudaTc = ctx.activeTcs.reduce((acc, tc) => acc + getTarjetaAnalytics(tc).deudaActual, 0);
-      const tcPart = totalDeudaTc > 0 ? ` Deuda total en TC: **${fmtMoney(totalDeudaTc)}**.` : '';
-      return `En el ciclo **${ctx.range.fullLabel}** tu **Liquidez Consolidada** es **${fmtMoney(totalLiquido)}** (**${fmtMoney(m.cuentasInfo.totalConsolidadoActual)}** en cuentas + **${fmtMoney(pf.totalMercado)}** en fiducias).${tcPart}\n• **Ingresos:** ${fmtMoney(m.realIngTotal)} vs. Plan ${fmtMoney(m.planIngTotal)}\n• **Gastos:** ${fmtMoney(m.realGastoMes)} vs. Ppto ${fmtMoney(m.planGastoMes)}\n• **Ahorro / Fiducias:** ${fmtMoney(m.realAporteAhorro)} vs. Meta ${fmtMoney(m.planAhorroMes)}\n• **Flujo neto real:** ${fmtMoney(m.flujoNetoMesReal)}`;
+      const efSum = getEfectivoAnalytics(selectedMonth, m.cuentasInfo);
+      const tcSumAi = getTarjetasConsolidatedSummary(selectedMonth);
+      const totalDeudaTc = tcSumAi.totalDeuda;
+      const totalLiquido = efSum.totalBancos + efSum.totalEfectivo + pf.totalMercado - totalDeudaTc;
+      return `En el ciclo **${ctx.range.fullLabel}** tu **Liquidez Neta Consolidada** es **${fmtMoney(totalLiquido)}** (**${fmtMoney(efSum.totalBancos)}** cuentas + **${fmtMoney(efSum.totalEfectivo)}** efectivo + **${fmtMoney(pf.totalMercado)}** fiducias − **${fmtMoney(totalDeudaTc)}** deuda TC).\n• **Ingresos:** ${fmtMoney(m.realIngTotal)} vs. Plan ${fmtMoney(m.planIngTotal)}\n• **Gastos:** ${fmtMoney(m.realGastoMes)} vs. Ppto ${fmtMoney(m.planGastoMes)}\n• **Ahorro / Fiducias:** ${fmtMoney(m.realAporteAhorro)} vs. Meta ${fmtMoney(m.planAhorroMes)}\n• **Flujo neto real:** ${fmtMoney(m.flujoNetoMesReal)}`;
     }
 
 
