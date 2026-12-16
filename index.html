@@ -1300,7 +1300,7 @@
         </div>
         <div id="qm-medio-wrap">
           <label class="block text-[11px] font-medium text-slate-500 mb-1">Medio de Pago</label>
-          <select id="qm-medio" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+          <select id="qm-medio" onchange="handleQmMedioChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
             <option value="Debito">Débito / Cuenta</option>
             <option value="Credito">Tarjeta Crédito</option>
             <option value="Transferencia">Transferencia</option>
@@ -1781,8 +1781,11 @@
 
       <div class="grid grid-cols-2 gap-2.5">
         <div>
-          <label class="block text-xs text-slate-500 mb-1">Cuenta a donde ingresa</label>
-          <select id="ring-cuenta-id" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"></select>
+          <label class="block text-xs text-slate-500 mb-1">Medio de Recepción</label>
+          <select id="ring-medio" onchange="toggleRingCuentaField()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+            <option value="Debito">Cuenta Bancaria</option>
+            <option value="Efectivo">Efectivo</option>
+          </select>
         </div>
         <div>
           <label class="block text-xs text-slate-500 mb-1">Fecha</label>
@@ -1790,9 +1793,15 @@
         </div>
       </div>
 
-      <div>
-        <label class="block text-xs text-slate-500 mb-1">Persona / Responsable</label>
-        <select id="ring-persona" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"></select>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label id="ring-cuenta-label" class="block text-xs text-slate-500 mb-1">Cuenta a donde ingresa</label>
+          <select id="ring-cuenta-id" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Persona / Responsable</label>
+          <select id="ring-persona" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"></select>
+        </div>
       </div>
 
       <div>
@@ -3280,9 +3289,11 @@
       let realIngTotal = 0;
       let realIngFijo = 0;
       let realIngVar = 0;
+      let realIngEfectivoSinCuenta = 0;
       let realGastoMes = 0;
       let realGastoSinTC = 0;
       let realGastoConTC = 0;
+      let realGastoEfectivoSinCuenta = 0;
       let realAporteAhorro = 0;
       let realRetiroAhorro = 0;
       let realPagoTC = 0;
@@ -3290,6 +3301,7 @@
       const spendByResp = {};
 
       const tcIdSet = new Set((Array.isArray(state.tarjetas_credito) ? state.tarjetas_credito : []).map(t => t.id));
+      const fidIdSet = new Set((Array.isArray(state.fiducias) ? state.fiducias : []).map(f => f.id));
       const flujoCtaIdSet = new Set((cuentasInfo.details || []).filter(c => c.incluir).map(c => c.id));
 
       monthMovs.forEach(m => {
@@ -3301,6 +3313,9 @@
 
         if (sec === 'Ingreso') {
           realIngTotal += amt;
+          if (m.medio_pago === 'Efectivo' && !flujoCtaIdSet.has(m.cuenta_id)) {
+            realIngEfectivoSinCuenta += amt;
+          }
           if (m.naturaleza === 'Fijo') realIngFijo += amt;
           else realIngVar += amt;
           if (!planIngByPerson[resp]) planIngByPerson[resp] = { fijo: 0, variable: 0, total: 0, real: 0 };
@@ -3308,7 +3323,9 @@
         } else if (sec === 'Gasto Mensual') {
           realGastoMes += amt;
           const isCardCharge = (m.medio_pago === 'Credito') || tcIdSet.has(m.cuenta_id);
+          const isUnbankedCash = (m.medio_pago === 'Efectivo') && !flujoCtaIdSet.has(m.cuenta_id);
           if (isCardCharge) realGastoConTC += amt;
+          else if (isUnbankedCash) realGastoEfectivoSinCuenta += amt;
           else realGastoSinTC += amt;
 
           const cat = m.categoria || 'Otros';
@@ -3339,8 +3356,21 @@
         } else if (sec === 'Transferencia entre Cuentas') {
           const fromFlujo = flujoCtaIdSet.has(m.cuenta_id);
           const toFlujo = flujoCtaIdSet.has(m.cuenta_destino_id);
-          if (fromFlujo && !toFlujo) netTransferFlujoOut += amt;
-          else if (!fromFlujo && toFlujo) netTransferFlujoOut -= amt;
+          const fromFid = fidIdSet.has(m.cuenta_id);
+          const toFid = fidIdSet.has(m.cuenta_destino_id);
+
+          if (!fromFid && toFid) {
+            // Traslado desde cuenta bancaria (u origen externo) hacia Fiducia = Aporte real a Fiducia
+            realAporteAhorro += amt;
+            if (!fromFlujo) netTransferFlujoOut -= amt;
+          } else if (fromFid && !toFid) {
+            // Traslado desde Fiducia hacia cuenta bancaria (o destino externo) = Retiro real de Fiducia
+            realRetiroAhorro += amt;
+            if (!toFlujo) netTransferFlujoOut += amt;
+          } else if (!fromFid && !toFid) {
+            if (fromFlujo && !toFlujo) netTransferFlujoOut += amt;
+            else if (!fromFlujo && toFlujo) netTransferFlujoOut -= amt;
+          }
         }
       });
 
@@ -3361,7 +3391,7 @@
         : cuentasInfo.saldoInicioMesFlujo;
       const flujoNetoMesReal = realIngTotal - realGastoMes - realAporteAhorro;
       const saldoFinalEsp = saldoIniEsp + planIngTotal - planGastoMes - planAhorroMes;
-      const saldoFinalRealCalc = saldoIniReal + realIngTotal - realGastoSinTC - realPagoTC - realAporteAhorro + realRetiroAhorro - netTransferFlujoOut;
+      const saldoFinalRealCalc = saldoIniReal + (realIngTotal - realIngEfectivoSinCuenta) - realGastoSinTC - realPagoTC - realAporteAhorro + realRetiroAhorro - netTransferFlujoOut;
       const tasaAhorroReal = realIngTotal > 0 ? (realAporteAhorro / realIngTotal) * 100 : 0;
       const bankRecon = getBankReconciliationSummary(monthKey, cuentasInfo, cfRec, saldoFinalRealCalc);
       const saldoBancoReportado = bankRecon.hasData ? bankRecon.reportedBalance : 0;
@@ -3371,8 +3401,8 @@
         cuentasInfo,
         planIngTotal, planIngFijo, planIngVar, planIngByPerson,
         planGastoMes, planAhorroMes,
-        realIngTotal, realIngFijo, realIngVar,
-        realGastoMes, realGastoSinTC, realGastoConTC, realAporteAhorro, realRetiroAhorro, realPagoTC, netTransferFlujoOut,
+        realIngTotal, realIngFijo, realIngVar, realIngEfectivoSinCuenta,
+        realGastoMes, realGastoSinTC, realGastoConTC, realGastoEfectivoSinCuenta, realAporteAhorro, realRetiroAhorro, realPagoTC, netTransferFlujoOut,
         flujoNetoMesReal, tasaAhorroReal,
         cfRec, saldoIniEsp, saldoIniReal, saldoFinalEsp, saldoFinalRealCalc, saldoBancoReportado, bankRecon,
         catList: Object.values(catBudgetMap),
@@ -3389,36 +3419,62 @@
 
       const fidDetails = activeFids.map(f => {
         const ini = num(f.saldo_inicial);
-        const cutoff = f.fecha_saldo_inicial || state.config.fecha_inicio_saldos || '1900-01-01';
+        const cutoff = normDateIso(f.fecha_saldo_inicial || state.config.fecha_inicio_saldos) || '1900-01-01';
+
+        const vals = (state.valoraciones || [])
+          .map((v, idx) => ({ v, idx, dt: normDateIso(v.fecha_iso) }))
+          .filter(x => x.v.fiducia_id === f.id && x.dt >= cutoff)
+          .sort((a, b) => a.dt.localeCompare(b.dt) || (a.idx - b.idx))
+          .map(x => x.v);
+
+        const latestVal = vals.length > 0 ? vals[vals.length - 1] : null;
+        const latestValDate = latestVal ? normDateIso(latestVal.fecha_iso) : '';
+        const isLatestInitialVal = Boolean(latestVal && /inicial/i.test(String(latestVal.notas || '')));
+
         let aportes = 0;
         let retiros = 0;
+        let aportesPostVal = 0;
+        let retirosPostVal = 0;
+        let latestPostMovDate = '';
 
         state.movimientos.forEach(m => {
-          const dt = String(m.fecha_iso || '');
-          if (dt < cutoff) return;
+          const dt = normDateIso(m.fecha_iso);
+          if (!dt || dt < cutoff) return;
           const signedAmt = num(m.monto);
-          if (m.fiducia_id === f.id) {
-            if (m.seccion === 'Aporte Ahorro/Fiducia') {
-              if (signedAmt >= 0) aportes += signedAmt;
-              else retiros += Math.abs(signedAmt);
-            }
-            if (m.seccion === 'Retiro Ahorro/Fiducia') retiros += Math.abs(signedAmt);
-          }
-          // Transfers between bank accounts and fiducias ("Entre Cuentas" or "Aporte Fiducia" with cuenta_destino_id / cuenta_id)
+          let delta = 0;
+
           if (m.seccion === 'Transferencia entre Cuentas') {
-            if (m.cuenta_destino_id === f.id) aportes += Math.abs(signedAmt);
-            if (m.cuenta_id === f.id) retiros += Math.abs(signedAmt);
+            if (m.cuenta_destino_id === f.id) delta += Math.abs(signedAmt);
+            if (m.cuenta_id === f.id) delta -= Math.abs(signedAmt);
+          } else if (m.seccion === 'Aporte Ahorro/Fiducia') {
+            if (m.fiducia_id === f.id) {
+              delta += signedAmt;
+            } else if (!m.fiducia_id) {
+              if (m.cuenta_destino_id === f.id && signedAmt > 0) delta += signedAmt;
+              if (m.cuenta_id === f.id && signedAmt < 0) delta += signedAmt;
+            }
+          } else if (m.seccion === 'Retiro Ahorro/Fiducia') {
+            if (m.fiducia_id === f.id || m.cuenta_id === f.id) delta -= Math.abs(signedAmt);
+          }
+
+          if (delta === 0) return;
+
+          if (delta > 0) aportes += delta;
+          else retiros += Math.abs(delta);
+
+          if (latestVal && (dt > latestValDate || (dt === latestValDate && isLatestInitialVal))) {
+            if (delta > 0) aportesPostVal += delta;
+            else retirosPostVal += Math.abs(delta);
+            if (dt > latestPostMovDate) latestPostMovDate = dt;
           }
         });
 
         const capitalNeto = ini + aportes - retiros;
-        const vals = state.valoraciones
-          .filter(v => v.fiducia_id === f.id && String(v.fecha_iso || '') >= cutoff)
-          .sort((a, b) => String(a.fecha_iso).localeCompare(String(b.fecha_iso)));
-
-        const latestVal = vals.length > 0 ? vals[vals.length - 1] : null;
-        const baseMkt = num(f.saldo_mercado_inicial) > 0 ? num(f.saldo_mercado_inicial) : capitalNeto;
-        const saldoMercado = latestVal ? num(latestVal.saldo_mercado) : (baseMkt + aportes - retiros);
+        const baseMkt = num(f.saldo_mercado_inicial) > 0 ? num(f.saldo_mercado_inicial) : ini;
+        const postValNet = aportesPostVal - retirosPostVal;
+        const saldoMercado = latestVal
+          ? (num(latestVal.saldo_mercado) + postValNet)
+          : (baseMkt + aportes - retiros);
         const tasaEa = latestVal ? num(latestVal.rentabilidad_ea_pct) : num(f.tasa_esperada_ea);
         const rendimientoPesos = saldoMercado - capitalNeto;
         const rendimientoPct = capitalNeto > 0 ? (rendimientoPesos / capitalNeto) * 100 : 0;
@@ -3431,10 +3487,13 @@
           cutoff,
           capitalNeto,
           saldoMercado,
+          postValNet,
           tasaEa,
           rendimientoPesos,
           rendimientoPct,
-          lastDate: latestVal ? latestVal.fecha_iso : (f.fecha_saldo_inicial || 'Sin valoración')
+          lastDate: latestPostMovDate
+            ? `${latestVal ? latestVal.fecha_iso : cutoff} (+mov ${latestPostMovDate})`
+            : (latestVal ? latestVal.fecha_iso : (f.fecha_saldo_inicial || 'Sin valoración'))
         });
       });
 
@@ -3454,6 +3513,7 @@
 
     function getModuloBalance(mod) {
       const ini = num(mod.saldo_inicial);
+      const fidIdSet = new Set((Array.isArray(state.fiducias) ? state.fiducias : []).map(f => f.id));
       let aportes = 0;
       let retiros = 0;
       state.movimientos.forEach(m => {
@@ -3462,8 +3522,12 @@
           if (m.seccion === 'Aporte Ahorro/Fiducia') {
             if (signedAmt >= 0) aportes += signedAmt;
             else retiros += Math.abs(signedAmt);
+          } else if (m.seccion === 'Retiro Ahorro/Fiducia') {
+            retiros += Math.abs(signedAmt);
+          } else if (m.seccion === 'Transferencia entre Cuentas') {
+            if (fidIdSet.has(m.cuenta_destino_id) && !fidIdSet.has(m.cuenta_id)) aportes += Math.abs(signedAmt);
+            else if (fidIdSet.has(m.cuenta_id) && !fidIdSet.has(m.cuenta_destino_id)) retiros += Math.abs(signedAmt);
           }
-          if (m.seccion === 'Retiro Ahorro/Fiducia') retiros += Math.abs(signedAmt);
         }
       });
       return {
@@ -3644,6 +3708,12 @@
         { label: '(-) Gastos Mensuales', esp: -m.planGastoMes, real: -m.realGastoMes, color: 'text-rose-600' },
         { label: '(-) Aportes Ahorro / Fiducias', esp: -m.planAhorroMes, real: -m.realAporteAhorro, color: 'text-indigo-600' }
       ];
+      if (m.realIngEfectivoSinCuenta > 0) {
+        cfRows.push({ label: '(-) Ingresos en Efectivo (fuera de bancos)', esp: 0, real: -m.realIngEfectivoSinCuenta, color: 'text-amber-600' });
+      }
+      if (m.realGastoEfectivoSinCuenta > 0) {
+        cfRows.push({ label: '(+) Gastos en Efectivo (fuera de bancos)', esp: 0, real: m.realGastoEfectivoSinCuenta, color: 'text-slate-500' });
+      }
       if (m.realGastoConTC > 0) {
         cfRows.push({ label: '(+) Compras con TC (pendientes de débito banco)', esp: 0, real: m.realGastoConTC, color: 'text-slate-500' });
       }
@@ -3731,6 +3801,9 @@
       }
       if (m.realGastoConTC > 0) {
         tcNotesArr.push(`Compras con Tarjeta de Crédito del ciclo: ${fmtMoney(m.realGastoConTC)} (cargadas a deuda TC; no salen de caja hasta que registres el pago TC).`);
+      }
+      if (m.realIngEfectivoSinCuenta > 0 || m.realGastoEfectivoSinCuenta > 0) {
+        tcNotesArr.push(`Efectivo fuera de bancos en el ciclo: +${fmtMoney(m.realIngEfectivoSinCuenta)} ingresos / -${fmtMoney(m.realGastoEfectivoSinCuenta)} gastos.`);
       }
       if (tcNotesArr.length > 0) {
         tcNote.classList.remove('hidden');
@@ -3987,7 +4060,8 @@
             </div>
             ${matchingMovs.length > 0 ? `<div class="flex flex-wrap gap-1 pt-1">${matchingMovs.map(mm => {
               const obsTxt = (mm.descripcion && normMatchText(mm.descripcion) !== normMatchText(mm.subcategoria)) ? ` · "${esc(mm.descripcion)}"` : '';
-              return `<button type="button" onclick="openQuickMoveModal('${mm.id}')" class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold hover:bg-emerald-500/20 text-left">Real ${esc(mm.fecha_iso)}: ${fmtMoney(Math.abs(num(mm.monto)))}${obsTxt} · Editar</button>`;
+              const medioTag = mm.medio_pago === 'Efectivo' ? ' · Efectivo' : '';
+              return `<button type="button" onclick="openQuickMoveModal('${mm.id}')" class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold hover:bg-emerald-500/20 text-left">Real ${esc(mm.fecha_iso)}: ${fmtMoney(Math.abs(num(mm.monto)))}${medioTag}${obsTxt} · Editar</button>`;
             }).join('')}</div>` : ''}
             <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px] tabular-nums">
               <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>${fmtMoney(planVal)}</strong></div>
@@ -4014,8 +4088,9 @@
                   <span class="text-xs font-bold truncate">${esc(mv.subcategoria || mv.descripcion)}</span>
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300">No planeado</span>
                   <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700">${esc(mv.responsable)}</span>
+                  ${mv.medio_pago === 'Efectivo' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Efectivo</span>` : ''}
                 </div>
-                <div class="text-[11px] text-slate-400 mt-0.5">${esc(mv.fecha_iso)} · ${esc(mv.categoria)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${esc(mv.fecha_iso)} · ${esc(mv.categoria)}${mv.descripcion && normMatchText(mv.descripcion) !== normMatchText(mv.subcategoria) ? ` · "${esc(mv.descripcion)}"` : ''}</div>
               </div>
               <button onclick="deleteMovimiento('${mv.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </div>
@@ -4079,7 +4154,14 @@
         if (mk && mk !== selectedMonth) return false;
         return true;
       });
-      const ahoMovs = monthMovs.filter(mv => mv.seccion === 'Aporte Ahorro/Fiducia' || mv.seccion === 'Retiro Ahorro/Fiducia');
+      const fidIdSetPlan = new Set((Array.isArray(state.fiducias) ? state.fiducias : []).map(f => f.id));
+      const ahoMovs = monthMovs.filter(mv => {
+        if (mv.seccion === 'Aporte Ahorro/Fiducia' || mv.seccion === 'Retiro Ahorro/Fiducia') return true;
+        if (mv.seccion === 'Transferencia entre Cuentas') {
+          return fidIdSetPlan.has(mv.cuenta_destino_id) !== fidIdSetPlan.has(mv.cuenta_id);
+        }
+        return false;
+      });
       const totalAhoPlan = renderAhorroProgramadoGroup('egresos-ahorros-list', ahorroItems, ahoMovs);
       const effectiveAhoPlan = totalAhoPlan !== 0 ? totalAhoPlan : m.planAhorroMes;
 
@@ -4136,15 +4218,21 @@
         return !isGenericPlaceholder;
       });
 
+      const fidIdSetAho = new Set((Array.isArray(state.fiducias) ? state.fiducias : []).map(f => f.id));
+      const getSignedAhoAmount = (mv) => {
+        const s = num(mv.monto);
+        if (mv.seccion === 'Retiro Ahorro/Fiducia') return -Math.abs(s);
+        if (mv.seccion === 'Transferencia entre Cuentas') {
+          return fidIdSetAho.has(mv.cuenta_destino_id) ? Math.abs(s) : -Math.abs(s);
+        }
+        return s;
+      };
+
       const getRealForModule = (modId) => {
         if (!modId) return 0;
         return ahoMovs
           .filter(mv => mv.modulo_meta_id === modId)
-          .reduce((acc, mv) => {
-            const s = num(mv.monto);
-            if (mv.seccion === 'Retiro Ahorro/Fiducia') return acc - Math.abs(s);
-            return acc + s;
-          }, 0);
+          .reduce((acc, mv) => acc + getSignedAhoAmount(mv), 0);
       };
 
       // Always compute the full unfiltered plan total for the month so totalizers stay accurate even while searching
@@ -4265,19 +4353,26 @@
         return !isGlobalMulti;
       });
       const unlinkedRealHtml = unlinkedRealAho.map(mv => {
-        const s = num(mv.monto);
-        const signed = mv.seccion === 'Retiro Ahorro/Fiducia' ? -Math.abs(s) : s;
+        const signed = getSignedAhoAmount(mv);
+        const isTransfer = mv.seccion === 'Transferencia entre Cuentas';
+        const ficObj = (state.fiducias || []).find(f => f.id === mv.fiducia_id || f.id === mv.cuenta_destino_id || f.id === mv.cuenta_id);
+        const badgeText = isTransfer
+          ? (signed >= 0 ? 'Traslado a Fiducia' : 'Retiro de Fiducia')
+          : 'Real sin bolsillo';
         return `
           <div class="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/50 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-xs font-bold">${esc(mv.descripcion || mv.subcategoria || 'Movimiento Fiducia')}</span>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300">Real sin bolsillo</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">${badgeText}</span>
                 </div>
-                <div class="text-[11px] text-slate-400 mt-0.5">${esc(mv.fecha_iso)} · ${esc(mv.seccion)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${esc(mv.fecha_iso)} · ${ficObj ? `Fiducia: <strong>${esc(ficObj.nombre)}</strong> · ` : ''}${esc(mv.seccion)}</div>
               </div>
-              <button onclick="deleteMovimiento('${mv.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="openQuickMoveModal('${mv.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button onclick="deleteMovimiento('${mv.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
             </div>
             <div class="grid grid-cols-3 gap-2 pt-2 border-t border-amber-200/60 dark:border-amber-900/50 text-[11px] tabular-nums">
               <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>$0</strong></div>
@@ -4589,19 +4684,30 @@
       const tickColor = isDark ? '#94a3b8' : '#64748b';
       const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.06)';
 
-      const dates = [...new Set(state.valoraciones.map(v => v.fecha_iso))].sort();
+      const pfNow = getPortfolioAnalytics();
+      const hasPostValDelta = pfNow.fidDetails.some(f => Math.abs(num(f.postValNet)) >= 1);
+      const dates = [...new Set(state.valoraciones.map(v => normDateIso(v.fecha_iso)).filter(Boolean))].sort();
       const series = dates.map(d => {
         let sum = 0;
         state.fiducias.filter(f => f.estado !== 'Cerrada').forEach(f => {
           const valsUpToD = state.valoraciones
-            .filter(v => v.fiducia_id === f.id && v.fecha_iso <= d)
-            .sort((a, b) => a.fecha_iso.localeCompare(b.fecha_iso));
+            .filter(v => v.fiducia_id === f.id && normDateIso(v.fecha_iso) <= d)
+            .sort((a, b) => normDateIso(a.fecha_iso).localeCompare(normDateIso(b.fecha_iso)));
           if (valsUpToD.length > 0) {
             sum += num(valsUpToD[valsUpToD.length - 1].saldo_mercado);
           }
         });
         return sum;
       });
+      if (hasPostValDelta) {
+        const todayStr = todayIso();
+        if (dates.length === 0 || dates[dates.length - 1] < todayStr) {
+          dates.push(todayStr);
+          series.push(pfNow.totalMercado);
+        } else {
+          series[series.length - 1] = pfNow.totalMercado;
+        }
+      }
 
       charts.fiducias = new Chart(ctx, {
         type: 'line',
@@ -4664,15 +4770,31 @@
         return;
       }
 
+      const fidIdSetMov = new Set((Array.isArray(state.fiducias) ? state.fiducias : []).map(f => f.id));
+      const findInstName = (id) => {
+        if (!id) return '';
+        const c = (state.cuentas || []).find(x => x.id === id);
+        if (c) return c.nombre;
+        const f = (state.fiducias || []).find(x => x.id === id);
+        if (f) return f.nombre;
+        const t = (state.tarjetas_credito || []).find(x => x.id === id);
+        if (t) return t.nombre;
+        return '';
+      };
+
       listEl.innerHTML = filtered.map(m => {
-        const isPos = m.seccion === 'Ingreso' || m.seccion === 'Retiro Ahorro/Fiducia';
-        const isNeutral = m.seccion === 'Transferencia entre Cuentas';
-        const amtColor = isNeutral ? 'text-slate-400' : (isPos ? 'text-emerald-600' : 'text-rose-600');
-        const cta = state.cuentas.find(c => c.id === m.cuenta_id);
-        const ctaDest = state.cuentas.find(c => c.id === m.cuenta_destino_id);
-        const ctaLabel = cta
-          ? (ctaDest ? `${cta.nombre} → ${ctaDest.nombre}` : cta.nombre)
-          : '';
+        const isTransferToFid = m.seccion === 'Transferencia entre Cuentas' && fidIdSetMov.has(m.cuenta_destino_id) && !fidIdSetMov.has(m.cuenta_id);
+        const isTransferFromFid = m.seccion === 'Transferencia entre Cuentas' && fidIdSetMov.has(m.cuenta_id) && !fidIdSetMov.has(m.cuenta_destino_id);
+        const isPos = m.seccion === 'Ingreso' || m.seccion === 'Retiro Ahorro/Fiducia' || isTransferFromFid;
+        const isNeutral = m.seccion === 'Transferencia entre Cuentas' && !isTransferToFid && !isTransferFromFid;
+        const amtColor = isTransferToFid
+          ? 'text-indigo-600 dark:text-indigo-400'
+          : (isNeutral ? 'text-slate-400' : (isPos ? 'text-emerald-600' : 'text-rose-600'));
+        const origName = findInstName(m.cuenta_id);
+        const destName = findInstName(m.cuenta_destino_id) || findInstName(m.fiducia_id);
+        const ctaLabel = origName
+          ? (destName && destName !== origName ? `${origName} → ${destName}` : origName)
+          : (destName || (m.medio_pago === 'Efectivo' ? 'Efectivo' : ''));
 
         return `
           <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
@@ -4996,6 +5118,19 @@
           ${esc(s.sub || s.cat)}
         </button>
       `).join('');
+    }
+
+    function handleQmMedioChange() {
+      const medio = document.getElementById('qm-medio')?.value;
+      const ctaSel = document.getElementById('qm-cuenta-id');
+      if (!ctaSel) return;
+      if (medio === 'Efectivo' && (currentQmSection === 'Ingreso' || currentQmSection === 'Gasto Mensual')) {
+        const currentCta = (state.cuentas || []).find(c => c.id === ctaSel.value);
+        if (!currentCta || currentCta.tipo !== 'Efectivo') {
+          const cashCta = (state.cuentas || []).find(c => c.estado !== 'Archivada' && c.tipo === 'Efectivo');
+          ctaSel.value = cashCta ? cashCta.id : '';
+        }
+      }
     }
 
     function onQmCuentaDestinoChange() {
@@ -5434,6 +5569,21 @@
       }
       const desc = rawDesc || sub;
 
+      let resolvedFidId = document.getElementById('qm-fiducia-id').value || '';
+      let resolvedModId = document.getElementById('qm-modulo-id').value || '';
+      if (currentQmSection === 'Transferencia entre Cuentas') {
+        const destFid = (state.fiducias || []).find(f => f.id === cuentaDestId);
+        const origFid = (state.fiducias || []).find(f => f.id === cuentaId);
+        if (!resolvedFidId) {
+          if (destFid && !origFid) resolvedFidId = destFid.id;
+          else if (origFid && !destFid) resolvedFidId = origFid.id;
+        }
+        if (!resolvedModId && (destFid || origFid) && sub) {
+          const matchedMod = (state.modulos || []).find(m => m.estado !== 'Archivado' && normMatchText(m.nombre) === normMatchText(sub));
+          if (matchedMod) resolvedModId = matchedMod.id;
+        }
+      }
+
       const mov = {
         id: existingId || uid('mov'),
         fecha_iso: fecha,
@@ -5447,8 +5597,8 @@
         responsable,
         medio_pago: medioPago,
         origen: 'Manual',
-        modulo_meta_id: document.getElementById('qm-modulo-id').value || '',
-        fiducia_id: document.getElementById('qm-fiducia-id').value || '',
+        modulo_meta_id: resolvedModId,
+        fiducia_id: resolvedFidId,
         cuenta_id: cuentaId,
         cuenta_destino_id: cuentaDestId,
         hash_dedup: buildDedupHash(fecha, monto, desc),
@@ -7797,8 +7947,29 @@
     // =========================================================================
     // REGISTRO DE VALORES REALES DESDE PLAN (INGRESOS Y GASTOS SIN BOLSILLOS)
     // =========================================================================
+    function toggleRingCuentaField() {
+      const medio = document.getElementById('ring-medio')?.value || 'Debito';
+      const ctaSel = document.getElementById('ring-cuenta-id');
+      const lbl = document.getElementById('ring-cuenta-label');
+      if (!ctaSel) return;
+
+      if (medio === 'Efectivo') {
+        const cashAccounts = (state.cuentas || []).filter(c => c.estado !== 'Archivada' && c.tipo === 'Efectivo');
+        ctaSel.innerHTML =
+          `<option value="">-- Efectivo (sin cuenta bancaria) --</option>` +
+          cashAccounts.map(c => `<option value="${c.id}">${esc(c.nombre)} (${esc(c.titular)})</option>`).join('');
+        ctaSel.value = cashAccounts.length === 1 ? cashAccounts[0].id : '';
+        if (lbl) lbl.textContent = 'Caja / Efectivo';
+      } else {
+        populateCuentaSelect('ring-cuenta-id', false);
+        if (lbl) lbl.textContent = 'Cuenta a donde ingresa';
+      }
+    }
+
     function openRealIngresoModal(planId = null) {
-      populateCuentaSelect('ring-cuenta-id', false);
+      const ringMedioEl = document.getElementById('ring-medio');
+      if (ringMedioEl) ringMedioEl.value = 'Debito';
+      toggleRingCuentaField();
       populatePersonSelect('ring-persona', true);
       document.getElementById('ring-plan-id').value = planId || '';
       document.getElementById('ring-fecha').value = todayIso();
@@ -7881,6 +8052,7 @@
 
       const planId = document.getElementById('ring-plan-id').value;
       const fecha = document.getElementById('ring-fecha').value || todayIso();
+      const medio = document.getElementById('ring-medio')?.value || 'Debito';
       const cuentaId = document.getElementById('ring-cuenta-id').value || '';
       const persona = document.getElementById('ring-persona').value;
       const note = (document.getElementById('ring-desc')?.value || '').trim();
@@ -7918,7 +8090,7 @@
         descripcion: note || subcategoria,
         monto,
         responsable: persona,
-        medio_pago: '',
+        medio_pago: medio,
         origen: planId ? 'Plan Alineado' : 'Plan No Planeado',
         modulo_meta_id: '',
         fiducia_id: '',
