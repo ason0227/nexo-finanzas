@@ -511,7 +511,7 @@
             <h2 class="text-sm font-bold flex items-center gap-2">
               <i data-lucide="scale" class="w-4 h-4 text-emerald-600"></i> Flujo de Caja Consolidado y Conciliación
             </h2>
-            <p class="text-[11px] text-slate-400">Calculado desde saldos iniciales de cuentas + movimientos desde fecha de corte</p>
+            <p class="text-[11px] text-slate-400">Calculado desde saldos iniciales (cuentas y efectivo) + movimientos desde fecha de corte</p>
           </div>
           <button onclick="openCashflowEditModal()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1">
             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Conciliar
@@ -2395,17 +2395,24 @@
           state.controles_saldo = remote.config.controles_saldo;
         }
       }
-      if (Array.isArray(remote.cuentas) && (remote.cuentas.length > 0 || state.cuentas.length === 0)) state.cuentas = remote.cuentas;
-      if (Array.isArray(remote.ingresos_plan) && (remote.ingresos_plan.length > 0 || state.ingresos_plan.length === 0)) state.ingresos_plan = remote.ingresos_plan;
-      if (Array.isArray(remote.presupuesto_egresos) && (remote.presupuesto_egresos.length > 0 || state.presupuesto_egresos.length === 0)) state.presupuesto_egresos = remote.presupuesto_egresos;
-      if (Array.isArray(remote.movimientos) && (remote.movimientos.length > 0 || state.movimientos.length === 0)) state.movimientos = remote.movimientos;
-      if (Array.isArray(remote.flujo_caja) && (remote.flujo_caja.length > 0 || state.flujo_caja.length === 0)) state.flujo_caja = remote.flujo_caja;
-      if (Array.isArray(remote.modulos) && (remote.modulos.length > 0 || state.modulos.length === 0)) state.modulos = remote.modulos;
-      if (Array.isArray(remote.fiducias) && (remote.fiducias.length > 0 || state.fiducias.length === 0)) state.fiducias = remote.fiducias;
-      if (Array.isArray(remote.valoraciones) && (remote.valoraciones.length > 0 || state.valoraciones.length === 0)) state.valoraciones = remote.valoraciones;
-      if (Array.isArray(remote.controles_saldo) && (remote.controles_saldo.length > 0 || state.controles_saldo.length === 0)) state.controles_saldo = remote.controles_saldo;
-      if (Array.isArray(remote.tarjetas_credito) && (remote.tarjetas_credito.length > 0 || state.tarjetas_credito.length === 0)) state.tarjetas_credito = remote.tarjetas_credito;
-      if (Array.isArray(remote.reglas) && (remote.reglas.length > 0 || state.reglas.length === 0)) state.reglas = remote.reglas;
+      const remoteHasAnyTableData = [
+        remote.cuentas, remote.ingresos_plan, remote.presupuesto_egresos,
+        remote.movimientos, remote.modulos, remote.fiducias,
+        remote.valoraciones, remote.tarjetas_credito, remote.controles_saldo
+      ].some(arr => Array.isArray(arr) && arr.length > 0);
+      const acceptEmpty = remoteHasAnyTableData && connSettings.onboarded;
+
+      if (Array.isArray(remote.cuentas) && (remote.cuentas.length > 0 || state.cuentas.length === 0 || acceptEmpty)) state.cuentas = remote.cuentas;
+      if (Array.isArray(remote.ingresos_plan) && (remote.ingresos_plan.length > 0 || state.ingresos_plan.length === 0 || acceptEmpty)) state.ingresos_plan = remote.ingresos_plan;
+      if (Array.isArray(remote.presupuesto_egresos) && (remote.presupuesto_egresos.length > 0 || state.presupuesto_egresos.length === 0 || acceptEmpty)) state.presupuesto_egresos = remote.presupuesto_egresos;
+      if (Array.isArray(remote.movimientos) && (remote.movimientos.length > 0 || state.movimientos.length === 0 || acceptEmpty)) state.movimientos = remote.movimientos;
+      if (Array.isArray(remote.flujo_caja) && (remote.flujo_caja.length > 0 || state.flujo_caja.length === 0 || acceptEmpty)) state.flujo_caja = remote.flujo_caja;
+      if (Array.isArray(remote.modulos) && (remote.modulos.length > 0 || state.modulos.length === 0 || acceptEmpty)) state.modulos = remote.modulos;
+      if (Array.isArray(remote.fiducias) && (remote.fiducias.length > 0 || state.fiducias.length === 0 || acceptEmpty)) state.fiducias = remote.fiducias;
+      if (Array.isArray(remote.valoraciones) && (remote.valoraciones.length > 0 || state.valoraciones.length === 0 || acceptEmpty)) state.valoraciones = remote.valoraciones;
+      if (Array.isArray(remote.controles_saldo) && (remote.controles_saldo.length > 0 || state.controles_saldo.length === 0 || acceptEmpty)) state.controles_saldo = remote.controles_saldo;
+      if (Array.isArray(remote.tarjetas_credito) && (remote.tarjetas_credito.length > 0 || state.tarjetas_credito.length === 0 || acceptEmpty)) state.tarjetas_credito = remote.tarjetas_credito;
+      if (Array.isArray(remote.reglas) && (remote.reglas.length > 0 || state.reglas.length === 0 || acceptEmpty)) state.reglas = remote.reglas;
       normalizeStateRecords();
       if (!hasUserNavigatedPeriod) {
         selectedMonth = getCurrentPeriodKey();
@@ -3131,6 +3138,7 @@
 
       let best = null;
       let bestDate = '';
+      let bestTs = -1;
       let bestIdx = -1;
 
       cortes.forEach((x, idx) => {
@@ -3142,9 +3150,15 @@
         const d = normDateIso(x.fecha_iso);
         if (!d || d < range.startIso || d > range.endIso) return;
 
-        if (d > bestDate || (d === bestDate && idx > bestIdx)) {
+        const ts = extractRecordTimestamp(x);
+        const isBetter =
+          (d > bestDate) ||
+          (d === bestDate && ts > bestTs) ||
+          (d === bestDate && ts === bestTs && idx > bestIdx);
+        if (isBetter) {
           best = x;
           bestDate = d;
+          bestTs = ts;
           bestIdx = idx;
         }
       });
@@ -3219,9 +3233,7 @@
 
     function getAllCuentasAnalytics(selectedMonthKey) {
       const range = getPeriodRange(selectedMonthKey);
-      const today = todayIso();
-      const isCurrentCycle = today >= range.startIso && today <= range.endIso;
-      const refDate = isCurrentCycle ? today : range.endIso;
+      const refDate = range.endIso;
 
       const activeCuentas = state.cuentas.filter(c => c.estado !== 'Archivada');
       let totalConsolidadoCalculado = 0;
@@ -3229,11 +3241,13 @@
       let totalFlujoOperativoCalculado = 0;
       let totalFlujoOperativoActual = 0;
       let saldoInicioMesFlujo = 0;
+      let saldoInicioMesEfectivoCuentas = 0;
 
       const details = activeCuentas.map(c => {
         const curr = getCuentaBalanceUpTo(c, refDate);
         const startOfMonth = getCuentaBalanceUpTo(c, range.prevDayIso);
-        const incluir = c.incluir_en_flujo !== false && String(c.incluir_en_flujo).toUpperCase() !== 'FALSE';
+        const incluirRaw = c.incluir_en_flujo !== false && String(c.incluir_en_flujo).toUpperCase() !== 'FALSE';
+        const incluir = incluirRaw && c.tipo !== 'Efectivo';
         const latestCorte = getLatestSaldoCorte('Cuenta', c.id, c.nombre, selectedMonthKey);
         const saldoCalculado = curr.saldoActual;
         const saldoReportado = latestCorte ? latestCorte.saldo : null;
@@ -3246,6 +3260,9 @@
           totalFlujoOperativoActual += saldoPrioritario;
           const cutoffIso = normDateIso(curr.cutoff) || '1900-01-01';
           saldoInicioMesFlujo += (cutoffIso >= range.startIso) ? curr.saldoInicial : startOfMonth.saldoActual;
+        } else if (incluirRaw && c.tipo === 'Efectivo') {
+          const cutoffIso = normDateIso(curr.cutoff) || '1900-01-01';
+          saldoInicioMesEfectivoCuentas += (cutoffIso >= range.startIso) ? curr.saldoInicial : startOfMonth.saldoActual;
         }
 
         return Object.assign({}, c, {
@@ -3266,7 +3283,8 @@
         totalConsolidadoActual,
         totalFlujoOperativoCalculado,
         totalFlujoOperativoActual,
-        saldoInicioMesFlujo
+        saldoInicioMesFlujo,
+        saldoInicioMesEfectivoCuentas
       };
     }
 
@@ -3410,8 +3428,16 @@
       // 2. Planned Outflows (includes manual Egresos Ahorro/Meta + programmed monthly aportes in Bolsillos/Fiducias)
       const activeEgr = state.presupuesto_egresos.filter(e => e.activa !== false && String(e.activa).toUpperCase() !== 'FALSE');
       const activeMods = state.modulos.filter(mod => mod.estado !== 'Archivado');
+
+      const isItemForMonth = (it) => {
+        const mk = normMonthKey(it.mes_clave);
+        if (mk && mk !== monthKey) return false;
+        return true;
+      };
+
+      const monthActiveEgr = activeEgr.filter(isItemForMonth);
       const linkedModuleIds = new Set(
-        activeEgr
+        monthActiveEgr
           .filter(e => e.bloque === 'Ahorro / Largo Plazo' && e.modulo_meta_id)
           .map(e => e.modulo_meta_id)
       );
@@ -3420,13 +3446,7 @@
       let planAhorroManual = 0;
       const catBudgetMap = {};
 
-      const isItemForMonth = (it) => {
-        const mk = String(it.mes_clave || '').trim();
-        if (mk && mk !== monthKey) return false;
-        return true;
-      };
-
-      activeEgr.filter(isItemForMonth).forEach(item => {
+      monthActiveEgr.forEach(item => {
         const val = num(item.monto_presupuestado);
         if (item.bloque === 'Ahorro / Largo Plazo') {
           planAhorroManual += val;
@@ -3468,23 +3488,87 @@
       let realAporteAhorro = 0;
       let realRetiroAhorro = 0;
       let realPagoTC = 0;
-      let netTransferFlujoOut = 0;
+      let bankFlowNetDelta = 0;
+      let cashFlowNetDelta = 0;
       const spendByResp = {};
 
       const tcIdSet = new Set((Array.isArray(state.tarjetas_credito) ? state.tarjetas_credito : []).map(t => t.id));
       const fidIdSet = new Set((Array.isArray(state.fiducias) ? state.fiducias : []).map(f => f.id));
-      const flujoCtaIdSet = new Set((cuentasInfo.details || []).filter(c => c.incluir).map(c => c.id));
+      const flujoAccountsById = new Map();
+      const cashAccountsById = new Map();
+      (cuentasInfo.details || []).forEach(c => {
+        const incluirRaw = c.incluir_en_flujo !== false && String(c.incluir_en_flujo).toUpperCase() !== 'FALSE';
+        if (c.incluir) flujoAccountsById.set(c.id, c);
+        else if (incluirRaw && c.tipo === 'Efectivo') cashAccountsById.set(c.id, c);
+      });
+
+      // Helper exacto homologado con getCuentaBalanceUpTo(): cuánto mueve un registro a las cuentas del mapa dado
+      const calcAccountsDeltaForMov = (m, accountsMap, allowEfectivoMedio) => {
+        const dt = normDateIso(m.fecha_iso);
+        if (!dt) return 0;
+        const sec = m.seccion;
+        const signedAmt = num(m.monto);
+        const amt = Math.abs(signedAmt);
+        let d = 0;
+
+        const origCta = accountsMap.get(m.cuenta_id);
+        if (origCta && dt >= normDateIso(origCta.cutoff || '1900-01-01')) {
+          if (sec === 'Ingreso') {
+            if (allowEfectivoMedio || m.medio_pago !== 'Efectivo') d += amt;
+          } else if (sec === 'Retiro Ahorro/Fiducia') {
+            d += amt;
+          } else if (sec === 'Aporte Ahorro/Fiducia') {
+            d -= signedAmt;
+          } else if (sec === 'Gasto Mensual') {
+            if (allowEfectivoMedio || m.medio_pago !== 'Efectivo') d -= amt;
+          } else if (sec === 'Transferencia/Pago TC' || sec === 'Transferencia entre Cuentas') {
+            d -= amt;
+          }
+        }
+
+        const destCta = accountsMap.get(m.cuenta_destino_id);
+        if (destCta && dt >= normDateIso(destCta.cutoff || '1900-01-01')) {
+          if (sec === 'Transferencia entre Cuentas') {
+            d += amt;
+          } else if (sec === 'Aporte Ahorro/Fiducia' && signedAmt < 0 && m.cuenta_id !== destCta.id) {
+            d += amt;
+          }
+        }
+        return d;
+      };
+
+      const calcUnbankedCashDeltaForMov = (m) => {
+        if (m.medio_pago !== 'Efectivo' || cashAccountsById.has(m.cuenta_id)) return 0;
+        const signedAmt = num(m.monto);
+        const amt = Math.abs(signedAmt);
+        const sec = m.seccion;
+        if (sec === 'Ingreso' || sec === 'Retiro Ahorro/Fiducia') return amt;
+        if (sec === 'Gasto Mensual' || sec === 'Transferencia/Pago TC') return -amt;
+        if (sec === 'Aporte Ahorro/Fiducia') return -signedAmt;
+        return 0;
+      };
+
+      // Saldo de efectivo en mano acumulado antes del inicio del ciclo activo (para continuidad entre ciclos)
+      let saldoInicioEfectivoSinCuenta = 0;
+      (state.movimientos || []).forEach(m => {
+        if (isPocketSubRowMov(m)) return;
+        const dt = normDateIso(m.fecha_iso);
+        if (!dt || dt < globalCutoff || dt > periodRange.prevDayIso) return;
+        saldoInicioEfectivoSinCuenta += calcUnbankedCashDeltaForMov(m);
+      });
 
       monthMovs.forEach(m => {
-        const isPocketSubRow = m.seccion === 'Aporte Ahorro/Fiducia' && String(m.descripcion || '').includes('[Bolsillo:') && !m.cuenta_id;
-        if (isPocketSubRow) return;
+        if (isPocketSubRowMov(m)) return;
         const amt = Math.abs(num(m.monto));
         const sec = m.seccion;
         const resp = normalizePersonaKey(m.responsable || 'Cuenta Conjunta');
 
+        bankFlowNetDelta += calcAccountsDeltaForMov(m, flujoAccountsById, false);
+        cashFlowNetDelta += calcAccountsDeltaForMov(m, cashAccountsById, true) + calcUnbankedCashDeltaForMov(m);
+
         if (sec === 'Ingreso') {
           realIngTotal += amt;
-          if (m.medio_pago === 'Efectivo' && !flujoCtaIdSet.has(m.cuenta_id)) {
+          if (m.medio_pago === 'Efectivo' && !flujoAccountsById.has(m.cuenta_id)) {
             realIngEfectivoSinCuenta += amt;
           }
           if (m.naturaleza === 'Fijo') realIngFijo += amt;
@@ -3494,7 +3578,7 @@
         } else if (sec === 'Gasto Mensual') {
           realGastoMes += amt;
           const isCardCharge = (m.medio_pago === 'Credito') || tcIdSet.has(m.cuenta_id);
-          const isUnbankedCash = (m.medio_pago === 'Efectivo') && !flujoCtaIdSet.has(m.cuenta_id);
+          const isUnbankedCash = (m.medio_pago === 'Efectivo') && !flujoAccountsById.has(m.cuenta_id);
           if (isCardCharge) realGastoConTC += amt;
           else if (isUnbankedCash) realGastoEfectivoSinCuenta += amt;
           else realGastoSinTC += amt;
@@ -3525,27 +3609,18 @@
           catBudgetMap[tcCatKey].real += amt;
           spendByResp[resp] = (spendByResp[resp] || 0) + amt;
         } else if (sec === 'Transferencia entre Cuentas') {
-          const fromFlujo = flujoCtaIdSet.has(m.cuenta_id);
-          const toFlujo = flujoCtaIdSet.has(m.cuenta_destino_id);
           const fromFid = fidIdSet.has(m.cuenta_id);
           const toFid = fidIdSet.has(m.cuenta_destino_id);
 
           if (!fromFid && toFid) {
-            // Traslado desde cuenta bancaria (u origen externo) hacia Fiducia = Aporte real a Fiducia
             realAporteAhorro += amt;
-            if (!fromFlujo) netTransferFlujoOut -= amt;
           } else if (fromFid && !toFid) {
-            // Traslado desde Fiducia hacia cuenta bancaria (o destino externo) = Retiro real de Fiducia
             realRetiroAhorro += amt;
-            if (!toFlujo) netTransferFlujoOut += amt;
-          } else if (!fromFid && !toFid) {
-            if (fromFlujo && !toFlujo) netTransferFlujoOut += amt;
-            else if (!fromFlujo && toFlujo) netTransferFlujoOut -= amt;
           }
         }
       });
 
-      // 4. Cash Flow Balances (Auto-seeded from Cuentas Bancarias unless manually overridden)
+      // 4. Cash Flow Balances (Auto-seeded from Cuentas + Efectivo unless manually overridden)
       const cfRec = state.flujo_caja.find(c => c.mes_clave === monthKey) || {
         mes_clave: monthKey,
         saldo_inicial_esperado: 0,
@@ -3554,17 +3629,40 @@
         notas: ''
       };
 
+      const saldoInicioEfectivoTotal = (cuentasInfo.saldoInicioMesEfectivoCuentas || 0) + saldoInicioEfectivoSinCuenta;
+      const saldoInicioTotalAuto = cuentasInfo.saldoInicioMesFlujo + saldoInicioEfectivoTotal;
+
       const saldoIniEsp = num(cfRec.saldo_inicial_esperado) !== 0
         ? num(cfRec.saldo_inicial_esperado)
-        : cuentasInfo.saldoInicioMesFlujo;
+        : saldoInicioTotalAuto;
       const saldoIniReal = num(cfRec.saldo_inicial_real) !== 0
         ? num(cfRec.saldo_inicial_real)
-        : cuentasInfo.saldoInicioMesFlujo;
-      const flujoNetoMesReal = realIngTotal - realGastoMes - realAporteAhorro;
-      const saldoFinalEsp = saldoIniEsp + planIngTotal - planGastoMes - planAhorroMes;
-      const saldoFinalRealCalc = saldoIniReal + (realIngTotal - realIngEfectivoSinCuenta) - realGastoSinTC - realPagoTC - realAporteAhorro + realRetiroAhorro - netTransferFlujoOut;
-      const tasaAhorroReal = realIngTotal > 0 ? (realAporteAhorro / realIngTotal) * 100 : 0;
-      const bankRecon = getBankReconciliationSummary(monthKey, cuentasInfo, cfRec, saldoFinalRealCalc);
+        : saldoInicioTotalAuto;
+
+      const netAhorroReal = realAporteAhorro - realRetiroAhorro;
+      const flujoNetoMesReal = realIngTotal - realGastoMes - netAhorroReal;
+      const saldoTeoricoTotalEsp = saldoIniEsp + planIngTotal - planGastoMes - planAhorroMes;
+      const saldoTeoricoTotalReal = saldoIniReal + flujoNetoMesReal;
+
+      // Saldo final consolidado (Cuentas + Efectivo) y saldo final solo bancos (para conciliación bancaria)
+      const saldoFinalEsp = saldoTeoricoTotalEsp;
+      const saldoFinalBancosCalc = cuentasInfo.saldoInicioMesFlujo + bankFlowNetDelta;
+      const saldoFinalRealCalc = saldoIniReal + bankFlowNetDelta + cashFlowNetDelta;
+
+      // Ajuste residual solo si existen traslados con cuentas excluidas de flujo o movs previos a corte individual
+      const tableSumBeforeAdj =
+        saldoIniReal +
+        realIngFijo +
+        realIngVar -
+        realGastoMes -
+        realAporteAhorro +
+        realRetiroAhorro +
+        realGastoConTC;
+      const otrosAjustesFlujo = saldoFinalRealCalc - tableSumBeforeAdj;
+
+      const netTransferFlujoOut = -otrosAjustesFlujo;
+      const tasaAhorroReal = realIngTotal > 0 ? (netAhorroReal / realIngTotal) * 100 : 0;
+      const bankRecon = getBankReconciliationSummary(monthKey, cuentasInfo, cfRec, saldoFinalBancosCalc);
       const saldoBancoReportado = bankRecon.hasData ? bankRecon.reportedBalance : 0;
 
       return {
@@ -3573,9 +3671,11 @@
         planIngTotal, planIngFijo, planIngVar, planIngByPerson,
         planGastoMes, planAhorroMes,
         realIngTotal, realIngFijo, realIngVar, realIngEfectivoSinCuenta,
-        realGastoMes, realGastoSinTC, realGastoConTC, realGastoEfectivoSinCuenta, realAporteAhorro, realRetiroAhorro, realPagoTC, netTransferFlujoOut,
-        flujoNetoMesReal, tasaAhorroReal,
-        cfRec, saldoIniEsp, saldoIniReal, saldoFinalEsp, saldoFinalRealCalc, saldoBancoReportado, bankRecon,
+        realGastoMes, realGastoSinTC, realGastoConTC, realGastoEfectivoSinCuenta,
+        realAporteAhorro, realRetiroAhorro, netAhorroReal, realPagoTC,
+        netTransferFlujoOut, otrosAjustesFlujo,
+        flujoNetoMesReal, saldoTeoricoTotalEsp, saldoTeoricoTotalReal, tasaAhorroReal,
+        cfRec, saldoIniEsp, saldoIniReal, saldoFinalEsp, saldoFinalRealCalc, saldoFinalBancosCalc, saldoBancoReportado, bankRecon,
         catList: Object.values(catBudgetMap),
         spendByResp,
         monthMovs
@@ -3649,9 +3749,10 @@
       showToast(`Se limpiaron ${ids.length} sub-movimiento(s) huérfano(s) de bolsillos.`, 'success');
     }
 
-    function getPortfolioAnalytics() {
+    function getPortfolioAnalytics(periodKey = selectedMonth) {
       const activeFids = state.fiducias.filter(f => f.estado !== 'Cerrada');
       const { parentIdsWithChildren, orphanSubRowIds } = getPocketBatchIntegrity();
+      const maxDateIso = periodKey ? getPeriodRange(periodKey).endIso : '';
       let totalMercado = 0;
       let totalReportado = 0;
       let totalReportadoConFallback = 0;
@@ -3667,7 +3768,7 @@
 
         const vals = (state.valoraciones || [])
           .map((v, idx) => ({ v, idx, dt: normDateIso(v.fecha_iso), ts: extractRecordTimestamp(v) }))
-          .filter(x => x.v.fiducia_id === f.id && x.dt >= cutoff)
+          .filter(x => x.v.fiducia_id === f.id && x.dt >= cutoff && (!maxDateIso || x.dt <= maxDateIso))
           .sort((a, b) => a.dt.localeCompare(b.dt) || (a.ts - b.ts) || (a.idx - b.idx))
           .map(x => x.v);
 
@@ -3685,7 +3786,7 @@
         state.movimientos.forEach(m => {
           if (!m || orphanSubRowIds.has(m.id)) return;
           const dt = normDateIso(m.fecha_iso);
-          if (!dt || dt < cutoff) return;
+          if (!dt || dt < cutoff || (maxDateIso && dt > maxDateIso)) return;
           const signedAmt = num(m.monto);
           let delta = 0;
 
@@ -3924,9 +4025,7 @@
 
     function getEfectivoAnalytics(monthKey, cuentasInfo) {
       const range = getPeriodRange(monthKey);
-      const today = todayIso();
-      const isCurrentCycle = today >= range.startIso && today <= range.endIso;
-      const refDate = isCurrentCycle ? today : range.endIso;
+      const refDate = range.endIso;
       const globalCutoff = normDateIso(state.config.fecha_inicio_saldos) || '1900-01-01';
 
       const allDetails = (cuentasInfo && cuentasInfo.details) ? cuentasInfo.details : [];
@@ -3960,7 +4059,7 @@
         const dt = normDateIso(m.fecha_iso);
         if (!dt || dt < globalCutoff || dt > refDate) return;
 
-        const isUnbankedCash = m.medio_pago === 'Efectivo' && !String(m.cuenta_id || '').trim();
+        const isUnbankedCash = m.medio_pago === 'Efectivo' && !cashCtaIds.has(m.cuenta_id);
         const isCashAccountMov = cashCtaIds.has(m.cuenta_id);
         if (!isUnbankedCash && !isCashAccountMov) return;
 
@@ -4059,8 +4158,9 @@
       let conDeudaCount = 0;
       const diffList = [];
 
+      const tcMaxDate = getPeriodRange(monthKey).endIso;
       const details = activeTcs.map(tc => {
-        const st = getTarjetaAnalytics(tc);
+        const st = getTarjetaAnalytics(tc, tcMaxDate);
         const tcCorte = getLatestSaldoCorte('Tarjeta', tc.id, tc.nombre, monthKey);
         const deudaMostrar = tcCorte ? tcCorte.saldo : st.deudaActual;
         const diff = tcCorte ? (tcCorte.saldo - st.deudaActual) : 0;
@@ -4499,35 +4599,29 @@
         badge.textContent = 'Ritmo saludable';
       }
 
-      // Cash Flow Waterfall Table
+      // Cash Flow Waterfall Table (sencilla y completa: incluye efectivo en sus rubros sin líneas independientes de efectivo)
       const cfRows = [
         { label: '(+) Saldo Inicial Cuentas', esp: m.saldoIniEsp, real: m.saldoIniReal, bold: false },
-        { label: '(+) Ingresos Fijos', esp: m.planIngFijo, real: m.realIngFijo, color: 'text-emerald-600' },
-        { label: '(+) Ingresos Variables', esp: m.planIngVar, real: m.realIngVar, color: 'text-emerald-600' },
-        { label: '(-) Gastos Mensuales', esp: -m.planGastoMes, real: -m.realGastoMes, color: 'text-rose-600' },
-        { label: '(-) Aportes Ahorro / Fiducias', esp: -m.planAhorroMes, real: -m.realAporteAhorro, color: 'text-indigo-600' }
+        { label: '(+) Ingresos Fijos', esp: m.planIngFijo, real: m.realIngFijo, color: 'text-emerald-600 dark:text-emerald-400' },
+        { label: '(+) Ingresos Variables', esp: m.planIngVar, real: m.realIngVar, color: 'text-emerald-600 dark:text-emerald-400' },
+        { label: '(-) Gastos Mensuales', esp: -m.planGastoMes, real: -m.realGastoMes, color: 'text-rose-600 dark:text-rose-400' },
+        { label: '(-) Aportes Ahorro / Fiducias', esp: -m.planAhorroMes, real: -m.realAporteAhorro, color: 'text-indigo-600 dark:text-indigo-400' }
       ];
-      if (m.realIngEfectivoSinCuenta > 0) {
-        cfRows.push({ label: '(-) Ingresos en Efectivo (fuera de bancos)', esp: 0, real: -m.realIngEfectivoSinCuenta, color: 'text-amber-600' });
-      }
-      if (m.realGastoEfectivoSinCuenta > 0) {
-        cfRows.push({ label: '(+) Gastos en Efectivo (fuera de bancos)', esp: 0, real: m.realGastoEfectivoSinCuenta, color: 'text-slate-500' });
+      if (m.realRetiroAhorro > 0) {
+        cfRows.push({ label: '(+) Uso Bolsillos / Retiro FIC', esp: 0, real: m.realRetiroAhorro, color: 'text-sky-600 dark:text-sky-400' });
       }
       if (m.realGastoConTC > 0) {
-        cfRows.push({ label: '(+) Compras con TC (pendientes de débito banco)', esp: 0, real: m.realGastoConTC, color: 'text-slate-500' });
+        cfRows.push({ label: '(+) Compras con TC (pendientes de débito banco)', esp: 0, real: m.realGastoConTC, color: 'text-slate-500 dark:text-slate-400' });
       }
-      if (m.netTransferFlujoOut && Math.abs(m.netTransferFlujoOut) >= 1) {
+      if (m.otrosAjustesFlujo && Math.abs(m.otrosAjustesFlujo) >= 1) {
         cfRows.push({
-          label: m.netTransferFlujoOut > 0 ? '(-) Traslados a Fiducias / Otras Cuentas' : '(+) Traslados desde Fiducias / Otras Cuentas',
+          label: m.otrosAjustesFlujo > 0 ? '(+) Traslados desde otras cuentas / ajustes' : '(-) Traslados a otras cuentas / ajustes',
           esp: 0,
-          real: -m.netTransferFlujoOut,
-          color: 'text-sky-600'
+          real: m.otrosAjustesFlujo,
+          color: 'text-slate-500 dark:text-slate-400'
         });
       }
-      if (m.realRetiroAhorro > 0) {
-        cfRows.push({ label: '(+) Uso Bolsillos / Retiro FIC', esp: 0, real: m.realRetiroAhorro, color: 'text-amber-600' });
-      }
-      cfRows.push({ label: '(=) Saldo Final Consolidado Cuentas', esp: m.saldoFinalEsp, real: m.saldoFinalRealCalc, bold: true });
+      cfRows.push({ label: '(=) Saldo Final Consolidado (Cuentas + Efectivo)', esp: m.saldoFinalEsp, real: m.saldoFinalRealCalc, bold: true });
 
       const tbody = document.getElementById('cashflow-table-body');
       tbody.innerHTML = cfRows.map(r => {
@@ -4537,7 +4631,7 @@
             <td class="py-2 pr-2 ${r.color || ''}">${r.label}</td>
             <td class="py-2 text-right">${fmtMoney(r.esp)}</td>
             <td class="py-2 text-right">${fmtMoney(r.real)}</td>
-            <td class="py-2 text-right ${diff >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${diff >= 0 ? '+' : ''}${fmtMoney(diff)}</td>
+            <td class="py-2 text-right ${diff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${diff >= 0 ? '+' : ''}${fmtMoney(diff)}</td>
           </tr>
         `;
       }).join('');
@@ -4601,9 +4695,7 @@
       if (m.realGastoConTC > 0) {
         tcNotesArr.push(`Compras con Tarjeta de Crédito del ciclo: ${fmtMoney(m.realGastoConTC)} (cargadas a deuda TC; no salen de caja hasta que registres el pago TC).`);
       }
-      if (m.realIngEfectivoSinCuenta > 0 || m.realGastoEfectivoSinCuenta > 0) {
-        tcNotesArr.push(`Efectivo fuera de bancos en el ciclo: +${fmtMoney(m.realIngEfectivoSinCuenta)} ingresos / -${fmtMoney(m.realGastoEfectivoSinCuenta)} gastos.`);
-      }
+
       if (tcNotesArr.length > 0) {
         tcNote.classList.remove('hidden');
         tcNote.textContent = tcNotesArr.join(' · ');
@@ -6631,6 +6723,10 @@
         resolvedFidId = '';
         resolvedModId = '';
         finalCuentaDestId = '';
+        if (medioPago === 'Efectivo' && finalCuentaId) {
+          const ctaObj = (state.cuentas || []).find(c => c.id === finalCuentaId);
+          if (!ctaObj || ctaObj.tipo !== 'Efectivo') finalCuentaId = '';
+        }
       }
 
       const mov = {
@@ -7620,6 +7716,7 @@
         ['Fiducias_Portafolio', state.fiducias],
         ['Fiducias_Valoraciones', state.valoraciones],
         ['Tarjetas_Credito', state.tarjetas_credito],
+        ['Controles_Saldo', state.controles_saldo],
         ['Reglas', state.reglas]
       ];
       sheets.forEach(([name, data]) => {
@@ -7645,7 +7742,10 @@
           if (Array.isArray(data.modulos)) state.modulos = data.modulos;
           if (Array.isArray(data.fiducias)) state.fiducias = data.fiducias;
           if (Array.isArray(data.valoraciones)) state.valoraciones = data.valoraciones;
+          if (Array.isArray(data.tarjetas_credito)) state.tarjetas_credito = data.tarjetas_credito;
+          if (Array.isArray(data.controles_saldo)) state.controles_saldo = data.controles_saldo;
           if (Array.isArray(data.reglas)) state.reglas = data.reglas;
+          normalizeStateRecords();
           saveToLocalStorage();
           renderAll();
           showToast('Datos / Plantilla cargados correctamente', 'success');
@@ -7964,7 +8064,7 @@
       const unmatchedSys = systemMonthMovs.filter(mm => !matchedSysIds.has(mm.id));
 
       const mMetrics = getMonthMetrics(selectedMonth);
-      let calcAppBal = mMetrics.saldoFinalRealCalc;
+      let calcAppBal = mMetrics.saldoFinalBancosCalc;
       if (inst.kind === 'Cuenta') {
         const foundCta = (mMetrics.cuentasInfo.details || []).find(c => c.id === inst.id);
         calcAppBal = foundCta ? foundCta.saldoCalculado : getCuentaBalanceUpTo(inst.obj).saldoActual;
@@ -8494,7 +8594,14 @@
         }));
 
       const ingresosPlanResumen = state.ingresos_plan
-        .filter(i => i.activa !== false && String(i.activa).toUpperCase() !== 'FALSE')
+        .filter(i => {
+          if (i.activa === false || String(i.activa).toUpperCase() === 'FALSE') return false;
+          if (i.frecuencia === 'Puntual') {
+            const mk = normMonthKey(i.mes_clave);
+            if (mk && mk !== selectedMonth) return false;
+          }
+          return true;
+        })
         .map(i => ({
           concepto: i.concepto,
           persona: i.persona,
@@ -9114,7 +9221,11 @@
       const planId = document.getElementById('ring-plan-id').value;
       const fecha = document.getElementById('ring-fecha').value || todayIso();
       const medio = document.getElementById('ring-medio')?.value || 'Debito';
-      const cuentaId = document.getElementById('ring-cuenta-id').value || '';
+      let cuentaId = document.getElementById('ring-cuenta-id').value || '';
+      if (medio === 'Efectivo' && cuentaId) {
+        const ctaObj = (state.cuentas || []).find(c => c.id === cuentaId);
+        if (!ctaObj || ctaObj.tipo !== 'Efectivo') cuentaId = '';
+      }
       const persona = document.getElementById('ring-persona').value;
       const note = (document.getElementById('ring-desc')?.value || '').trim();
 
@@ -9574,20 +9685,21 @@
     // =========================================================================
     // TARJETAS DE CRÉDITO (DEUDA POR TITULAR, PAGOS Y CONCILIACIÓN) + 4x1000 AI
     // =========================================================================
-    function getTarjetaAnalytics(tc) {
+    function getTarjetaAnalytics(tc, maxDateIso = null) {
       const ini = num(tc.deuda_inicial);
-      const cutoff = tc.fecha_saldo_inicial || '1900-01-01';
+      const cutoff = normDateIso(tc.fecha_saldo_inicial) || '1900-01-01';
+      const capDate = maxDateIso !== null ? normDateIso(maxDateIso) : getPeriodRange(selectedMonth).endIso;
       let consumos = 0;
       let pagos = 0;
 
       state.movimientos.forEach(m => {
-        const dt = String(m.fecha_iso || '');
-        if (!dt || dt < cutoff) return;
+        const dt = normDateIso(m.fecha_iso);
+        if (!dt || dt < cutoff || (capDate && dt > capDate)) return;
         const amt = Math.abs(num(m.monto));
         if (m.seccion === 'Gasto Mensual' && m.cuenta_id === tc.id) {
           consumos += amt;
         }
-        if (m.seccion === 'Transferencia/Pago TC' && (m.cuenta_destino_id === tc.id || m.cuenta_id === tc.id)) {
+        if (m.seccion === 'Transferencia/Pago TC' && (m.cuenta_destino_id === tc.id || (!m.cuenta_destino_id && m.cuenta_id === tc.id))) {
           pagos += amt;
         }
       });
