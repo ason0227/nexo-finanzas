@@ -293,6 +293,7 @@
             <span class="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold">Liquidez Neta Consolidada</span>
             <div id="kpi-patrimonio-liquido" class="text-2xl sm:text-3xl font-extrabold tabular-nums mt-0.5">$0</div>
             <p class="text-[11px] text-slate-300/90 mt-0.5">Cuentas + Efectivo + Fiducias − Deuda Tarjetas de Crédito</p>
+            <div id="hero-liquidez-compare" class="text-[10px] text-slate-300/90 mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 tabular-nums"></div>
           </div>
           <div class="flex flex-col items-end gap-1.5">
             <span id="hdr-fecha-corte-badge" class="text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-slate-200 font-medium">Corte inicial: -</span>
@@ -300,48 +301,59 @@
           </div>
         </div>
 
-        <!-- Resumen rápido de los 4 pilares (clic para enfocar/desplegar) -->
+        <!-- Resumen rápido de los 4 pilares (Reportado vs Calculado App) -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2.5 border-t border-white/15 text-xs tabular-nums">
-          <button type="button" onclick="focusDashboardKpiCard('cuentas')" class="text-left p-2 rounded-xl bg-white/5 hover:bg-white/10 transition">
+          <button type="button" onclick="focusDashboardKpiCard('cuentas')" class="text-left p-2 rounded-xl bg-white/5 hover:bg-white/10 transition space-y-0.5">
             <span class="text-slate-300 text-[10px] block">(+) Cuentas</span>
-            <strong id="hero-kpi-cuentas" class="text-xs sm:text-sm text-emerald-300">$0</strong>
+            <strong id="hero-kpi-cuentas" class="text-xs sm:text-sm text-emerald-300 block">$0</strong>
+            <span id="hero-kpi-cuentas-cmp" class="text-[9px] text-slate-300/80 block leading-tight">Rep: — · App: $0</span>
           </button>
-          <button type="button" onclick="focusDashboardKpiCard('efectivo')" class="text-left p-2 rounded-xl bg-white/5 hover:bg-white/10 transition">
+          <button type="button" onclick="focusDashboardKpiCard('efectivo')" class="text-left p-2 rounded-xl bg-white/5 hover:bg-white/10 transition space-y-0.5">
             <span class="text-slate-300 text-[10px] block">(+) Efectivo</span>
-            <strong id="hero-kpi-efectivo" class="text-xs sm:text-sm text-amber-300">$0</strong>
+            <strong id="hero-kpi-efectivo" class="text-xs sm:text-sm text-amber-300 block">$0</strong>
+            <span id="hero-kpi-efectivo-cmp" class="text-[9px] text-slate-300/80 block leading-tight">Rep: — · App: $0</span>
           </button>
-          <button type="button" onclick="focusDashboardKpiCard('fiducias')" class="text-left p-2 rounded-xl bg-white/5 hover:bg-white/10 transition">
+          <button type="button" onclick="focusDashboardKpiCard('fiducias')" class="text-left p-2 rounded-xl bg-white/5 hover:bg-white/10 transition space-y-0.5">
             <span class="text-slate-300 text-[10px] block">(+) Fiducias</span>
-            <strong id="hero-kpi-fiducias" class="text-xs sm:text-sm text-sky-300">$0</strong>
+            <strong id="hero-kpi-fiducias" class="text-xs sm:text-sm text-sky-300 block">$0</strong>
+            <span id="hero-kpi-fiducias-cmp" class="text-[9px] text-slate-300/80 block leading-tight">Rep: — · App: $0</span>
           </button>
-          <button type="button" onclick="focusDashboardKpiCard('tc')" class="text-left p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/20 transition">
+          <button type="button" onclick="focusDashboardKpiCard('tc')" class="text-left p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/20 transition space-y-0.5">
             <span class="text-rose-200 text-[10px] block">(−) Deuda TC</span>
-            <strong id="hero-kpi-tc" class="text-xs sm:text-sm text-rose-300">$0</strong>
+            <strong id="hero-kpi-tc" class="text-xs sm:text-sm text-rose-300 block">$0</strong>
+            <span id="hero-kpi-tc-cmp" class="text-[9px] text-rose-200/80 block leading-tight">Rep: — · App: $0</span>
           </button>
         </div>
       </div>
 
-      <!-- DASHBOARD SUPERIOR DE 4 KPIS CON DETALLE DEBAJO DE CADA KPI -->
+      <!-- ALERTA CONSOLIDADA DE POTENCIALES DIFERENCIAS (CUENTAS, EFECTIVO, FIDUCIAS Y TC) -->
+      <div id="dashboard-diff-banner" class="hidden rounded-2xl p-3.5 border text-xs space-y-2"></div>
+
+      <!-- DASHBOARD SUPERIOR DE 4 KPIS CON DETALLE Y CONCILIACIÓN REPORTADO VS APP DEBAJO DE CADA KPI -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 
         <!-- KPI 1 + DETALLE: CUENTAS BANCARIAS -->
         <div id="kpi-card-cuentas" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-          <div class="p-3.5 bg-emerald-50/70 dark:bg-emerald-950/25 border-b border-emerald-100/80 dark:border-emerald-900/40 flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
-                <span>Disponible en Cuentas</span>
+          <div class="p-3.5 bg-emerald-50/70 dark:bg-emerald-950/25 border-b border-emerald-100/80 dark:border-emerald-900/40 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                  <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+                  <span>Disponible en Cuentas</span>
+                </div>
+                <div id="kpi-cuentas-consolidado" class="text-lg font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300 mt-0.5">$0</div>
+                <div id="kpi-cuentas-sub" class="text-[10px] text-slate-500 dark:text-slate-400">0 cuenta(s) bancaria(s)</div>
               </div>
-              <div id="kpi-cuentas-consolidado" class="text-lg font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300 mt-0.5">$0</div>
-              <div id="kpi-cuentas-sub" class="text-[10px] text-slate-500 dark:text-slate-400">0 cuenta(s) bancaria(s)</div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="openSaldoCorteModal('Cuenta')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 hover:opacity-85">+ Corte</button>
+                <button type="button" onclick="toggleDashboardKpiCard('cuentas')" aria-label="Mostrar u ocultar cuentas" class="p-1 rounded-lg hover:bg-emerald-100 dark:hover:bg-slate-800 text-emerald-700 dark:text-emerald-300">
+                  <i id="kpi-chev-cuentas" data-lucide="chevron-up" class="w-4 h-4"></i>
+                </button>
+              </div>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="switchTab('metas')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 hover:opacity-85">Gestionar</button>
-              <button type="button" onclick="toggleDashboardKpiCard('cuentas')" aria-label="Mostrar u ocultar cuentas" class="p-1 rounded-lg hover:bg-emerald-100 dark:hover:bg-slate-800 text-emerald-700 dark:text-emerald-300">
-                <i id="kpi-chev-cuentas" data-lucide="chevron-up" class="w-4 h-4"></i>
-              </button>
-            </div>
+            <div id="kpi-cuentas-recon" class="text-[10px] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1 border-t border-emerald-200/50 dark:border-emerald-900/40"></div>
           </div>
+          <div id="kpi-alert-cuentas" class="hidden px-3.5 py-2 bg-amber-50/90 dark:bg-amber-950/30 border-b border-amber-200/70 dark:border-amber-900/40 text-[11px] text-amber-800 dark:text-amber-300"></div>
           <div id="kpi-body-cuentas" class="px-3.5 py-2">
             <div id="flujo-cuentas-summary-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
           </div>
@@ -349,22 +361,27 @@
 
         <!-- KPI 2 + DETALLE: EFECTIVO -->
         <div id="kpi-card-efectivo" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-          <div class="p-3.5 bg-amber-50/70 dark:bg-amber-950/25 border-b border-amber-100/80 dark:border-amber-900/40 flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-                <i data-lucide="banknote" class="w-3.5 h-3.5"></i>
-                <span>Efectivo Disponible</span>
+          <div class="p-3.5 bg-amber-50/70 dark:bg-amber-950/25 border-b border-amber-100/80 dark:border-amber-900/40 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                  <i data-lucide="banknote" class="w-3.5 h-3.5"></i>
+                  <span>Efectivo Disponible</span>
+                </div>
+                <div id="kpi-efectivo-consolidado" class="text-lg font-extrabold tabular-nums text-amber-700 dark:text-amber-300 mt-0.5">$0</div>
+                <div id="kpi-efectivo-sub" class="text-[10px] text-slate-500 dark:text-slate-400">Caja y movimientos en efectivo</div>
               </div>
-              <div id="kpi-efectivo-consolidado" class="text-lg font-extrabold tabular-nums text-amber-700 dark:text-amber-300 mt-0.5">$0</div>
-              <div id="kpi-efectivo-sub" class="text-[10px] text-slate-500 dark:text-slate-400">Caja y movimientos en efectivo</div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="openSaldoCorteModal('Efectivo')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-amber-700 dark:text-amber-300 hover:opacity-85">+ Corte</button>
+                <button type="button" onclick="openRealIngresoEfectivo()" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-amber-700 dark:text-amber-300 hover:opacity-85">+ Ing.</button>
+                <button type="button" onclick="toggleDashboardKpiCard('efectivo')" aria-label="Mostrar u ocultar efectivo" class="p-1 rounded-lg hover:bg-amber-100 dark:hover:bg-slate-800 text-amber-700 dark:text-amber-300">
+                  <i id="kpi-chev-efectivo" data-lucide="chevron-up" class="w-4 h-4"></i>
+                </button>
+              </div>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="openRealIngresoEfectivo()" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-amber-700 dark:text-amber-300 hover:opacity-85">+ Efectivo</button>
-              <button type="button" onclick="toggleDashboardKpiCard('efectivo')" aria-label="Mostrar u ocultar efectivo" class="p-1 rounded-lg hover:bg-amber-100 dark:hover:bg-slate-800 text-amber-700 dark:text-amber-300">
-                <i id="kpi-chev-efectivo" data-lucide="chevron-up" class="w-4 h-4"></i>
-              </button>
-            </div>
+            <div id="kpi-efectivo-recon" class="text-[10px] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1 border-t border-amber-200/50 dark:border-amber-900/40"></div>
           </div>
+          <div id="kpi-alert-efectivo" class="hidden px-3.5 py-2 bg-amber-50/90 dark:bg-amber-950/30 border-b border-amber-200/70 dark:border-amber-900/40 text-[11px] text-amber-800 dark:text-amber-300"></div>
           <div id="kpi-body-efectivo" class="px-3.5 py-2">
             <div id="flujo-efectivo-summary-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
           </div>
@@ -372,22 +389,26 @@
 
         <!-- KPI 3 + DETALLE: PORTAFOLIO FIDUCIAS (FICs) -->
         <div id="kpi-card-fiducias" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-          <div class="p-3.5 bg-sky-50/70 dark:bg-sky-950/25 border-b border-sky-100/80 dark:border-sky-900/40 flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
-                <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
-                <span>Portafolio Fiducias</span>
+          <div class="p-3.5 bg-sky-50/70 dark:bg-sky-950/25 border-b border-sky-100/80 dark:border-sky-900/40 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                  <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
+                  <span>Portafolio Fiducias</span>
+                </div>
+                <div id="kpi-fiducias-consolidado" class="text-lg font-extrabold tabular-nums text-sky-700 dark:text-sky-300 mt-0.5">$0</div>
+                <div id="kpi-fiducias-sub" class="text-[10px] text-slate-500 dark:text-slate-400">0 encargo(s) · 0.00% E.A.</div>
               </div>
-              <div id="kpi-fiducias-consolidado" class="text-lg font-extrabold tabular-nums text-sky-700 dark:text-sky-300 mt-0.5">$0</div>
-              <div id="kpi-fiducias-sub" class="text-[10px] text-slate-500 dark:text-slate-400">0 encargo(s) · 0.00% E.A.</div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="openValoracionModal()" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-sky-700 dark:text-sky-300 hover:opacity-85">+ Valoración</button>
+                <button type="button" onclick="toggleDashboardKpiCard('fiducias')" aria-label="Mostrar u ocultar fiducias" class="p-1 rounded-lg hover:bg-sky-100 dark:hover:bg-slate-800 text-sky-700 dark:text-sky-300">
+                  <i id="kpi-chev-fiducias" data-lucide="chevron-up" class="w-4 h-4"></i>
+                </button>
+              </div>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="switchTab('metas'); switchMetasSubtab('fiducias');" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-sky-700 dark:text-sky-300 hover:opacity-85">Ver FICs</button>
-              <button type="button" onclick="toggleDashboardKpiCard('fiducias')" aria-label="Mostrar u ocultar fiducias" class="p-1 rounded-lg hover:bg-sky-100 dark:hover:bg-slate-800 text-sky-700 dark:text-sky-300">
-                <i id="kpi-chev-fiducias" data-lucide="chevron-up" class="w-4 h-4"></i>
-              </button>
-            </div>
+            <div id="kpi-fiducias-recon" class="text-[10px] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1 border-t border-sky-200/50 dark:border-sky-900/40"></div>
           </div>
+          <div id="kpi-alert-fiducias" class="hidden px-3.5 py-2 bg-amber-50/90 dark:bg-amber-950/30 border-b border-amber-200/70 dark:border-amber-900/40 text-[11px] text-amber-800 dark:text-amber-300"></div>
           <div id="kpi-body-fiducias" class="px-3.5 py-2">
             <div id="flujo-fiducias-summary-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
           </div>
@@ -395,22 +416,26 @@
 
         <!-- KPI 4 + DETALLE: DEUDA TARJETAS DE CRÉDITO -->
         <div id="kpi-card-tc" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-          <div class="p-3.5 bg-rose-50/70 dark:bg-rose-950/25 border-b border-rose-100/80 dark:border-rose-900/40 flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
-                <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
-                <span>Deuda Tarjetas de Crédito</span>
+          <div class="p-3.5 bg-rose-50/70 dark:bg-rose-950/25 border-b border-rose-100/80 dark:border-rose-900/40 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+                  <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
+                  <span>Deuda Tarjetas de Crédito</span>
+                </div>
+                <div id="kpi-tc-consolidado" class="text-lg font-extrabold tabular-nums text-rose-600 dark:text-rose-400 mt-0.5">$0</div>
+                <div id="kpi-tc-sub" class="text-[10px] text-slate-500 dark:text-slate-400">Saldo pendiente por pagar</div>
               </div>
-              <div id="kpi-tc-consolidado" class="text-lg font-extrabold tabular-nums text-rose-600 dark:text-rose-400 mt-0.5">$0</div>
-              <div id="kpi-tc-sub" class="text-[10px] text-slate-500 dark:text-slate-400">Saldo pendiente por pagar</div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="openSaldoCorteModal('Tarjeta')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-rose-600 dark:text-rose-300 hover:opacity-85">+ Saldo TC</button>
+                <button type="button" onclick="toggleDashboardKpiCard('tc')" aria-label="Mostrar u ocultar tarjetas" class="p-1 rounded-lg hover:bg-rose-100 dark:hover:bg-slate-800 text-rose-600 dark:text-rose-300">
+                  <i id="kpi-chev-tc" data-lucide="chevron-up" class="w-4 h-4"></i>
+                </button>
+              </div>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="switchTab('metas')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-rose-600 dark:text-rose-300 hover:opacity-85">Ver TC</button>
-              <button type="button" onclick="toggleDashboardKpiCard('tc')" aria-label="Mostrar u ocultar tarjetas" class="p-1 rounded-lg hover:bg-rose-100 dark:hover:bg-slate-800 text-rose-600 dark:text-rose-300">
-                <i id="kpi-chev-tc" data-lucide="chevron-up" class="w-4 h-4"></i>
-              </button>
-            </div>
+            <div id="kpi-tc-recon" class="text-[10px] tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1 border-t border-rose-200/50 dark:border-rose-900/40"></div>
           </div>
+          <div id="kpi-alert-tc" class="hidden px-3.5 py-2 bg-amber-50/90 dark:bg-amber-950/30 border-b border-amber-200/70 dark:border-amber-900/40 text-[11px] text-amber-800 dark:text-amber-300"></div>
           <div id="kpi-body-tc" class="px-3.5 py-2">
             <div id="flujo-tarjetas-summary-list" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs tabular-nums"></div>
           </div>
@@ -754,8 +779,10 @@
             </h2>
             <p class="text-[11px] text-slate-400">Registra cortes de saldo por fecha para conciliar cuentas, fiducias y tarjetas de crédito sin duplicar</p>
           </div>
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" onclick="openSaldoCorteModal('Cuenta')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">+ Corte Cuenta</button>
+            <button type="button" onclick="openSaldoCorteModal('Efectivo')" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold">+ Corte Efectivo</button>
+            <button type="button" onclick="openValoracionModal()" class="px-2.5 py-1.5 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[11px] font-bold">+ Valoración FIC</button>
             <button type="button" onclick="openSaldoCorteModal('Tarjeta')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[11px] font-bold">+ Saldo TC</button>
           </div>
         </div>
@@ -1995,6 +2022,10 @@
           <select id="sc-tc-id" onchange="handleScTcSelectChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"></select>
         </div>
         <input id="sc-tc-nombre" type="text" placeholder="Escribe el nombre de la tarjeta (ej. Visa Bancolombia)..." class="hidden w-full px-3 py-2 rounded-xl border border-rose-400 bg-white dark:bg-slate-900 text-xs" />
+      </div>
+      <div id="sc-efectivo-wrap" class="hidden">
+        <label class="block text-xs text-slate-500 mb-1">Caja / Efectivo a Reportar</label>
+        <select id="sc-efectivo-id" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"></select>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div>
@@ -3501,24 +3532,45 @@
       };
     }
 
+    function extractRecordTimestamp(rec) {
+      if (!rec) return 0;
+      if (rec.created_at) {
+        const parsed = Date.parse(rec.created_at);
+        if (!isNaN(parsed) && parsed > 1577836800000) return parsed;
+      }
+      const idStr = String(rec.id || '').trim();
+      const parts = idStr.split('_');
+      if (parts.length >= 2 && /^[0-9a-z]+$/i.test(parts[1])) {
+        const ts = parseInt(parts[1], 36);
+        if (!isNaN(ts) && ts > 1577836800000 && ts < 4102444800000) return ts;
+      }
+      return 0;
+    }
+
     function getPortfolioAnalytics() {
       const activeFids = state.fiducias.filter(f => f.estado !== 'Cerrada');
       let totalMercado = 0;
+      let totalReportado = 0;
+      let totalReportadoConFallback = 0;
+      let reportedCount = 0;
+      let totalDiffConciliacion = 0;
       let totalCapitalNeto = 0;
       let weightedRateSum = 0;
+      const diffList = [];
 
       const fidDetails = activeFids.map(f => {
         const ini = num(f.saldo_inicial);
         const cutoff = normDateIso(f.fecha_saldo_inicial || state.config.fecha_inicio_saldos) || '1900-01-01';
 
         const vals = (state.valoraciones || [])
-          .map((v, idx) => ({ v, idx, dt: normDateIso(v.fecha_iso) }))
+          .map((v, idx) => ({ v, idx, dt: normDateIso(v.fecha_iso), ts: extractRecordTimestamp(v) }))
           .filter(x => x.v.fiducia_id === f.id && x.dt >= cutoff)
-          .sort((a, b) => a.dt.localeCompare(b.dt) || (a.idx - b.idx))
+          .sort((a, b) => a.dt.localeCompare(b.dt) || (a.ts - b.ts) || (a.idx - b.idx))
           .map(x => x.v);
 
         const latestVal = vals.length > 0 ? vals[vals.length - 1] : null;
         const latestValDate = latestVal ? normDateIso(latestVal.fecha_iso) : '';
+        const latestValTs = extractRecordTimestamp(latestVal);
         const isLatestInitialVal = Boolean(latestVal && /inicial/i.test(String(latestVal.notas || '')));
 
         let aportes = 0;
@@ -3552,19 +3604,30 @@
           if (delta > 0) aportes += delta;
           else retiros += Math.abs(delta);
 
-          if (latestVal && (dt > latestValDate || (dt === latestValDate && isLatestInitialVal))) {
-            if (delta > 0) aportesPostVal += delta;
-            else retirosPostVal += Math.abs(delta);
-            if (dt > latestPostMovDate) latestPostMovDate = dt;
+          if (latestVal) {
+            const movTs = extractRecordTimestamp(m);
+            const isAfterVal =
+              (dt > latestValDate) ||
+              (dt === latestValDate && isLatestInitialVal) ||
+              (dt === latestValDate && movTs > 0 && latestValTs > 0 && movTs > latestValTs);
+            if (isAfterVal) {
+              if (delta > 0) aportesPostVal += delta;
+              else retirosPostVal += Math.abs(delta);
+              if (dt > latestPostMovDate) latestPostMovDate = dt;
+            }
           }
         });
 
         const capitalNeto = ini + aportes - retiros;
         const baseMkt = num(f.saldo_mercado_inicial) > 0 ? num(f.saldo_mercado_inicial) : ini;
         const postValNet = aportesPostVal - retirosPostVal;
-        const saldoMercado = latestVal
-          ? (num(latestVal.saldo_mercado) + postValNet)
+        const saldoReportado = latestVal ? num(latestVal.saldo_mercado) : null;
+        const usaReportado = saldoReportado !== null;
+        const saldoCalculado = usaReportado
+          ? (saldoReportado + postValNet)
           : (baseMkt + aportes - retiros);
+        const saldoMercado = saldoCalculado;
+        const diffConciliacion = usaReportado ? (saldoReportado - saldoCalculado) : 0;
         const tasaEa = latestVal ? num(latestVal.rentabilidad_ea_pct) : num(f.tasa_esperada_ea);
         const rendimientoPesos = saldoMercado - capitalNeto;
         const rendimientoPct = capitalNeto > 0 ? (rendimientoPesos / capitalNeto) * 100 : 0;
@@ -3572,15 +3635,39 @@
         totalMercado += saldoMercado;
         totalCapitalNeto += capitalNeto;
         weightedRateSum += saldoMercado * tasaEa;
+        if (usaReportado) {
+          reportedCount += 1;
+          totalReportado += saldoReportado;
+          totalReportadoConFallback += saldoReportado;
+          totalDiffConciliacion += diffConciliacion;
+          if (Math.abs(diffConciliacion) >= 1) {
+            diffList.push({
+              id: f.id,
+              nombre: f.nombre,
+              reportado: saldoReportado,
+              calculado: saldoCalculado,
+              diff: diffConciliacion,
+              postValNet,
+              fecha: latestValDate
+            });
+          }
+        } else {
+          totalReportadoConFallback += saldoCalculado;
+        }
 
         return Object.assign({}, f, {
           cutoff,
           capitalNeto,
+          saldoReportado,
+          usaReportado,
+          saldoCalculado,
           saldoMercado,
           postValNet,
+          diffConciliacion,
           tasaEa,
           rendimientoPesos,
           rendimientoPct,
+          fechaValoracion: latestValDate,
           lastDate: latestPostMovDate
             ? `${latestVal ? latestVal.fecha_iso : cutoff} (+mov ${latestPostMovDate})`
             : (latestVal ? latestVal.fecha_iso : (f.fecha_saldo_inicial || 'Sin valoración'))
@@ -3594,6 +3681,12 @@
       return {
         fidDetails,
         totalMercado,
+        totalCalculado: totalMercado,
+        totalReportado,
+        totalReportadoConFallback,
+        reportedCount,
+        totalDiffConciliacion,
+        diffList,
         totalCapitalNeto,
         totalRendPesos,
         totalRendPct,
@@ -3697,6 +3790,12 @@
       }
     }
 
+    function fmtDiffChip(diff, hasReport = true) {
+      if (!hasReport) return `<span class="text-slate-400">Sin corte</span>`;
+      if (Math.abs(diff) < 1) return `<span class="text-emerald-600 dark:text-emerald-400 font-bold">✓ $0</span>`;
+      return `<span class="text-amber-600 dark:text-amber-400 font-bold">Dif: ${diff >= 0 ? '+' : ''}${fmtMoney(diff)}</span>`;
+    }
+
     function getEfectivoAnalytics(monthKey, cuentasInfo) {
       const range = getPeriodRange(monthKey);
       const today = todayIso();
@@ -3711,7 +3810,17 @@
       const cashCtaIds = new Set(cashAccounts.map(c => c.id));
 
       const totalBancos = bankAccounts.reduce((acc, c) => acc + c.saldoActual, 0);
+      const totalBancosCalculado = bankAccounts.reduce((acc, c) => acc + c.saldoCalculado, 0);
+      const bankReportedList = bankAccounts.filter(c => c.usaReportado);
+      const bankReportedCount = bankReportedList.length;
+      const totalBancosReportado = bankReportedList.reduce((acc, c) => acc + c.saldoReportado, 0);
+      const bankDiffList = bankReportedList
+        .map(c => ({ id: c.id, nombre: c.nombre, reportado: c.saldoReportado, calculado: c.saldoCalculado, diff: c.saldoReportado - c.saldoCalculado, fecha: c.fechaReporte }))
+        .filter(x => Math.abs(x.diff) >= 1);
+      const totalBancosDiff = bankReportedList.reduce((acc, c) => acc + (c.saldoReportado - c.saldoCalculado), 0);
+
       const totalCuentasEfectivo = cashAccounts.reduce((acc, c) => acc + c.saldoActual, 0);
+      const totalCuentasEfectivoCalculado = cashAccounts.reduce((acc, c) => acc + c.saldoCalculado, 0);
 
       let ingSinCuentaAcum = 0;
       let gasSinCuentaAcum = 0;
@@ -3749,28 +3858,80 @@
       });
 
       const saldoSinCuenta = ingSinCuentaAcum + retSinCuentaAcum - gasSinCuentaAcum;
-      const totalEfectivo = totalCuentasEfectivo + saldoSinCuenta;
+      const corteSinCuenta = getLatestSaldoCorte('Efectivo', 'efectivo_general', 'Efectivo en mano', monthKey);
+      const sinCuentaUsaReportado = Boolean(corteSinCuenta);
+      const sinCuentaReportado = corteSinCuenta ? corteSinCuenta.saldo : null;
+      const sinCuentaPrioritario = sinCuentaUsaReportado ? sinCuentaReportado : saldoSinCuenta;
+
+      const totalEfectivoCalculado = totalCuentasEfectivoCalculado + saldoSinCuenta;
+      const totalEfectivo = totalCuentasEfectivo + sinCuentaPrioritario;
+
+      const cashDiffList = [];
+      let efectivoReportedCount = 0;
+      let totalEfectivoReportado = 0;
+      let totalEfectivoDiff = 0;
+
+      cashAccounts.forEach(c => {
+        if (c.usaReportado) {
+          efectivoReportedCount += 1;
+          totalEfectivoReportado += c.saldoReportado;
+          const d = c.saldoReportado - c.saldoCalculado;
+          totalEfectivoDiff += d;
+          if (Math.abs(d) >= 1) {
+            cashDiffList.push({ id: c.id, nombre: c.nombre, reportado: c.saldoReportado, calculado: c.saldoCalculado, diff: d, fecha: c.fechaReporte });
+          }
+        }
+      });
+      if (sinCuentaUsaReportado) {
+        efectivoReportedCount += 1;
+        totalEfectivoReportado += sinCuentaReportado;
+        const d = sinCuentaReportado - saldoSinCuenta;
+        totalEfectivoDiff += d;
+        if (Math.abs(d) >= 1) {
+          cashDiffList.push({ id: 'efectivo_general', nombre: 'Efectivo en mano', reportado: sinCuentaReportado, calculado: saldoSinCuenta, diff: d, fecha: corteSinCuenta.fecha_iso });
+        }
+      }
 
       return {
         bankAccounts,
         cashAccounts,
         totalBancos,
+        totalBancosCalculado,
+        totalBancosReportado,
+        bankReportedCount,
+        totalBancosDiff,
+        bankDiffList,
         totalCuentasEfectivo,
+        totalCuentasEfectivoCalculado,
         saldoSinCuenta,
+        sinCuentaUsaReportado,
+        sinCuentaReportado,
+        sinCuentaFechaReporte: corteSinCuenta ? corteSinCuenta.fecha_iso : '',
+        sinCuentaPrioritario,
         ingSinCuentaAcum,
         gasSinCuentaAcum,
         ingresosCiclo,
         gastosCiclo,
         netoCiclo: ingresosCiclo - gastosCiclo,
-        totalEfectivo
+        totalEfectivo,
+        totalEfectivoCalculado,
+        totalEfectivoReportado,
+        efectivoReportedCount,
+        totalEfectivoDiff,
+        cashDiffList
       };
     }
 
     function getTarjetasConsolidatedSummary(monthKey) {
       const activeTcs = (Array.isArray(state.tarjetas_credito) ? state.tarjetas_credito : []).filter(t => t.estado !== 'Cerrada');
       let totalDeuda = 0;
+      let totalDeudaCalculada = 0;
+      let totalDeudaReportada = 0;
+      let reportedCount = 0;
+      let totalDiff = 0;
       let totalCupo = 0;
       let conDeudaCount = 0;
+      const diffList = [];
 
       const details = activeTcs.map(tc => {
         const st = getTarjetaAnalytics(tc);
@@ -3778,8 +3939,17 @@
         const deudaMostrar = tcCorte ? tcCorte.saldo : st.deudaActual;
         const diff = tcCorte ? (tcCorte.saldo - st.deudaActual) : 0;
         totalDeuda += deudaMostrar;
+        totalDeudaCalculada += st.deudaActual;
         totalCupo += st.cupo;
         if (deudaMostrar > 0) conDeudaCount += 1;
+        if (tcCorte) {
+          reportedCount += 1;
+          totalDeudaReportada += tcCorte.saldo;
+          totalDiff += diff;
+          if (Math.abs(diff) >= 1) {
+            diffList.push({ id: tc.id, nombre: tc.nombre, reportado: tcCorte.saldo, calculado: st.deudaActual, diff, fecha: tcCorte.fecha_iso });
+          }
+        }
         return Object.assign({}, tc, {
           deudaCalculada: st.deudaActual,
           deudaReportada: tcCorte ? tcCorte.saldo : null,
@@ -3792,7 +3962,17 @@
         });
       });
 
-      return { details, totalDeuda, totalCupo, conDeudaCount };
+      return {
+        details,
+        totalDeuda,
+        totalDeudaCalculada,
+        totalDeudaReportada,
+        reportedCount,
+        totalDiff,
+        diffList,
+        totalCupo,
+        conDeudaCount
+      };
     }
 
     function renderCuentasCardsGrid(cuentasInfo) {
@@ -3805,26 +3985,32 @@
           </div>
         `;
       } else {
-        cuentasGrid.innerHTML = cuentasInfo.details.map(c => `
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-bold truncate">${esc(c.nombre)}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${esc(c.titular)}</span>
+        cuentasGrid.innerHTML = cuentasInfo.details.map(c => {
+          const accDiff = c.usaReportado ? (c.saldoReportado - c.saldoCalculado) : 0;
+          return `
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold truncate">${esc(c.nombre)}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${esc(c.titular)}</span>
+                </div>
+                <div class="text-[10px] text-slate-400 mt-0.5">
+                  Corte ${esc(c.cutoff)} · Inicial: ${fmtMoney(c.saldo_inicial)}
+                </div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                  Rep: <strong>${c.usaReportado ? fmtMoney(c.saldoReportado) : 'Sin corte'}</strong> · App: <strong>${fmtMoney(c.saldoCalculado)}</strong> · ${fmtDiffChip(accDiff, c.usaReportado)}
+                </div>
               </div>
-              <div class="text-[10px] text-slate-400 mt-0.5">
-                Corte ${esc(c.cutoff)} · Inicial: ${fmtMoney(c.saldo_inicial)}
+              <div class="flex items-center gap-1.5 shrink-0">
+                <div class="text-right tabular-nums">
+                  <div class="text-xs font-extrabold ${c.saldoActual >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${fmtMoney(c.saldoActual)}</div>
+                  <div class="text-[10px] text-slate-400">${c.usaReportado ? 'Reportado' : 'Calculado'}</div>
+                </div>
+                <button onclick="openCuentaModal('${c.id}')" class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400"><i data-lucide="pencil" class="w-3 h-3"></i></button>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <div class="text-right tabular-nums">
-                <div class="text-xs font-extrabold ${c.saldoActual >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${fmtMoney(c.saldoActual)}</div>
-                <div class="text-[10px] text-slate-400">${c.usaReportado ? `Reportado · App: ${fmtMoney(c.saldoCalculado)}` : `${c.variacion >= 0 ? '+' : ''}${fmtMoney(c.variacion)}`}</div>
-              </div>
-              <button onclick="openCuentaModal('${c.id}')" class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-            </div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
     }
 
@@ -3839,29 +4025,153 @@
 
       // Liquidez Neta Consolidada = Cuentas + Efectivo + Fiducias - Deuda Tarjetas de Crédito
       const totalLiquidoNeto = ef.totalBancos + ef.totalEfectivo + pf.totalMercado - tcSum.totalDeuda;
+      const totalLiquidoApp = ef.totalBancosCalculado + ef.totalEfectivoCalculado + pf.totalCalculado - tcSum.totalDeudaCalculada;
+      const totalLiquidoRep = ef.totalBancos + ef.totalEfectivo + pf.totalReportadoConFallback - tcSum.totalDeuda;
+      const diffLiquidezTotal = totalLiquidoRep - totalLiquidoApp;
 
       const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      const setHtml = (id, val) => { const el = document.getElementById(id); if (el) el.innerHTML = val; };
+
       setTxt('kpi-patrimonio-liquido', fmtMoney(totalLiquidoNeto));
+      setHtml('hero-liquidez-compare', `
+        <span>Reportado*: <strong class="text-white">${fmtMoney(totalLiquidoRep)}</strong></span>
+        <span>·</span>
+        <span>Calculado App: <strong class="text-emerald-200">${fmtMoney(totalLiquidoApp)}</strong></span>
+        <span>·</span>
+        <span class="${Math.abs(diffLiquidezTotal) < 1 ? 'text-emerald-300 font-bold' : 'text-amber-300 font-bold'}">
+          ${Math.abs(diffLiquidezTotal) < 1 ? '✓ Cuadra $0' : `Dif: ${diffLiquidezTotal >= 0 ? '+' : ''}${fmtMoney(diffLiquidezTotal)}`}
+        </span>
+      `);
+
       setTxt('hero-kpi-cuentas', fmtMoney(ef.totalBancos));
+      setTxt('hero-kpi-cuentas-cmp', `Rep: ${ef.bankReportedCount > 0 ? fmtMoney(ef.totalBancosReportado) : 'Sin corte'} · App: ${fmtMoney(ef.totalBancosCalculado)}`);
+
       setTxt('hero-kpi-efectivo', fmtMoney(ef.totalEfectivo));
+      setTxt('hero-kpi-efectivo-cmp', `Rep: ${ef.efectivoReportedCount > 0 ? fmtMoney(ef.totalEfectivoReportado) : 'Sin corte'} · App: ${fmtMoney(ef.totalEfectivoCalculado)}`);
+
       setTxt('hero-kpi-fiducias', fmtMoney(pf.totalMercado));
+      setTxt('hero-kpi-fiducias-cmp', `Rep: ${pf.reportedCount > 0 ? fmtMoney(pf.totalReportado) : 'Sin val.'} · App: ${fmtMoney(pf.totalCalculado)}`);
+
       setTxt('hero-kpi-tc', `-${fmtMoney(tcSum.totalDeuda)}`);
+      setTxt('hero-kpi-tc-cmp', `Rep: ${tcSum.reportedCount > 0 ? fmtMoney(tcSum.totalDeudaReportada) : 'Sin corte'} · App: ${fmtMoney(tcSum.totalDeudaCalculada)}`);
 
+      // KPI 1 Header: Cuentas
       setTxt('kpi-cuentas-consolidado', fmtMoney(ef.totalBancos));
-      setTxt('kpi-cuentas-sub', `${ef.bankAccounts.length} cuenta(s) activa(s)`);
+      setTxt('kpi-cuentas-sub', `${ef.bankAccounts.length} cuenta(s) · ${ef.bankReportedCount}/${ef.bankAccounts.length} con corte`);
+      setHtml('kpi-cuentas-recon', `
+        <span class="text-slate-600 dark:text-slate-300">Rep: <strong>${ef.bankReportedCount > 0 ? fmtMoney(ef.totalBancosReportado) : 'Sin corte'}</strong></span>
+        <span class="text-slate-400">·</span>
+        <span class="text-slate-600 dark:text-slate-300">App: <strong>${fmtMoney(ef.totalBancosCalculado)}</strong></span>
+        <span class="text-slate-400">·</span>
+        ${fmtDiffChip(ef.totalBancosDiff, ef.bankReportedCount > 0)}
+      `);
 
+      // KPI 2 Header: Efectivo
       setTxt('kpi-efectivo-consolidado', fmtMoney(ef.totalEfectivo));
       setTxt('kpi-efectivo-sub', `Ciclo: +${fmtMoney(ef.ingresosCiclo)} / −${fmtMoney(ef.gastosCiclo)}`);
+      setHtml('kpi-efectivo-recon', `
+        <span class="text-slate-600 dark:text-slate-300">Rep: <strong>${ef.efectivoReportedCount > 0 ? fmtMoney(ef.totalEfectivoReportado) : 'Sin corte'}</strong></span>
+        <span class="text-slate-400">·</span>
+        <span class="text-slate-600 dark:text-slate-300">App: <strong>${fmtMoney(ef.totalEfectivoCalculado)}</strong></span>
+        <span class="text-slate-400">·</span>
+        ${fmtDiffChip(ef.totalEfectivoDiff, ef.efectivoReportedCount > 0)}
+      `);
 
+      // KPI 3 Header: Fiducias
       setTxt('kpi-fiducias-consolidado', fmtMoney(pf.totalMercado));
       setTxt('kpi-fiducias-sub', `${pf.fidDetails.length} encargo(s) · ${pf.weightedEa.toFixed(2)}% E.A. pond.`);
+      setHtml('kpi-fiducias-recon', `
+        <span class="text-slate-600 dark:text-slate-300">Rep: <strong>${pf.reportedCount > 0 ? fmtMoney(pf.totalReportado) : 'Sin val.'}</strong></span>
+        <span class="text-slate-400">·</span>
+        <span class="text-slate-600 dark:text-slate-300">App: <strong>${fmtMoney(pf.totalCalculado)}</strong></span>
+        <span class="text-slate-400">·</span>
+        ${fmtDiffChip(pf.totalDiffConciliacion, pf.reportedCount > 0)}
+      `);
 
+      // KPI 4 Header: Tarjetas de Crédito
       setTxt('kpi-tc-consolidado', fmtMoney(tcSum.totalDeuda));
       setTxt('kpi-tc-sub', tcSum.details.length > 0
-        ? `${tcSum.conDeudaCount} de ${tcSum.details.length} tarjeta(s) con saldo por pagar`
+        ? `${tcSum.conDeudaCount} con saldo · ${tcSum.reportedCount}/${tcSum.details.length} con corte`
         : 'Sin tarjetas registradas');
+      setHtml('kpi-tc-recon', `
+        <span class="text-slate-600 dark:text-slate-300">Rep: <strong>${tcSum.reportedCount > 0 ? fmtMoney(tcSum.totalDeudaReportada) : 'Sin corte'}</strong></span>
+        <span class="text-slate-400">·</span>
+        <span class="text-slate-600 dark:text-slate-300">App: <strong>${fmtMoney(tcSum.totalDeudaCalculada)}</strong></span>
+        <span class="text-slate-400">·</span>
+        ${fmtDiffChip(tcSum.totalDiff, tcSum.reportedCount > 0)}
+      `);
 
-      // 1. Detalle Cuentas Bancarias debajo del KPI Cuentas
+      // Per-card potential differences alert strips
+      const renderCardAlert = (elId, items, hintText) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        if (!items || items.length === 0) {
+          el.classList.add('hidden');
+          el.innerHTML = '';
+          return;
+        }
+        el.classList.remove('hidden');
+        const listStr = items.map(x => `<strong>${esc(x.nombre)}</strong> (${x.diff >= 0 ? '+' : ''}${fmtMoney(x.diff)})`).join(', ');
+        el.innerHTML = `<strong>Potencial diferencia:</strong> ${listStr}. <span class="text-amber-700/90 dark:text-amber-300/80">${hintText}</span>`;
+      };
+
+      renderCardAlert('kpi-alert-cuentas', ef.bankDiffList, 'Registra un nuevo corte o revisa movimientos posteriores a tu último corte.');
+      renderCardAlert('kpi-alert-efectivo', ef.cashDiffList, 'Verifica gastos/ingresos en efectivo o actualiza el conteo físico.');
+      renderCardAlert('kpi-alert-fiducias', pf.diffList, 'Hay traslados/aportes posteriores a la última valoración reportada; actualiza con + Valoración cuando aparezca en extracto.');
+      renderCardAlert('kpi-alert-tc', tcSum.diffList, 'Revisa consumos o pagos de TC pendientes de reflejarse en tu corte.');
+
+      // Global Potential Differences Alert Banner across ALL 4 pillars
+      const globalDiffBanner = document.getElementById('dashboard-diff-banner');
+      if (globalDiffBanner) {
+        const allDiffItems = [
+          ...ef.bankDiffList.map(x => Object.assign({ grupo: 'Cuenta', cls: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200' }, x)),
+          ...ef.cashDiffList.map(x => Object.assign({ grupo: 'Efectivo', cls: 'bg-amber-500/20 text-amber-900 dark:text-amber-200' }, x)),
+          ...pf.diffList.map(x => Object.assign({ grupo: 'Fiducia', cls: 'bg-sky-500/15 text-sky-800 dark:text-sky-200' }, x)),
+          ...tcSum.diffList.map(x => Object.assign({ grupo: 'TC', cls: 'bg-rose-500/15 text-rose-800 dark:text-rose-200' }, x))
+        ];
+
+        const missingReportsCount =
+          (ef.bankAccounts.length - ef.bankReportedCount) +
+          (pf.fidDetails.length - pf.reportedCount) +
+          (tcSum.details.length - tcSum.reportedCount);
+
+        if (allDiffItems.length > 0) {
+          globalDiffBanner.classList.remove('hidden');
+          globalDiffBanner.className = 'rounded-2xl p-3.5 border border-amber-300/80 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/30 text-xs space-y-2';
+          globalDiffBanner.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-200">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                <span>Potenciales diferencias entre Reportado y Calculado App (${allDiffItems.length})</span>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                ${ef.bankDiffList.length > 0 ? `<button type="button" onclick="openSaldoCorteModal('Cuenta')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">+ Corte Cuenta</button>` : ''}
+                ${pf.diffList.length > 0 ? `<button type="button" onclick="openValoracionModal()" class="px-2 py-1 rounded-lg bg-sky-600 text-white text-[10px] font-bold">+ Valoración FIC</button>` : ''}
+                ${tcSum.diffList.length > 0 ? `<button type="button" onclick="openSaldoCorteModal('Tarjeta')" class="px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold">+ Saldo TC</button>` : ''}
+                ${ef.cashDiffList.length > 0 ? `<button type="button" onclick="openSaldoCorteModal('Efectivo')" class="px-2 py-1 rounded-lg bg-amber-600 text-white text-[10px] font-bold">+ Corte Efectivo</button>` : ''}
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 tabular-nums">
+              ${allDiffItems.map(d => `
+                <span class="px-2 py-1 rounded-lg text-[11px] font-medium ${d.cls}">
+                  <strong>${esc(d.grupo)}:</strong> ${esc(d.nombre)} · Rep ${fmtMoney(d.reportado)} vs App ${fmtMoney(d.calculado)} (<strong>${d.diff >= 0 ? '+' : ''}${fmtMoney(d.diff)}</strong>)
+                </span>
+              `).join('')}
+            </div>
+          `;
+        } else if (ef.bankReportedCount + pf.reportedCount + tcSum.reportedCount + ef.efectivoReportedCount > 0) {
+          globalDiffBanner.classList.remove('hidden');
+          globalDiffBanner.className = 'rounded-2xl px-3.5 py-2.5 border border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/70 dark:bg-emerald-950/25 text-xs flex flex-wrap items-center justify-between gap-2 text-emerald-800 dark:text-emerald-200';
+          globalDiffBanner.innerHTML = `
+            <span class="font-semibold">✓ Todos los saldos reportados (Cuentas, Efectivo, Fiducias y TC) cuadran en $0 con los cálculos de la app.</span>
+            ${missingReportsCount > 0 ? `<span class="text-[11px] text-slate-500 dark:text-slate-400">${missingReportsCount} instrumento(s) aún sin corte reportado.</span>` : ''}
+          `;
+        } else {
+          globalDiffBanner.classList.add('hidden');
+        }
+      }
+
+      // 1. Detalle Cuentas Bancarias debajo del KPI Cuentas (siempre muestra Reportado y App)
       const flujoSumList = document.getElementById('flujo-cuentas-summary-list');
       if (flujoSumList) {
         if (ef.bankAccounts.length === 0) {
@@ -3870,19 +4180,23 @@
           flujoSumList.innerHTML = ef.bankAccounts.map(c => {
             const accDiff = c.usaReportado ? (c.saldoReportado - c.saldoCalculado) : 0;
             return `
-              <div class="py-2 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1 flex-wrap">
-                    <span class="font-bold truncate">${esc(c.nombre)}</span>
-                    ${c.usaReportado
-                      ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" title="Saldo reportado el ${esc(c.fechaReporte)}">Reportado</span>`
-                      : `<span class="text-[9px] font-medium px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400">Calculado</span>`}
+              <div class="py-2 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1 flex-wrap">
+                      <span class="font-bold truncate">${esc(c.nombre)}</span>
+                      ${c.usaReportado
+                        ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" title="Reportado el ${esc(c.fechaReporte)}">Reportado</span>`
+                        : `<span class="text-[9px] font-medium px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400">Solo App</span>`}
+                    </div>
+                    <div class="text-[10px] text-slate-400">${esc(c.titular)}${c.exenta_4x1000 ? ' · Exenta 4x1000' : ''}${c.usaReportado && c.fechaReporte ? ` · ${esc(c.fechaReporte)}` : ''}</div>
                   </div>
-                  <div class="text-[10px] text-slate-400">${esc(c.titular)}${c.exenta_4x1000 ? ' · Exenta 4x1000' : ''}</div>
+                  <strong class="shrink-0 ${c.saldoActual >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${fmtMoney(c.saldoActual)}</strong>
                 </div>
-                <div class="text-right shrink-0">
-                  <strong class="${c.saldoActual >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${fmtMoney(c.saldoActual)}</strong>
-                  ${c.usaReportado && Math.abs(accDiff) >= 1 ? `<div class="text-[10px] text-amber-600 dark:text-amber-400">App: ${fmtMoney(c.saldoCalculado)}</div>` : ''}
+                <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/40 px-2 py-1 rounded-lg">
+                  <span>Rep: <strong class="text-slate-700 dark:text-slate-200">${c.usaReportado ? fmtMoney(c.saldoReportado) : 'Sin corte'}</strong></span>
+                  <span>App: <strong class="text-slate-700 dark:text-slate-200">${fmtMoney(c.saldoCalculado)}</strong></span>
+                  <span>${fmtDiffChip(accDiff, c.usaReportado)}</span>
                 </div>
               </div>
             `;
@@ -3890,91 +4204,129 @@
         }
       }
 
-      // 2. Detalle Efectivo debajo del KPI Efectivo
+      // 2. Detalle Efectivo debajo del KPI Efectivo (siempre muestra Reportado y App)
       const flujoEfList = document.getElementById('flujo-efectivo-summary-list');
       if (flujoEfList) {
         const efRows = [];
         ef.cashAccounts.forEach(c => {
+          const d = c.usaReportado ? (c.saldoReportado - c.saldoCalculado) : 0;
           efRows.push(`
-            <div class="py-2 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <span class="font-bold truncate">${esc(c.nombre)}</span>
-                <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 ml-1">Caja</span>
-                <div class="text-[10px] text-slate-400">${esc(c.titular)}</div>
+            <div class="py-2 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="font-bold truncate">${esc(c.nombre)}</span>
+                  <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 ml-1">${c.usaReportado ? 'Reportado' : 'Caja App'}</span>
+                  <div class="text-[10px] text-slate-400">${esc(c.titular)}</div>
+                </div>
+                <strong class="shrink-0 ${c.saldoActual >= 0 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-500'}">${fmtMoney(c.saldoActual)}</strong>
               </div>
-              <strong class="shrink-0 ${c.saldoActual >= 0 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-500'}">${fmtMoney(c.saldoActual)}</strong>
+              <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/40 px-2 py-1 rounded-lg">
+                <span>Rep: <strong class="text-slate-700 dark:text-slate-200">${c.usaReportado ? fmtMoney(c.saldoReportado) : 'Sin corte'}</strong></span>
+                <span>App: <strong class="text-slate-700 dark:text-slate-200">${fmtMoney(c.saldoCalculado)}</strong></span>
+                <span>${fmtDiffChip(d, c.usaReportado)}</span>
+              </div>
             </div>
           `);
         });
+
+        const sinCtaDiff = ef.sinCuentaUsaReportado ? (ef.sinCuentaReportado - ef.saldoSinCuenta) : 0;
+        if (ef.cashAccounts.length === 0 || ef.saldoSinCuenta !== 0 || ef.sinCuentaUsaReportado) {
+          efRows.push(`
+            <div class="py-2 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="font-bold">Efectivo en mano</span>
+                  <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded ${ef.sinCuentaUsaReportado ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'} ml-1">${ef.sinCuentaUsaReportado ? 'Reportado' : 'Solo App'}</span>
+                  ${ef.sinCuentaUsaReportado && ef.sinCuentaFechaReporte ? `<div class="text-[10px] text-slate-400">Corte ${esc(ef.sinCuentaFechaReporte)}</div>` : ''}
+                </div>
+                <strong class="${ef.sinCuentaPrioritario >= 0 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-500'}">${fmtMoney(ef.sinCuentaPrioritario)}</strong>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/40 px-2 py-1 rounded-lg">
+                <span>Rep: <strong class="text-slate-700 dark:text-slate-200">${ef.sinCuentaUsaReportado ? fmtMoney(ef.sinCuentaReportado) : 'Sin corte'}</strong></span>
+                <span>App: <strong class="text-slate-700 dark:text-slate-200">${fmtMoney(ef.saldoSinCuenta)}</strong></span>
+                <span>${fmtDiffChip(sinCtaDiff, ef.sinCuentaUsaReportado)}</span>
+              </div>
+            </div>
+          `);
+        }
+
         efRows.push(`
-          <div class="py-2 flex items-center justify-between gap-2">
-            <span class="text-slate-500 dark:text-slate-400">Ingresos en efectivo (ciclo)</span>
+          <div class="py-1.5 flex items-center justify-between gap-2 text-[11px]">
+            <span class="text-slate-500 dark:text-slate-400">Ingresos efectivo (ciclo)</span>
             <strong class="text-emerald-600 dark:text-emerald-400">+${fmtMoney(ef.ingresosCiclo)}</strong>
           </div>
-          <div class="py-2 flex items-center justify-between gap-2">
-            <span class="text-slate-500 dark:text-slate-400">Gastos en efectivo (ciclo)</span>
+          <div class="py-1.5 flex items-center justify-between gap-2 text-[11px]">
+            <span class="text-slate-500 dark:text-slate-400">Gastos efectivo (ciclo)</span>
             <strong class="text-rose-600 dark:text-rose-400">−${fmtMoney(ef.gastosCiclo)}</strong>
           </div>
-          <div class="py-2 flex items-center justify-between gap-2">
+          <div class="py-1.5 flex items-center justify-between gap-2 text-[11px]">
             <span class="text-slate-600 dark:text-slate-300 font-semibold">Flujo neto efectivo (ciclo)</span>
             <strong class="${ef.netoCiclo >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${ef.netoCiclo >= 0 ? '+' : ''}${fmtMoney(ef.netoCiclo)}</strong>
           </div>
         `);
-        if (ef.cashAccounts.length > 0 && ef.saldoSinCuenta !== 0) {
-          efRows.push(`
-            <div class="py-2 flex items-center justify-between gap-2">
-              <span class="text-slate-500 dark:text-slate-400">Efectivo sin caja asignada</span>
-              <strong class="text-amber-700 dark:text-amber-300">${fmtMoney(ef.saldoSinCuenta)}</strong>
-            </div>
-          `);
-        }
         flujoEfList.innerHTML = efRows.join('');
       }
 
-      // 3. Detalle Fiducias debajo del KPI Fiducias
+      // 3. Detalle Fiducias debajo del KPI Fiducias (siempre muestra Reportado, App y Diferencia)
       const flujoFidList = document.getElementById('flujo-fiducias-summary-list');
       if (flujoFidList) {
         if (pf.fidDetails.length === 0) {
           flujoFidList.innerHTML = `<div class="py-2.5 text-xs text-slate-400">Sin encargos fiduciarios registrados.</div>`;
         } else {
-          flujoFidList.innerHTML = pf.fidDetails.map(f => `
-            <div class="py-2 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1 flex-wrap">
-                  <span class="font-bold truncate">${esc(f.nombre)}</span>
-                  ${f.tasaEa > 0 ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300">${f.tasaEa.toFixed(1)}% E.A.</span>` : ''}
+          flujoFidList.innerHTML = pf.fidDetails.map(f => {
+            const hasPostMovs = Math.abs(f.diffConciliacion) >= 1;
+            return `
+              <div class="py-2 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1 flex-wrap">
+                      <span class="font-bold truncate">${esc(f.nombre)}</span>
+                      ${hasPostMovs
+                        ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">Actualizado App</span>`
+                        : (f.usaReportado
+                          ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300">Reportado</span>`
+                          : `<span class="text-[9px] font-medium px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400">Solo App</span>`)}
+                      ${f.tasaEa > 0 ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">${f.tasaEa.toFixed(1)}% E.A.</span>` : ''}
+                    </div>
+                    <div class="text-[10px] text-slate-400 truncate">${esc(f.entidad)} · ${esc(f.titular || 'Conjunta')}${Math.abs(f.rendimientoPesos) >= 1 ? ` · Rend: ${f.rendimientoPesos >= 0 ? '+' : ''}${fmtMoney(f.rendimientoPesos)}` : ''}</div>
+                  </div>
+                  <strong class="shrink-0 text-sky-700 dark:text-sky-300">${fmtMoney(f.saldoMercado)}</strong>
                 </div>
-                <div class="text-[10px] text-slate-400 truncate">${esc(f.entidad)} · ${esc(f.titular || 'Conjunta')}</div>
+                <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/40 px-2 py-1 rounded-lg">
+                  <span>Rep: <strong class="text-slate-700 dark:text-slate-200">${f.usaReportado ? fmtMoney(f.saldoReportado) : 'Sin val.'}</strong></span>
+                  <span>App: <strong class="text-slate-700 dark:text-slate-200">${fmtMoney(f.saldoCalculado)}</strong></span>
+                  <span>${fmtDiffChip(f.diffConciliacion, f.usaReportado)}</span>
+                </div>
               </div>
-              <div class="text-right shrink-0">
-                <strong class="text-sky-700 dark:text-sky-300">${fmtMoney(f.saldoMercado)}</strong>
-                ${Math.abs(f.rendimientoPesos) >= 1 ? `<div class="text-[10px] ${f.rendimientoPesos >= 0 ? 'text-emerald-600' : 'text-rose-500'}">${f.rendimientoPesos >= 0 ? '+' : ''}${fmtMoney(f.rendimientoPesos)}</div>` : ''}
-              </div>
-            </div>
-          `).join('');
+            `;
+          }).join('');
         }
       }
 
-      // 4. Detalle Tarjetas de Crédito debajo del KPI Deuda TC
+      // 4. Detalle Tarjetas de Crédito debajo del KPI Deuda TC (siempre muestra Reportado y App)
       const flujoTcList = document.getElementById('flujo-tarjetas-summary-list');
       if (flujoTcList) {
         if (tcSum.details.length === 0) {
           flujoTcList.innerHTML = `<div class="py-2.5 text-xs text-slate-400">Sin tarjetas de crédito registradas.</div>`;
         } else {
           flujoTcList.innerHTML = tcSum.details.map(tc => `
-            <div class="py-2 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1 flex-wrap">
-                  <span class="font-bold truncate">${esc(tc.nombre)}</span>
-                  ${tc.usaReportado
-                    ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-300">Reportado</span>`
-                    : `<span class="text-[9px] font-medium px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400">Calculado</span>`}
+            <div class="py-2 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1 flex-wrap">
+                    <span class="font-bold truncate">${esc(tc.nombre)}</span>
+                    ${tc.usaReportado
+                      ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-300">Reportado</span>`
+                      : `<span class="text-[9px] font-medium px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400">Solo App</span>`}
+                  </div>
+                  <div class="text-[10px] text-slate-400">${esc(tc.titular)}${tc.usaReportado && tc.fechaReporte ? ` · ${esc(tc.fechaReporte)}` : ''}</div>
                 </div>
-                <div class="text-[10px] text-slate-400">${esc(tc.titular)}</div>
+                <strong class="shrink-0 ${tc.deudaMostrar > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${fmtMoney(tc.deudaMostrar)}</strong>
               </div>
-              <div class="text-right shrink-0">
-                <strong class="${tc.deudaMostrar > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${fmtMoney(tc.deudaMostrar)}</strong>
-                ${tc.usaReportado && Math.abs(tc.diff) >= 1 ? `<div class="text-[10px] text-slate-400">App: ${fmtMoney(tc.deudaCalculada)}</div>` : ''}
+              <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-slate-800/40 px-2 py-1 rounded-lg">
+                <span>Rep: <strong class="text-slate-700 dark:text-slate-200">${tc.usaReportado ? fmtMoney(tc.deudaReportada) : 'Sin corte'}</strong></span>
+                <span>App: <strong class="text-slate-700 dark:text-slate-200">${fmtMoney(tc.deudaCalculada)}</strong></span>
+                <span>${fmtDiffChip(tc.diff, tc.usaReportado)}</span>
               </div>
             </div>
           `).join('');
@@ -4891,7 +5243,10 @@
                 </strong>
               </div>
             </div>
-            <div class="text-[10px] text-slate-400">Última valoración: ${esc(f.lastDate)}</div>
+            <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 px-2.5 py-1.5 rounded-xl tabular-nums">
+              <span>Reportado: <strong>${f.usaReportado ? fmtMoney(f.saldoReportado) : 'Sin val.'}</strong> · App: <strong>${fmtMoney(f.saldoCalculado)}</strong> · ${fmtDiffChip(f.diffConciliacion, f.usaReportado)}</span>
+              <span class="text-slate-400">${esc(f.lastDate)}</span>
+            </div>
           </div>
         `).join('');
       }
@@ -8611,12 +8966,26 @@
       document.getElementById('sc-kind').value = kind;
       document.getElementById('sc-title').textContent = kind === 'Tarjeta'
         ? 'Reportar Saldo de Tarjeta de Crédito'
-        : 'Reportar Corte de Saldo en Cuenta Bancaria';
+        : (kind === 'Efectivo' ? 'Reportar Conteo / Corte de Efectivo' : 'Reportar Corte de Saldo en Cuenta Bancaria');
       document.getElementById('sc-cuenta-select-wrap').classList.toggle('hidden', kind !== 'Cuenta');
       document.getElementById('sc-tc-nombre-wrap').classList.toggle('hidden', kind !== 'Tarjeta');
+      const efWrap = document.getElementById('sc-efectivo-wrap');
+      if (efWrap) efWrap.classList.toggle('hidden', kind !== 'Efectivo');
+
       if (kind === 'Cuenta') {
         populateCuentaSelect('sc-cuenta-id', false);
         if (preselectedId) document.getElementById('sc-cuenta-id').value = preselectedId;
+      } else if (kind === 'Efectivo') {
+        const efSel = document.getElementById('sc-efectivo-id');
+        if (efSel) {
+          const cashCtas = (state.cuentas || []).filter(c => c.estado !== 'Archivada' && c.tipo === 'Efectivo');
+          efSel.innerHTML =
+            `<option value="efectivo_general">Efectivo en mano (sin caja asignada)</option>` +
+            cashCtas.map(c => `<option value="${c.id}">${esc(c.nombre)} (${esc(c.titular)})</option>`).join('');
+          efSel.value = (preselectedId && [...efSel.options].some(o => o.value === preselectedId))
+            ? preselectedId
+            : (cashCtas.length === 1 ? cashCtas[0].id : 'efectivo_general');
+        }
       } else {
         const tcSel = document.getElementById('sc-tc-id');
         const customInp = document.getElementById('sc-tc-nombre');
@@ -8666,6 +9035,31 @@
           saldo_reportado: saldo,
           nota: nota || 'Corte de saldo en cuenta'
         };
+        if (!Array.isArray(state.controles_saldo)) state.controles_saldo = [];
+        state.controles_saldo.push(rec);
+        enqueueSync('upsert_controles_saldo', [rec]);
+      } else if (kind === 'Efectivo') {
+        const efId = document.getElementById('sc-efectivo-id')?.value || 'efectivo_general';
+        const cashCta = state.cuentas.find(c => c.id === efId);
+        const rec = cashCta
+          ? {
+              id: uid('sc'),
+              tipo: 'Cuenta',
+              ref_id: cashCta.id,
+              nombre: cashCta.nombre,
+              fecha_iso: fecha,
+              saldo_reportado: saldo,
+              nota: nota || 'Conteo físico de caja efectivo'
+            }
+          : {
+              id: uid('sc'),
+              tipo: 'Efectivo',
+              ref_id: 'efectivo_general',
+              nombre: 'Efectivo en mano',
+              fecha_iso: fecha,
+              saldo_reportado: saldo,
+              nota: nota || 'Conteo físico de efectivo'
+            };
         if (!Array.isArray(state.controles_saldo)) state.controles_saldo = [];
         state.controles_saldo.push(rec);
         enqueueSync('upsert_controles_saldo', [rec]);
@@ -8729,15 +9123,38 @@
         `);
       });
 
-      // 2. Fiducias: saldo de mercado vs capital aportado neto
+      // 1B. Efectivo en mano (sin caja asignada)
+      const efMon = getEfectivoAnalytics(selectedMonth, cInfo);
+      if (efMon.saldoSinCuenta !== 0 || efMon.sinCuentaUsaReportado || efMon.cashAccounts.length === 0) {
+        const efDiff = efMon.sinCuentaUsaReportado ? (efMon.sinCuentaReportado - efMon.saldoSinCuenta) : null;
+        rows.push(`
+          <tr>
+            <td class="py-2 pr-2 font-semibold">Efectivo en mano <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">Efectivo</span></td>
+            <td class="py-2 text-right">${fmtMoney(efMon.saldoSinCuenta)}</td>
+            <td class="py-2 text-right">${efMon.sinCuentaUsaReportado ? fmtMoney(efMon.sinCuentaReportado) : '<span class="text-slate-400">Sin corte</span>'}</td>
+            <td class="py-2 text-right ${efDiff === null ? 'text-slate-400' : (Math.abs(efDiff) < 1 ? 'text-emerald-600 font-bold' : 'text-amber-600 font-bold')}">${efDiff !== null ? `${efDiff >= 0 ? '+' : ''}${fmtMoney(efDiff)}` : '-'}</td>
+            <td class="py-2 text-right text-[10px] text-slate-400">${efMon.sinCuentaUsaReportado ? esc(efMon.sinCuentaFechaReporte) : '-'}</td>
+          </tr>
+        `);
+      }
+
+      // 2. Fiducias: Saldo App (actualizado con movs post-valoración) vs Reportado (última valoración)
       pf.fidDetails.forEach(f => {
-        const diffRend = f.saldoMercado - f.capitalNeto;
+        const repVal = f.usaReportado ? f.saldoReportado : null;
+        const diffConc = repVal !== null ? f.diffConciliacion : null;
+        const diffRend = f.rendimientoPesos;
         rows.push(`
           <tr>
             <td class="py-2 pr-2 font-semibold">${esc(f.nombre)} <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">Fiducia</span></td>
-            <td class="py-2 text-right">${fmtMoney(f.capitalNeto)}</td>
-            <td class="py-2 text-right">${fmtMoney(f.saldoMercado)}</td>
-            <td class="py-2 text-right ${diffRend >= 0 ? 'text-emerald-600 font-bold' : 'text-rose-500 font-bold'}">${diffRend >= 0 ? '+' : ''}${fmtMoney(diffRend)}</td>
+            <td class="py-2 text-right">
+              <div>${fmtMoney(f.saldoCalculado)}</div>
+              <div class="text-[9px] text-slate-400">Cap: ${fmtMoney(f.capitalNeto)}</div>
+            </td>
+            <td class="py-2 text-right">${repVal !== null ? fmtMoney(repVal) : '<span class="text-slate-400">Sin val.</span>'}</td>
+            <td class="py-2 text-right">
+              <div class="${diffConc === null ? 'text-slate-400' : (Math.abs(diffConc) < 1 ? 'text-emerald-600 font-bold' : 'text-amber-600 font-bold')}">${diffConc !== null ? `${diffConc >= 0 ? '+' : ''}${fmtMoney(diffConc)}` : '-'}</div>
+              <div class="text-[9px] ${diffRend >= 0 ? 'text-emerald-600' : 'text-rose-500'}">Rend: ${diffRend >= 0 ? '+' : ''}${fmtMoney(diffRend)}</div>
+            </td>
             <td class="py-2 text-right text-[10px] text-slate-400">${esc(f.lastDate)}</td>
           </tr>
         `);
@@ -8916,6 +9333,10 @@
       }
       grid.innerHTML = tcs.map(tc => {
         const st = getTarjetaAnalytics(tc);
+        const tcCorte = getLatestSaldoCorte('Tarjeta', tc.id, tc.nombre, selectedMonth);
+        const deudaShown = tcCorte ? tcCorte.saldo : st.deudaActual;
+        const tcDiff = tcCorte ? (tcCorte.saldo - st.deudaActual) : 0;
+        const cupoDisp = st.cupo > 0 ? Math.max(st.cupo - deudaShown, 0) : 0;
         return `
           <div class="p-3 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/50 flex items-center justify-between gap-2">
             <div class="min-w-0">
@@ -8924,14 +9345,17 @@
                 <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-semibold">${esc(tc.titular)}</span>
               </div>
               <div class="text-[10px] text-slate-500 mt-0.5 tabular-nums">
-                Inicial: ${fmtMoney(st.deudaInicial)} · Consumos: +${fmtMoney(st.consumos)} · Pagos: -${fmtMoney(st.pagos)}
+                Rep: <strong>${tcCorte ? fmtMoney(tcCorte.saldo) : 'Sin corte'}</strong> · App: <strong>${fmtMoney(st.deudaActual)}</strong> · ${fmtDiffChip(tcDiff, Boolean(tcCorte))}
               </div>
-              ${st.cupo > 0 ? `<div class="text-[10px] text-slate-400 tabular-nums">Cupo disp.: ${fmtMoney(st.cupoDisponible)} / ${fmtMoney(st.cupo)}</div>` : ''}
+              <div class="text-[10px] text-slate-400 mt-0.5 tabular-nums">
+                Inicial: ${fmtMoney(st.deudaInicial)} · Consumos: +${fmtMoney(st.consumos)} · Pagos: -${fmtMoney(st.pagos)}
+                ${st.cupo > 0 ? ` · Cupo disp.: ${fmtMoney(cupoDisp)}` : ''}
+              </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <div class="text-right tabular-nums">
-                <div class="text-xs font-extrabold text-rose-600 dark:text-rose-400">${fmtMoney(st.deudaActual)}</div>
-                <div class="text-[10px] text-slate-400">Deuda actual</div>
+                <div class="text-xs font-extrabold text-rose-600 dark:text-rose-400">${fmtMoney(deudaShown)}</div>
+                <div class="text-[10px] text-slate-400">${tcCorte ? 'Reportado' : 'Calculado'}</div>
               </div>
               <button onclick="openTarjetaModal('${tc.id}')" class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400"><i data-lucide="pencil" class="w-3 h-3"></i></button>
               <button onclick="deleteTarjeta('${tc.id}')" class="p-1 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
