@@ -1440,6 +1440,10 @@
             <input id="qm-subcategoria" type="text" placeholder="Subcategoría" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
           </div>
         </div>
+        <div id="qm-plan-link-wrap" class="hidden mt-2">
+          <label class="block text-[10px] font-semibold text-slate-500 mb-1">Rubro planeado</label>
+          <select id="qm-plan-id" onchange="handleQmPlanLinkChange()" class="w-full px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/25 text-xs font-semibold"></select>
+        </div>
       </div>
 
       <!-- Naturaleza & Fecha -->
@@ -3530,8 +3534,61 @@
       return null;
     }
 
+    function encodeAlignedOrigin(planId) {
+      const clean = String(planId || '').trim();
+      return clean ? `Plan Alineado:${clean}` : 'Plan No Planeado';
+    }
+
+    function extractLinkedPlanId(mv) {
+      if (!mv) return '';
+      if (mv.plan_item_id) return String(mv.plan_item_id).trim();
+      const orig = String(mv.origen || '').trim();
+      const m = orig.match(/^Plan Alineado:([^\s|]+)/i);
+      return m ? m[1].trim() : '';
+    }
+
+    function tokenizeMatchWords(text) {
+      const clean = normMatchText(text).replace(/[^a-z0-9]+/g, ' ').trim();
+      if (!clean) return [];
+      const stop = new Set([
+        'de', 'del', 'la', 'el', 'los', 'las', 'en', 'por', 'para', 'con', 'sin', 'una', 'uno',
+        'mes', 'mensual', 'pago', 'cuota', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+        'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre', '2024', '2025', '2026', '2027', '2028'
+      ]);
+      return clean.split(/\s+/).filter(w => w.length >= 2 && !stop.has(w));
+    }
+
+    function computeTextSimilarityScore(descText, obsText, siblingObsList = []) {
+      const descWords = new Set(tokenizeMatchWords(descText));
+      const obsWords = tokenizeMatchWords(obsText);
+      if (descWords.size === 0 || obsWords.length === 0) return 0;
+
+      // Words shared by ALL siblings are less distinctive than words unique to this item (e.g., "chia" vs "cajica")
+      const siblingWordFreq = new Map();
+      siblingObsList.forEach(txt => {
+        new Set(tokenizeMatchWords(txt)).forEach(w => {
+          siblingWordFreq.set(w, (siblingWordFreq.get(w) || 0) + 1);
+        });
+      });
+
+      let score = 0;
+      const seen = new Set();
+      obsWords.forEach(w => {
+        if (seen.has(w)) return;
+        seen.add(w);
+        if (descWords.has(w)) {
+          const freq = siblingWordFreq.get(w) || 1;
+          score += (freq <= 1 ? 5000 : 400);
+        }
+      });
+      return score;
+    }
+
     function doesMovementMatchExpenseItem(mv, item) {
       if (!mv || !item) return false;
+      const linkedId = extractLinkedPlanId(mv);
+      if (linkedId) return linkedId === item.id;
+
       const catNorm = normMatchText(item.categoria);
       const subNorm = normMatchText(item.subcategoria);
 
@@ -3544,7 +3601,7 @@
           const tn = normMatchText(tcMv.nombre);
           if (tn && (subNorm === tn || subNorm.includes(tn) || tn.includes(subNorm))) return true;
         }
-        if (catNorm.includes('tarjeta') || /tc/.test(catNorm)) {
+        if (catNorm.includes('tarjeta') || /\btc\b/.test(catNorm)) {
           const mSub = normMatchText(mv.subcategoria);
           const mDesc = normMatchText(mv.descripcion);
           if (subNorm && (mSub === subNorm || mDesc.includes(subNorm))) return true;
@@ -3555,6 +3612,183 @@
       const mCat = normMatchText(mv.categoria);
       const mSub = normMatchText(mv.subcategoria);
       return mCat === catNorm && (mSub === subNorm || !subNorm);
+    }
+
+    // Asignación estricta 1-a-1: un movimiento real de gasto JAMÁS puede contarse ni mostrarse en dos rubros planeados
+    function assignGastoMovsToPlanItems(allItems, gasMovs, getMovExpenseAmt) {
+      const movsByPlanId = new Map();
+      const assignedTotalByPlanId = new Map();
+      const matchedMovIds = new Set();
+
+      (allItems || []).forEach(it => {
+        movsByPlanId.set(it.id, []);
+        assignedTotalByPlanId.set(it.id, 0);
+      });
+
+      const assign = (planId, mv) => {
+        if (!movsByPlanId.has(planId) || matchedMovIds.has(mv.id)) return;
+        movsByPlanId.get(planId).push(mv);
+        matchedMovIds.add(mv.id);
+        assignedTotalByPlanId.set(planId, (assignedTotalByPlanId.get(planId) || 0) + getMovExpenseAmt(mv));
+      };
+
+      // Pasada 1: vínculo explícito por ID de rubro planeado (100% determinístico)
+      (gasMovs || []).forEach(mv => {
+        const linkedId = extractLinkedPlanId(mv);
+        if (linkedId && movsByPlanId.has(linkedId)) {
+          assign(linkedId, mv);
+        }
+      });
+
+      // Pasada 2: movimientos sin ID explícito (históricos, manuales o importados) — mejor coincidencia única (1-a-1)
+      // Se evalúan primero los movimientos con mayor especificidad (coincidencia de texto o monto exacto)
+      const pass2Movs = (gasMovs || [])
+        .filter(mv => mv && !matchedMovIds.has(mv.id) && !extractLinkedPlanId(mv))
+        .map(mv => {
+          const cands = (allItems || []).filter(item => doesMovementMatchExpenseItem(mv, item));
+          const effAmt = getMovExpenseAmt(mv);
+          const sibObs = cands.map(c => c.observaciones || '');
+          let peakSpec = 0;
+          cands.forEach(it => {
+            let s = computeTextSimilarityScore(mv.descripcion, it.observaciones, sibObs);
+            if (effAmt > 0 && Math.abs(effAmt - num(it.monto_presupuestado)) < 1) s += 2500;
+            if (s > peakSpec) peakSpec = s;
+          });
+          return { mv, cands, peakSpec };
+        })
+        .sort((a, b) => b.peakSpec - a.peakSpec);
+
+      pass2Movs.forEach(({ mv, cands: candidates }) => {
+        if (matchedMovIds.has(mv.id)) return;
+        if (candidates.length === 0) return;
+        if (candidates.length === 1) {
+          assign(candidates[0].id, mv);
+          return;
+        }
+
+        const effAmt = getMovExpenseAmt(mv);
+        const siblingObs = candidates.map(c => c.observaciones || '');
+        let bestItem = candidates[0];
+        let bestScore = -Infinity;
+
+        candidates.forEach(item => {
+          const planVal = num(item.monto_presupuestado);
+          const already = assignedTotalByPlanId.get(item.id) || 0;
+          const rem = planVal - already;
+          let score = 0;
+
+          // 1. Coincidencia semántica entre descripción del movimiento y observaciones del rubro (ej. Chía vs Cajicá)
+          score += computeTextSimilarityScore(mv.descripcion, item.observaciones, siblingObs);
+
+          // 2. Coincidencia exacta de monto contra el saldo pendiente o presupuesto del rubro
+          if (effAmt > 0 && planVal > 0) {
+            if (Math.abs(effAmt - rem) < 1) score += 2500;
+            else if (already === 0 && Math.abs(effAmt - planVal) < 1) score += 2200;
+            else if (rem >= effAmt && rem > 0) {
+              score += 600 + Math.max(0, 200 - (Math.abs(rem - effAmt) / Math.max(planVal, 1)) * 200);
+            } else if (already >= planVal) {
+              // Penaliza rubros que ya completaron el 100% de su presupuesto para no duplicar encima
+              score -= 1200;
+            }
+          }
+
+          // 3. Especificidad de naturaleza y gasto puntual
+          if (item.tipo_gasto && mv.naturaleza && normMatchText(item.tipo_gasto) === normMatchText(mv.naturaleza)) {
+            score += 80;
+          }
+          if (item.tipo_gasto === 'Gasto Puntual') score += 40;
+
+          if (score > bestScore) {
+            bestScore = score;
+            bestItem = item;
+          }
+        });
+
+        assign(bestItem.id, mv);
+      });
+
+      return { movsByPlanId, matchedMovIds };
+    }
+
+    // Asignación estricta 1-a-1 para Ingresos: un ingreso real jamás se muestra en dos líneas planeadas
+    function assignIngresoMovsToPlanItems(allIngItems, ingMovs, monthKey) {
+      const movsByPlanId = new Map();
+      const assignedTotalByPlanId = new Map();
+      const matchedIngMovIds = new Set();
+
+      (allIngItems || []).forEach(it => {
+        movsByPlanId.set(it.id, []);
+        assignedTotalByPlanId.set(it.id, 0);
+      });
+
+      const assign = (planId, mv) => {
+        if (!movsByPlanId.has(planId) || matchedIngMovIds.has(mv.id)) return;
+        movsByPlanId.get(planId).push(mv);
+        matchedIngMovIds.add(mv.id);
+        assignedTotalByPlanId.set(planId, (assignedTotalByPlanId.get(planId) || 0) + Math.abs(num(mv.monto)));
+      };
+
+      // Pasada 1: vínculo explícito por ID de ingreso planeado
+      (ingMovs || []).forEach(mv => {
+        const linkedId = extractLinkedPlanId(mv);
+        if (linkedId && movsByPlanId.has(linkedId)) {
+          assign(linkedId, mv);
+        }
+      });
+
+      // Pasada 2: movimientos sin ID explícito — mejor coincidencia única (1-a-1)
+      (ingMovs || []).forEach(mv => {
+        if (matchedIngMovIds.has(mv.id)) return;
+        const linkedId = extractLinkedPlanId(mv);
+        if (linkedId) return;
+
+        const mvConceptNorm = normMatchText(mv.subcategoria || mv.descripcion);
+        const mvPersonaNorm = normalizePersonaKey(mv.responsable);
+        const candidates = (allIngItems || []).filter(item => {
+          const itemConceptNorm = normMatchText(item.concepto);
+          const itemPersonaNorm = normalizePersonaKey(item.persona);
+          return itemConceptNorm && mvConceptNorm === itemConceptNorm && (mvPersonaNorm === itemPersonaNorm || itemPersonaNorm === 'Cuenta Conjunta');
+        });
+        if (candidates.length === 0) return;
+        if (candidates.length === 1) {
+          assign(candidates[0].id, mv);
+          return;
+        }
+
+        const amt = Math.abs(num(mv.monto));
+        let bestItem = candidates[0];
+        let bestScore = -Infinity;
+
+        candidates.forEach(item => {
+          const applies = isIngresoItemForMonth(item, monthKey);
+          const mult = item.frecuencia === 'Quincenal' ? 2 : 1;
+          const planVal = applies ? (num(item.monto_esperado) * mult) : 0;
+          const singlePay = num(item.monto_esperado);
+          const already = assignedTotalByPlanId.get(item.id) || 0;
+          const rem = planVal - already;
+          let score = 0;
+
+          if (applies) score += 3000;
+          if (normalizePersonaKey(item.persona) === mvPersonaNorm) score += 1000;
+          if (amt > 0 && singlePay > 0) {
+            if (Math.abs(amt - rem) < 1 || Math.abs(amt - singlePay) < 1) score += 2000;
+            else if (rem >= amt && rem > 0) score += 500;
+            else if (planVal > 0 && already >= planVal) score -= 1000;
+          }
+          if (item.naturaleza && mv.naturaleza && normMatchText(item.naturaleza) === normMatchText(mv.naturaleza)) {
+            score += 80;
+          }
+
+          if (score > bestScore) {
+            bestScore = score;
+            bestItem = item;
+          }
+        });
+
+        assign(bestItem.id, mv);
+      });
+
+      return { movsByPlanId, matchedIngMovIds };
     }
 
     function getAllCuentasAnalytics(selectedMonthKey) {
@@ -5226,9 +5460,9 @@
           const pct = c.presupuesto > 0 ? (c.real / c.presupuesto) * 100 : (c.real > 0 ? 100 : 0);
           const rem = c.presupuesto - c.real;
           let barColor = 'bg-emerald-500';
-          let textColor = 'text-emerald-600';
-          if (pct >= 100) { barColor = 'bg-rose-500'; textColor = 'text-rose-600'; }
-          else if (pct >= (c.umbral || 85)) { barColor = 'bg-amber-500'; textColor = 'text-amber-600'; }
+          let textColor = 'text-emerald-600 dark:text-emerald-400';
+          if (rem < 0) { barColor = 'bg-rose-500'; textColor = 'text-rose-600 dark:text-rose-400'; }
+          else if (pct >= (c.umbral || 85) && pct < 100) { barColor = 'bg-amber-500'; textColor = 'text-amber-600 dark:text-amber-400'; }
 
           return `
             <div class="space-y-1">
@@ -5382,8 +5616,8 @@
       // 1. INGRESOS (Plan vs Real per item + unplanned real incomes + top totals + category grouping)
       const ingList = document.getElementById('ingresos-plan-list');
       const ingSearch = (document.getElementById('ingresos-search-input')?.value || '').trim().toLowerCase();
-      const filteredIng = state.ingresos_plan.filter(i => {
-        if (i.activa === false || String(i.activa).toUpperCase() === 'FALSE') return false;
+      const allActiveIngPlan = state.ingresos_plan.filter(i => i.activa !== false && String(i.activa).toUpperCase() !== 'FALSE');
+      const filteredIng = allActiveIngPlan.filter(i => {
         if (ingresoFilterPersona !== 'ALL' && normalizePersonaKey(i.persona) !== normalizePersonaKey(ingresoFilterPersona)) return false;
         if (ingSearch) {
           const hay = `${i.concepto || ''} ${i.persona || ''} ${i.naturaleza || ''} ${i.frecuencia || ''}`.toLowerCase();
@@ -5393,7 +5627,8 @@
       });
 
       const ingMovs = monthMovs.filter(mv => mv.seccion === 'Ingreso');
-      const matchedIngMovIds = new Set();
+      // Asignación exclusiva 1-a-1 contra TODOS los ingresos planeados activos antes de aplicar filtros de vista
+      const { movsByPlanId: ingMovsByPlanId, matchedIngMovIds } = assignIngresoMovsToPlanItems(allActiveIngPlan, ingMovs, selectedMonth);
 
       const activeIngEntries = [];
       const offCycleIngItems = [];
@@ -5404,21 +5639,13 @@
         const mult = item.frecuencia === 'Quincenal' ? 2 : 1;
         const planVal = appliesThisMonth ? (num(item.monto_esperado) * mult) : 0;
 
-        const itemConceptNorm = String(item.concepto || '').trim().toLowerCase();
-        const itemPersonaNorm = normalizePersonaKey(item.persona);
-        const matchingMovs = ingMovs.filter(mv => {
-          const sameConcept = String(mv.subcategoria || mv.descripcion || '').trim().toLowerCase() === itemConceptNorm;
-          const samePerson = normalizePersonaKey(mv.responsable) === itemPersonaNorm;
-          return sameConcept && (samePerson || itemPersonaNorm === 'Cuenta Conjunta');
-        });
+        const matchingMovs = ingMovsByPlanId.get(item.id) || [];
         const realVal = matchingMovs.reduce((acc, mv) => acc + Math.abs(num(mv.monto)), 0);
 
         if (!appliesThisMonth && realVal === 0) {
           offCycleIngItems.push({ item, sch });
           return;
         }
-
-        matchingMovs.forEach(mv => matchedIngMovIds.add(mv.id));
         const isFijo = item.naturaleza === 'Fijo';
         const freqMeta = sch.step > 1
           ? `${sch.freq}${sch.startMonth ? ` · inicio ${sch.startMonth}` : ''}`
@@ -5590,7 +5817,7 @@
         return hay.includes(gasSearch);
       });
       const gasMovs = monthMovs.filter(mv => mv.seccion === 'Gasto Mensual' || mv.seccion === 'Transferencia/Pago TC');
-      renderEgresoGroup('egresos-gastos-list', gastosItems, 'Gasto Mensual', gasMovs, m.tcLedger, offCycleGastos);
+      renderEgresoGroup('egresos-gastos-list', gastosItems, 'Gasto Mensual', gasMovs, m.tcLedger, offCycleGastos, allMonthGastos, gasSearch);
 
       // 3. EGRESOS: AHORRO Y METAS DE LARGO PLAZO (Plan vs Real per item/bolsillo)
       const ahorroItems = state.presupuesto_egresos.filter(e => {
@@ -5681,12 +5908,56 @@
         return s;
       };
 
-      const getRealForModule = (modId) => {
-        if (!modId) return 0;
-        return ahoMovs
-          .filter(mv => mv.modulo_meta_id === modId)
-          .reduce((acc, mv) => acc + getSignedAhoAmount(mv), 0);
+      // Excluye sub-movimientos huérfanos y padres con distribución [Bolsillo:...] para evitar cualquier duplicación
+      const { parentIdsWithChildren: ahoParentsWithKids, orphanSubRowIds: ahoOrphanIds } = getPocketBatchIntegrity();
+      const cleanAhoMovs = ahoMovs.filter(mv => mv && !ahoOrphanIds.has(mv.id) && !ahoParentsWithKids.has(mv.id));
+
+      // Asignación exclusiva 1-a-1 para rubros manuales de Ahorro/Metas y bolsillos activos
+      const ahoMovsByRowKey = new Map();
+      const assignedAhoMovIds = new Set();
+      visibleManualItems.forEach(item => ahoMovsByRowKey.set(`plan:${item.id}`, []));
+      unlinkedMods.forEach(mod => ahoMovsByRowKey.set(`mod:${mod.id}`, []));
+
+      const assignAhoMov = (rowKey, mv) => {
+        if (!ahoMovsByRowKey.has(rowKey) || assignedAhoMovIds.has(mv.id)) return;
+        ahoMovsByRowKey.get(rowKey).push(mv);
+        assignedAhoMovIds.add(mv.id);
       };
+
+      // Pasada 1: vínculo explícito por ID de rubro planeado
+      cleanAhoMovs.forEach(mv => {
+        const linkedId = extractLinkedPlanId(mv);
+        if (linkedId && ahoMovsByRowKey.has(`plan:${linkedId}`)) {
+          assignAhoMov(`plan:${linkedId}`, mv);
+        }
+      });
+
+      // Pasada 2: por modulo_meta_id (exclusivo 1-a-1 incluso si hay varios rubros para el mismo bolsillo)
+      cleanAhoMovs.forEach(mv => {
+        if (assignedAhoMovIds.has(mv.id) || !mv.modulo_meta_id) return;
+        const modCandidates = visibleManualItems.filter(it => it.modulo_meta_id === mv.modulo_meta_id);
+        if (modCandidates.length === 1) {
+          assignAhoMov(`plan:${modCandidates[0].id}`, mv);
+        } else if (modCandidates.length > 1) {
+          const signed = getSignedAhoAmount(mv);
+          const sibObs = modCandidates.map(c => c.observaciones || '');
+          let best = modCandidates[0];
+          let bestScore = -Infinity;
+          modCandidates.forEach(it => {
+            const pVal = num(it.monto_presupuestado);
+            let sc = 0;
+            if ((signed >= 0) === (pVal >= 0)) sc += 2000;
+            if (Math.abs(signed - pVal) < 1) sc += 1500;
+            sc += computeTextSimilarityScore(mv.descripcion, it.observaciones, sibObs);
+            if (sc > bestScore) { bestScore = sc; best = it; }
+          });
+          assignAhoMov(`plan:${best.id}`, mv);
+        } else if (ahoMovsByRowKey.has(`mod:${mv.modulo_meta_id}`)) {
+          assignAhoMov(`mod:${mv.modulo_meta_id}`, mv);
+        }
+      });
+
+      const getRealForRowKey = (rowKey) => (ahoMovsByRowKey.get(rowKey) || []).reduce((acc, mv) => acc + getSignedAhoAmount(mv), 0);
 
       // Always compute the full unfiltered plan total for the month so totalizers stay accurate even while searching
       let groupPlanTotal = 0;
@@ -5713,7 +5984,7 @@
         const isNeg = planVal < 0;
         const linkedMod = state.modulos.find(mod => mod.id === item.modulo_meta_id);
         const fic = linkedMod ? state.fiducias.find(f => f.id === linkedMod.fiducia_id) : null;
-        const realVal = getRealForModule(item.modulo_meta_id);
+        const realVal = getRealForRowKey(`plan:${item.id}`);
 
         return `
           <div class="p-3 rounded-xl ${isNeg ? 'bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/50' : 'bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800'} space-y-2">
@@ -5751,7 +6022,7 @@
         const planVal = num(mod.aporte_mensual_planeado);
         const isNeg = planVal < 0;
         const fic = state.fiducias.find(f => f.id === mod.fiducia_id);
-        const realVal = getRealForModule(mod.id);
+        const realVal = getRealForRowKey(`mod:${mod.id}`);
 
         modGroupsMap.get(grp).push(`
           <div class="p-3 rounded-xl ${isNeg ? 'bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/50' : 'bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/60 dark:border-indigo-900/50'} space-y-2">
@@ -5799,9 +6070,9 @@
         </div>
       ` : '';
 
-      // Show any unlinked real ahorro/fiducia movements (excluding multi-pocket global parent rows that already have pocket sub-rows)
-      const unlinkedRealAho = ahoMovs.filter(mv => {
-        if (mv.modulo_meta_id) return false;
+      // Show only real ahorro/fiducia movements not already assigned to any planned row/pocket
+      const unlinkedRealAho = cleanAhoMovs.filter(mv => {
+        if (assignedAhoMovIds.has(mv.id)) return false;
         const isGlobalMulti = String(mv.descripcion || '').includes('Cruce fiducia (');
         return !isGlobalMulti;
       });
@@ -5881,9 +6152,8 @@
       `;
     }
 
-    function renderEgresoGroup(containerId, items, bloqueName, gasMovs = [], tcLedger = null, offCycleItems = []) {
+    function renderEgresoGroup(containerId, items, bloqueName, gasMovs = [], tcLedger = null, offCycleItems = [], allMonthItems = null, activeSearch = '') {
       const container = document.getElementById(containerId);
-      const matchedMovIds = new Set();
       const tcExpMap = tcLedger && tcLedger.tcPaymentExpenseById ? tcLedger.tcPaymentExpenseById : null;
       const getMovExpenseAmt = (mv) => {
         if (mv.seccion === 'Transferencia/Pago TC' && tcExpMap) {
@@ -5892,28 +6162,52 @@
         return Math.abs(num(mv.monto));
       };
 
-      const plannedRowsHtml = items.map(item => {
+      const fullMatchingPool = Array.isArray(allMonthItems) ? allMonthItems : items;
+      const { movsByPlanId, matchedMovIds } = assignGastoMovsToPlanItems(fullMatchingPool, gasMovs, getMovExpenseAmt);
+
+      const plannedEntries = items.map(item => {
         const planVal = num(item.monto_presupuestado);
         const isNeg = planVal < 0;
         const linkedMod = state.modulos.find(mod => mod.id === item.modulo_meta_id);
 
-        const matchingMovs = gasMovs.filter(mv => doesMovementMatchExpenseItem(mv, item));
-        matchingMovs.forEach(mv => matchedMovIds.add(mv.id));
+        const matchingMovs = movsByPlanId.get(item.id) || [];
         const realVal = matchingMovs.reduce((acc, mv) => acc + getMovExpenseAmt(mv), 0);
 
-        return `
+        const umbral = num(item.umbral_alerta_pct) || 85;
+        const rem = planVal - realVal;
+        const pct = planVal > 0 ? (realVal / planVal) * 100 : (realVal > 0 ? 100 : 0);
+        const barWidth = isNeg ? (realVal > 0 ? 100 : 0) : Math.min(Math.max(pct, 0), 100);
+
+        let barColor = 'bg-emerald-500';
+        let textColor = 'text-emerald-600 dark:text-emerald-400';
+        let remTextColor = 'text-slate-500 dark:text-slate-400';
+        if (!isNeg) {
+          if (rem < 0) {
+            barColor = 'bg-rose-500';
+            textColor = 'text-rose-600 dark:text-rose-400';
+            remTextColor = 'text-rose-600 dark:text-rose-400 font-semibold';
+          } else if (pct >= umbral && pct < 100) {
+            barColor = 'bg-amber-500';
+            textColor = 'text-amber-600 dark:text-amber-400';
+          }
+        }
+
+        const displayTitle = String(item.subcategoria || item.categoria || 'Rubro').trim();
+        const itemObsNorm = normMatchText(item.observaciones);
+        const itemSubNorm = normMatchText(item.subcategoria);
+
+        const cardHtml = `
           <div class="p-3 rounded-xl ${isNeg ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/50' : 'bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800'} space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-xs font-bold">${esc(item.categoria)}</span>
-                  <span class="text-xs text-slate-500">· ${esc(item.subcategoria)}</span>
+                  <span class="text-xs font-bold">${esc(displayTitle)}</span>
                   <span class="text-[10px] px-2 py-0.5 rounded-full ${isNeg ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold' : 'bg-slate-200 dark:bg-slate-700'}">${isNeg ? 'Crédito / Negativo (-)' : esc(item.tipo_gasto)}</span>
                   ${formatEgresoMesClaveBadge(item.mes_clave, item)}
                 </div>
                 ${linkedMod ? `<div class="text-[11px] text-indigo-500 mt-0.5">Bolsillo vinculado: ${esc(linkedMod.nombre)}</div>` : ''}
                 ${item.observaciones ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 italic">Obs: ${esc(item.observaciones)}</div>` : ''}
-                ${planVal > 0 ? `<div class="text-[10px] text-emerald-700 dark:text-emerald-300 mt-0.5 font-medium">${getBestAccount4x1000Hint(planVal)}</div>` : ''}
+                ${!isNeg && rem > 0 ? `<div class="text-[10px] text-emerald-700 dark:text-emerald-300 mt-0.5 font-medium">${getBestAccount4x1000Hint(rem)}</div>` : ''}
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="openRealGastoModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold">+ Real</button>
@@ -5921,8 +6215,10 @@
                 <button onclick="deleteEgresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
-            ${matchingMovs.length > 0 ? `<div class="flex flex-wrap gap-1 pt-1">${matchingMovs.map(mm => {
-              const obsTxt = (mm.descripcion && normMatchText(mm.descripcion) !== normMatchText(mm.subcategoria)) ? ` · "${esc(mm.descripcion)}"` : '';
+            ${matchingMovs.length > 0 ? `<div class="flex flex-wrap gap-1 pt-0.5">${matchingMovs.map(mm => {
+              const descNorm = normMatchText(mm.descripcion);
+              const showDesc = Boolean(mm.descripcion && descNorm !== itemSubNorm && descNorm !== itemObsNorm);
+              const obsTxt = showDesc ? ` · "${esc(mm.descripcion)}"` : '';
               const effAmt = getMovExpenseAmt(mm);
               const isNonExpSettlement = mm.seccion === 'Transferencia/Pago TC' && effAmt === 0;
               if (isNonExpSettlement) {
@@ -5930,18 +6226,35 @@
               }
               return `<button type="button" onclick="openQuickMoveModal('${mm.id}')" class="text-[10px] px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 font-semibold hover:bg-rose-500/20 text-left">Real ${esc(mm.fecha_iso)}: ${fmtMoney(effAmt)}${obsTxt} · Editar</button>`;
             }).join('')}</div>` : ''}
-            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px] tabular-nums">
-              <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>${fmtMoney(planVal)}</strong></div>
-              <div><span class="text-slate-400 block text-[10px]">Real</span><strong class="text-rose-600 dark:text-rose-400">${fmtMoney(realVal)}</strong></div>
-              <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(planVal, realVal, true)}</div>
+            <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-1">
+              <div class="flex items-center justify-between text-[11px] tabular-nums">
+                <span class="text-slate-500 dark:text-slate-400 font-medium">${isNeg ? 'Crédito aplicado' : `${pct.toFixed(0)}% ejecutado`}</span>
+                <span>
+                  <strong class="${textColor}">${fmtMoney(realVal)}</strong>
+                  <span class="text-slate-400"> / ${fmtMoney(planVal)}</span>
+                </span>
+              </div>
+              <div class="h-2 bg-slate-200/80 dark:bg-slate-700/70 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width:${barWidth}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] tabular-nums">
+                <span class="text-slate-400">${!isNeg && planVal > 0 && realVal === planVal ? '✓ Ejecución completa' : (isNeg ? 'Ajuste / crédito en presupuesto' : `Alerta: ${umbral}%`)}</span>
+                <span class="${remTextColor}">${isNeg ? `Saldo: ${fmtMoney(rem)}` : (rem >= 0 ? `Disponible: ${fmtMoney(rem)}` : `Excedido: ${fmtMoney(Math.abs(rem))}`)}</span>
+              </div>
             </div>
           </div>
         `;
+        return { item, planVal, realVal, cardHtml };
       });
 
       // Unplanned real expenses in selectedMonth (excluye abonos TC que liquidan compras ya causadas)
       const nextMonthKey = getNextMonthKey(selectedMonth);
-      const unplannedGasMovs = gasMovs.filter(mv => !matchedMovIds.has(mv.id) && getMovExpenseAmt(mv) > 0);
+      const unplannedGasMovs = gasMovs.filter(mv => {
+        if (matchedMovIds.has(mv.id) || getMovExpenseAmt(mv) <= 0) return false;
+        if (!activeSearch) return true;
+        const hay = `${mv.categoria || ''} ${mv.subcategoria || ''} ${mv.descripcion || ''} ${mv.responsable || ''}`.toLowerCase();
+        return hay.includes(activeSearch);
+      });
       const unplannedGasHtml = unplannedGasMovs.map(mv => {
         const realVal = getMovExpenseAmt(mv);
         const mvCat = String(mv.categoria || 'General').trim();
@@ -5965,47 +6278,65 @@
                  <button type="button" onclick="promoteUnplannedExpenseToPlan('${mv.id}', 'Variable')" class="px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">+ Plan Variable</button>
                </div>
              </div>`;
+        const showUnplDesc = Boolean(mv.descripcion && normMatchText(mv.descripcion) !== normMatchText(mvSub));
         return `
           <div class="p-3 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/50 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-xs font-bold">${esc(mv.categoria)}</span>
-                  <span class="text-xs text-slate-500">· ${esc(mv.subcategoria || mv.descripcion)}</span>
+                  <span class="text-xs text-slate-500">· ${esc(mvSub)}</span>
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300">No planeado</span>
                   <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700">${esc(mv.medio_pago || 'Debito')}</span>
                 </div>
-                <div class="text-[11px] text-slate-400 mt-0.5">${esc(mv.fecha_iso)} · ${esc(mv.descripcion)} · ${esc(mv.responsable)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${esc(mv.fecha_iso)}${showUnplDesc ? ` · ${esc(mv.descripcion)}` : ''} · ${esc(mv.responsable)}</div>
               </div>
-              <button onclick="deleteMovimiento('${mv.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="openQuickMoveModal('${mv.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button onclick="deleteMovimiento('${mv.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
             </div>
-            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-rose-200/60 dark:border-rose-900/50 text-[11px] tabular-nums">
-              <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>$0</strong></div>
-              <div><span class="text-slate-400 block text-[10px]">Real</span><strong class="text-rose-600 dark:text-rose-400">${fmtMoney(realVal)}</strong></div>
-              <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(0, realVal, true)}</div>
+            <div class="pt-2 border-t border-rose-200/60 dark:border-rose-900/50 space-y-1">
+              <div class="flex items-center justify-between text-[11px] tabular-nums">
+                <span class="text-rose-600 dark:text-rose-400 font-medium">Sin presupuesto</span>
+                <span><strong class="text-rose-600 dark:text-rose-400">${fmtMoney(realVal)}</strong><span class="text-slate-400"> / $0</span></span>
+              </div>
+              <div class="h-2 bg-rose-100 dark:bg-rose-950/60 rounded-full overflow-hidden">
+                <div class="h-full bg-rose-500 rounded-full" style="width:100%"></div>
+              </div>
+              <div class="flex items-center justify-end text-[10px] tabular-nums">
+                <span class="text-rose-600 dark:text-rose-400 font-semibold">Excedido: ${fmtMoney(realVal)}</span>
+              </div>
             </div>
             ${futureActionHtml}
           </div>
         `;
       });
 
-      // Group planned expense cards by Categoría
+      // Group planned expense cards by Categoría with category execution subtotal
       const catGroupsMap = new Map();
-      items.forEach((it, idx) => {
-        const catName = String(it.categoria || 'Sin Categoría').trim() || 'Sin Categoría';
-        if (!catGroupsMap.has(catName)) catGroupsMap.set(catName, []);
-        catGroupsMap.get(catName).push(plannedRowsHtml[idx]);
+      plannedEntries.forEach(entry => {
+        const catName = String(entry.item.categoria || 'Sin Categoría').trim() || 'Sin Categoría';
+        if (!catGroupsMap.has(catName)) catGroupsMap.set(catName, { cards: [], plan: 0, real: 0 });
+        const grp = catGroupsMap.get(catName);
+        grp.cards.push(entry.cardHtml);
+        grp.plan += entry.planVal;
+        grp.real += entry.realVal;
       });
 
-      const groupedExpenseHtml = [...catGroupsMap.entries()].map(([catName, cards]) => `
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-1 pt-1">
-            <span>${esc(catName)}</span>
-            <span class="text-[10px] font-semibold text-slate-400">${cards.length} rubro(s)</span>
+      const groupedExpenseHtml = [...catGroupsMap.entries()].map(([catName, grp]) => {
+        const grpPct = grp.plan > 0 ? ((grp.real / grp.plan) * 100).toFixed(0) : (grp.real > 0 ? '100' : '0');
+        const grpColor = grp.real > grp.plan ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400';
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-1 pt-1">
+              <span>${esc(catName)} <span class="text-[10px] font-normal normal-case text-slate-400">(${grp.cards.length})</span></span>
+              <span class="text-[10px] font-semibold normal-case tabular-nums text-slate-400"><strong class="${grpColor}">${fmtMoney(grp.real)}</strong> / ${fmtMoney(grp.plan)} · ${grpPct}%</span>
+            </div>
+            <div class="space-y-2">${grp.cards.join('')}</div>
           </div>
-          <div class="space-y-2">${cards.join('')}</div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
 
       const offCycleHtml = renderOffCycleEgresosDrawer(offCycleItems, 'Gastos programados en otros ciclos');
       const combined = groupedExpenseHtml + unplannedGasHtml.join('') + offCycleHtml;
@@ -6713,6 +7044,7 @@
         document.getElementById('qm-fiducia-id').value = '';
         document.getElementById('qm-desc').value = '';
       }
+      populateQmPlanLinkDropdown(editId ? extractLinkedPlanId(state.movimientos.find(x => x.id === editId)) : '');
       renderPocketAllocationList();
       openModal('modal-quick-move');
       setTimeout(() => document.getElementById('qm-monto').focus(), 80);
@@ -6852,6 +7184,72 @@
           ${esc(s.sub || s.cat)}
         </button>
       `).join('');
+      populateQmPlanLinkDropdown(document.getElementById('qm-plan-id')?.value || '');
+    }
+
+    function populateQmPlanLinkDropdown(selectedPlanId = '') {
+      const wrap = document.getElementById('qm-plan-link-wrap');
+      const sel = document.getElementById('qm-plan-id');
+      if (!wrap || !sel) return;
+
+      const sec = currentQmSection;
+      if (sec !== 'Gasto Mensual' && sec !== 'Ingreso' && sec !== 'Transferencia/Pago TC') {
+        wrap.classList.add('hidden');
+        sel.innerHTML = '<option value="">-- Automático --</option>';
+        sel.value = '';
+        return;
+      }
+
+      const refFecha = document.getElementById('qm-fecha')?.value || todayIso();
+      const refCycle = getPeriodKeyForDate(refFecha) || selectedMonth;
+      let optionsHtml = '<option value="">-- Automático --</option>';
+      let count = 0;
+
+      if (sec === 'Ingreso') {
+        const list = (state.ingresos_plan || []).filter(i => i.activa !== false && String(i.activa).toUpperCase() !== 'FALSE');
+        count = list.length;
+        optionsHtml += list.map(i => {
+          const lbl = `${i.concepto} · ${i.persona} (${fmtMoney(num(i.monto_esperado))})`;
+          return `<option value="${esc(i.id)}">${esc(lbl)}</option>`;
+        }).join('');
+      } else {
+        const list = (state.presupuesto_egresos || []).filter(e =>
+          e.activa !== false &&
+          String(e.activa).toUpperCase() !== 'FALSE' &&
+          e.bloque !== 'Ahorro / Largo Plazo' &&
+          (isEgresoItemForMonth(e, refCycle) || e.id === selectedPlanId)
+        );
+        count = list.length;
+        optionsHtml += list.map(e => {
+          const obsPart = e.observaciones ? ` — ${e.observaciones}` : '';
+          const lbl = `${e.categoria} · ${e.subcategoria}${obsPart} (${fmtMoney(num(e.monto_presupuestado))})`;
+          return `<option value="${esc(e.id)}">${esc(lbl)}</option>`;
+        }).join('');
+      }
+
+      sel.innerHTML = optionsHtml;
+      sel.value = (selectedPlanId && [...sel.options].some(o => o.value === selectedPlanId)) ? selectedPlanId : '';
+      wrap.classList.toggle('hidden', count === 0);
+    }
+
+    function handleQmPlanLinkChange() {
+      const planId = document.getElementById('qm-plan-id')?.value || '';
+      if (!planId) return;
+      if (currentQmSection === 'Ingreso') {
+        const item = (state.ingresos_plan || []).find(x => x.id === planId);
+        if (item) {
+          document.getElementById('qm-categoria').value = 'Ingresos';
+          document.getElementById('qm-subcategoria').value = item.concepto || '';
+          document.getElementById('qm-naturaleza').value = item.naturaleza || 'Variable';
+        }
+      } else {
+        const item = (state.presupuesto_egresos || []).find(x => x.id === planId);
+        if (item) {
+          document.getElementById('qm-categoria').value = item.categoria || '';
+          document.getElementById('qm-subcategoria').value = item.subcategoria || '';
+          document.getElementById('qm-naturaleza').value = item.tipo_gasto === 'Fijo' ? 'Fijo' : 'Variable';
+        }
+      }
     }
 
     function handleQmMedioChange() {
@@ -7374,7 +7772,27 @@
         monto: monto,
         responsable,
         medio_pago: medioPago,
-        origen: existingMov ? (existingMov.origen || 'Manual') : 'Manual',
+        origen: (() => {
+          const chosenPlanId = document.getElementById('qm-plan-id')?.value || '';
+          if (chosenPlanId && (currentQmSection === 'Gasto Mensual' || currentQmSection === 'Ingreso' || currentQmSection === 'Transferencia/Pago TC')) {
+            return encodeAlignedOrigin(chosenPlanId);
+          }
+          if (existingMov) {
+            const prevPlanId = extractLinkedPlanId(existingMov);
+            if (prevPlanId) {
+              if (currentQmSection === 'Ingreso') {
+                const it = (state.ingresos_plan || []).find(x => x.id === prevPlanId);
+                if (it && normMatchText(it.concepto) === normMatchText(sub)) return existingMov.origen;
+              } else if (currentQmSection === 'Gasto Mensual' || currentQmSection === 'Transferencia/Pago TC') {
+                const it = (state.presupuesto_egresos || []).find(x => x.id === prevPlanId);
+                if (it && normMatchText(it.categoria) === normMatchText(cat) && normMatchText(it.subcategoria) === normMatchText(sub)) return existingMov.origen;
+              }
+              return 'Manual';
+            }
+            return existingMov.origen || 'Manual';
+          }
+          return 'Manual';
+        })(),
         modulo_meta_id: resolvedModId,
         fiducia_id: resolvedFidId,
         cuenta_id: finalCuentaId,
@@ -9903,10 +10321,8 @@
       if (planId) {
         const planItem = state.ingresos_plan.find(x => x.id === planId);
         if (planItem) {
-          banner.classList.remove('hidden');
+          if (banner) banner.classList.add('hidden');
           unplBox.classList.add('hidden');
-          document.getElementById('ring-matched-title').textContent = `Alineado con plan: ${planItem.concepto}`;
-          document.getElementById('ring-matched-meta').textContent = `Naturaleza: ${planItem.naturaleza} · ${planItem.frecuencia || 'Mensual'} · Persona: ${planItem.persona} · Planeado: ${fmtMoney(num(planItem.monto_esperado))}`;
           document.getElementById('ring-persona').value = normalizePersonaKey(planItem.persona);
           openModal('modal-real-ingreso');
           return;
@@ -10129,7 +10545,7 @@
         monto,
         responsable: persona,
         medio_pago: medio,
-        origen: planId ? 'Plan Alineado' : 'Plan No Planeado',
+        origen: encodeAlignedOrigin(planId),
         modulo_meta_id: '',
         fiducia_id: '',
         cuenta_id: cuentaId,
@@ -10168,7 +10584,7 @@
       showToast(
         futureScheduledMsg
           ? `Ingreso real registrado${futureScheduledMsg}`
-          : 'Ingreso real registrado y alineado',
+          : 'Ingreso real registrado',
         'success'
       );
     }
@@ -10188,13 +10604,8 @@
       if (planId) {
         const planItem = state.presupuesto_egresos.find(x => x.id === planId);
         if (planItem) {
-          banner.classList.remove('hidden');
+          if (banner) banner.classList.add('hidden');
           unplBox.classList.add('hidden');
-          const matchedTc = findTarjetaForEgresoItem(planItem);
-          document.getElementById('rgas-matched-title').textContent = `Alineado: ${planItem.categoria} · ${planItem.subcategoria}`;
-          document.getElementById('rgas-matched-meta').textContent = matchedTc
-            ? `Pago de Tarjeta (${matchedTc.nombre}) · Planeado: ${fmtMoney(num(planItem.monto_presupuestado))} · Debita tu cuenta y descuenta deuda TC`
-            : `Tipo: ${planItem.tipo_gasto} · ${getEgresoSchedule(planItem).freq} · Planeado: ${fmtMoney(num(planItem.monto_presupuestado))}`;
           toggleRgasCuentaField();
           openModal('modal-real-gasto');
           return;
@@ -10431,7 +10842,7 @@
         monto,
         responsable,
         medio_pago: medio,
-        origen: planId ? 'Plan Alineado' : 'Plan No Planeado',
+        origen: encodeAlignedOrigin(planId),
         modulo_meta_id: '',
         fiducia_id: '',
         cuenta_id: cuentaId,
