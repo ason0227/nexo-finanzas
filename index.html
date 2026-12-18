@@ -5550,7 +5550,7 @@
           color: 'text-slate-500 dark:text-slate-400'
         });
       }
-      cfRows.push({ label: '(=) Saldo Final Consolidado (Cuentas + Efectivo)', esp: m.saldoFinalEsp, real: m.saldoFinalRealCalc, bold: true });
+      cfRows.push({ label: '(=) Saldo Final Consolidado (Cuentas + Efectivo - Tarjeta de crédito)', esp: m.saldoFinalEsp, real: m.saldoFinalRealCalc, bold: true });
 
       const tbody = document.getElementById('cashflow-table-body');
       tbody.innerHTML = cfRows.map(r => {
