@@ -445,40 +445,66 @@
 
       <!-- Top 4 KPI Cards del Mes -->
       <div class="grid grid-cols-2 gap-3">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-1.5">
+          <div class="flex items-center justify-between text-xs text-slate-500">
             <span>Ingresos Reales</span>
             <span class="p-1 rounded-lg bg-emerald-500/10 text-emerald-600"><i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i></span>
           </div>
           <div id="kpi-ing-real" class="text-base sm:text-lg font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">$0</div>
-          <div id="kpi-ing-plan" class="text-[11px] text-slate-400 tabular-nums mt-0.5">Plan: $0</div>
+          <div class="flex items-center justify-between gap-1 text-[11px] tabular-nums">
+            <span id="kpi-ing-plan" class="text-slate-400 truncate">Plan: $0</span>
+            <span id="kpi-ing-pct" class="shrink-0 font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px]">0.0%</span>
+          </div>
+          <div class="h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="kpi-ing-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="kpi-ing-diff" class="text-[10px] font-semibold tabular-nums text-slate-500">Dif: $0</div>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-1.5">
+          <div class="flex items-center justify-between text-xs text-slate-500">
             <span>Gastos Mensuales</span>
             <span class="p-1 rounded-lg bg-rose-500/10 text-rose-600"><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></span>
           </div>
           <div id="kpi-gas-real" class="text-base sm:text-lg font-extrabold tabular-nums text-slate-900 dark:text-white">$0</div>
-          <div id="kpi-gas-plan" class="text-[11px] text-slate-400 tabular-nums mt-0.5">Ppto: $0</div>
+          <div class="flex items-center justify-between gap-1 text-[11px] tabular-nums">
+            <span id="kpi-gas-plan" class="text-slate-400 truncate">Ppto: $0</span>
+            <span id="kpi-gas-pct" class="shrink-0 font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px]">0.0%</span>
+          </div>
+          <div class="h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="kpi-gas-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="kpi-gas-diff" class="text-[10px] font-semibold tabular-nums text-slate-500">Dif: $0</div>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-1.5">
+          <div class="flex items-center justify-between text-xs text-slate-500">
             <span>Ahorro / Fiducias</span>
             <span class="p-1 rounded-lg bg-indigo-500/10 text-indigo-600"><i data-lucide="landmark" class="w-3.5 h-3.5"></i></span>
           </div>
           <div id="kpi-aho-real" class="text-base sm:text-lg font-extrabold tabular-nums text-indigo-600 dark:text-indigo-400">$0</div>
-          <div id="kpi-aho-plan" class="text-[11px] text-slate-400 tabular-nums mt-0.5">Meta mes: $0</div>
+          <div class="flex items-center justify-between gap-1 text-[11px] tabular-nums">
+            <span id="kpi-aho-plan" class="text-slate-400 truncate">Meta mes: $0</span>
+            <span id="kpi-aho-pct" class="shrink-0 font-bold px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[10px]">0.0%</span>
+          </div>
+          <div class="h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="kpi-aho-bar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="kpi-aho-diff" class="text-[10px] font-semibold tabular-nums text-slate-500">Dif: $0</div>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-1.5">
+          <div class="flex items-center justify-between text-xs text-slate-500">
             <span>Flujo Neto Mes</span>
             <span class="p-1 rounded-lg bg-amber-500/10 text-amber-600"><i data-lucide="activity" class="w-3.5 h-3.5"></i></span>
           </div>
           <div id="kpi-flujo-neto" class="text-base sm:text-lg font-extrabold tabular-nums">$0</div>
-          <div id="kpi-tasa-ahorro" class="text-[11px] text-slate-400 tabular-nums mt-0.5">Tasa ahorro: 0%</div>
+          <div class="flex items-center justify-between gap-1 text-[11px] tabular-nums">
+            <span id="kpi-flujo-plan" class="text-slate-400 truncate">Plan: $0</span>
+            <span id="kpi-flujo-pct" class="shrink-0 font-bold px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px]">0.0%</span>
+          </div>
+          <div id="kpi-flujo-diff" class="text-[10px] font-semibold tabular-nums text-slate-500">Dif: $0</div>
+          <div id="kpi-tasa-ahorro" class="text-[10px] text-slate-400 tabular-nums">Tasa ahorro: 0.0%</div>
         </div>
       </div>
 
@@ -5382,16 +5408,96 @@
       applyDashboardKpiCollapseUI();
       renderCuentasCardsGrid(m.cuentasInfo);
 
+      // 1. Ingresos Reales vs Plan (Diferencia y % Ejecución)
+      const ingDiff = m.realIngTotal - m.planIngTotal;
+      const ingExecPct = m.planIngTotal > 0 ? (m.realIngTotal / m.planIngTotal) * 100 : (m.realIngTotal > 0 ? 100 : 0);
       document.getElementById('kpi-ing-real').textContent = fmtMoney(m.realIngTotal);
       document.getElementById('kpi-ing-plan').textContent = `Plan: ${fmtMoney(m.planIngTotal)}`;
+      const ingPctEl = document.getElementById('kpi-ing-pct');
+      if (ingPctEl) {
+        ingPctEl.textContent = `${ingExecPct.toFixed(1)}%`;
+        ingPctEl.className = `shrink-0 font-bold px-1.5 py-0.5 rounded-md text-[10px] ${ingExecPct >= 100 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}`;
+      }
+      const ingBarEl = document.getElementById('kpi-ing-bar');
+      if (ingBarEl) ingBarEl.style.width = `${Math.min(Math.max(ingExecPct, 0), 100)}%`;
+      const ingDiffEl = document.getElementById('kpi-ing-diff');
+      if (ingDiffEl) {
+        ingDiffEl.textContent = `Dif: ${ingDiff >= 0 ? '+' : ''}${fmtMoney(ingDiff)}`;
+        ingDiffEl.className = `text-[10px] font-semibold tabular-nums ${ingDiff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`;
+      }
+
+      // 2. Gastos Mensuales vs Presupuesto (Diferencia y % Ejecución)
+      const gasDiff = m.realGastoMes - m.planGastoMes;
+      const gasExecPct = m.planGastoMes > 0 ? (m.realGastoMes / m.planGastoMes) * 100 : (m.realGastoMes > 0 ? 100 : 0);
       document.getElementById('kpi-gas-real').textContent = fmtMoney(m.realGastoMes);
       document.getElementById('kpi-gas-plan').textContent = `Ppto: ${fmtMoney(m.planGastoMes)}`;
-      document.getElementById('kpi-aho-real').textContent = fmtMoney(m.realAporteAhorro);
-      document.getElementById('kpi-aho-plan').textContent = `Meta mes: ${fmtMoney(m.planAhorroMes)}`;
+      const gasPctEl = document.getElementById('kpi-gas-pct');
+      if (gasPctEl) {
+        gasPctEl.textContent = `${gasExecPct.toFixed(1)}%`;
+        gasPctEl.className = `shrink-0 font-bold px-1.5 py-0.5 rounded-md text-[10px] ${gasExecPct > 100 ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : (gasExecPct >= 85 ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300')}`;
+      }
+      const gasBarEl = document.getElementById('kpi-gas-bar');
+      if (gasBarEl) {
+        gasBarEl.style.width = `${Math.min(Math.max(gasExecPct, 0), 100)}%`;
+        gasBarEl.className = `h-full rounded-full transition-all duration-300 ${gasExecPct > 100 ? 'bg-rose-500' : (gasExecPct >= 85 ? 'bg-amber-500' : 'bg-emerald-500')}`;
+      }
+      const gasDiffEl = document.getElementById('kpi-gas-diff');
+      if (gasDiffEl) {
+        gasDiffEl.textContent = `Dif: ${gasDiff > 0 ? '+' : ''}${fmtMoney(gasDiff)}`;
+        gasDiffEl.className = `text-[10px] font-semibold tabular-nums ${gasDiff <= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+      }
 
+      // 3. Ahorro / Fiducias vs Meta Mes (Diferencia y % Ejecución)
+      const ahoRealNet = m.netAhorroReal;
+      const ahoDiff = ahoRealNet - m.planAhorroMes;
+      let ahoExecPct = 0;
+      if (m.planAhorroMes > 0) ahoExecPct = (ahoRealNet / m.planAhorroMes) * 100;
+      else if (m.planAhorroMes < 0) ahoExecPct = (Math.abs(Math.min(ahoRealNet, 0)) / Math.abs(m.planAhorroMes)) * 100;
+      else if (ahoRealNet !== 0) ahoExecPct = 100;
+      document.getElementById('kpi-aho-real').textContent = fmtMoney(ahoRealNet);
+      document.getElementById('kpi-aho-plan').textContent = `Meta mes: ${fmtMoney(m.planAhorroMes)}`;
+      const ahoPctEl = document.getElementById('kpi-aho-pct');
+      if (ahoPctEl) {
+        ahoPctEl.textContent = `${Math.max(ahoExecPct, 0).toFixed(1)}%`;
+        ahoPctEl.className = `shrink-0 font-bold px-1.5 py-0.5 rounded-md text-[10px] ${ahoExecPct >= 100 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'}`;
+      }
+      const ahoBarEl = document.getElementById('kpi-aho-bar');
+      if (ahoBarEl) {
+        ahoBarEl.style.width = `${Math.min(Math.max(ahoExecPct, 0), 100)}%`;
+        ahoBarEl.className = `h-full rounded-full transition-all duration-300 ${ahoExecPct >= 100 ? 'bg-emerald-500' : 'bg-indigo-500'}`;
+      }
+      const ahoDiffEl = document.getElementById('kpi-aho-diff');
+      if (ahoDiffEl) {
+        ahoDiffEl.textContent = `Dif: ${ahoDiff >= 0 ? '+' : ''}${fmtMoney(ahoDiff)}`;
+        ahoDiffEl.className = `text-[10px] font-semibold tabular-nums ${ahoDiff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`;
+      }
+
+      // 4. Flujo Neto Mes vs Flujo Planeado (Diferencia y % Ejecución / Margen)
+      const planFlujoNeto = m.planIngTotal - m.planGastoMes - m.planAhorroMes;
+      const flujoDiff = m.flujoNetoMesReal - planFlujoNeto;
       const netoEl = document.getElementById('kpi-flujo-neto');
       netoEl.textContent = fmtMoney(m.flujoNetoMesReal);
       netoEl.className = `text-base sm:text-lg font-extrabold tabular-nums ${m.flujoNetoMesReal >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'}`;
+      const flujoPlanEl = document.getElementById('kpi-flujo-plan');
+      if (flujoPlanEl) flujoPlanEl.textContent = `Plan: ${fmtMoney(planFlujoNeto)}`;
+      const flujoPctEl = document.getElementById('kpi-flujo-pct');
+      if (flujoPctEl) {
+        if (planFlujoNeto > 0) {
+          const flujoExecPct = (m.flujoNetoMesReal / planFlujoNeto) * 100;
+          flujoPctEl.textContent = `${flujoExecPct.toFixed(1)}%`;
+          flujoPctEl.title = '% de ejecución frente al flujo neto planeado';
+        } else {
+          const margenFlujo = m.realIngTotal > 0 ? (m.flujoNetoMesReal / m.realIngTotal) * 100 : 0;
+          flujoPctEl.textContent = `Margen ${margenFlujo.toFixed(1)}%`;
+          flujoPctEl.title = 'Flujo neto real sobre ingresos reales (plan mensual <= $0)';
+        }
+        flujoPctEl.className = `shrink-0 font-bold px-1.5 py-0.5 rounded-md text-[10px] ${flujoDiff >= 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}`;
+      }
+      const flujoDiffEl = document.getElementById('kpi-flujo-diff');
+      if (flujoDiffEl) {
+        flujoDiffEl.textContent = `Dif: ${flujoDiff >= 0 ? '+' : ''}${fmtMoney(flujoDiff)}`;
+        flujoDiffEl.className = `text-[10px] font-semibold tabular-nums ${flujoDiff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+      }
       document.getElementById('kpi-tasa-ahorro').textContent = `Tasa ahorro: ${m.tasaAhorroReal.toFixed(1)}%`;
 
       // Burn Rate
