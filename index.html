@@ -861,6 +861,14 @@
 
       <!-- SUBTAB B: BOLSILLOS Y METAS DE LARGO PLAZO -->
       <div id="subtab-bolsillos" class="space-y-4 hidden">
+        <div id="bolsillos-totalizador-fecha" class="bg-gradient-to-r from-indigo-950 to-slate-900 text-white rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider text-indigo-300 font-semibold block">Total Bolsillos a la Fecha</span>
+            <span id="bolsillos-total-meta-hint" class="text-[11px] text-slate-300">Suma de saldos actuales de bolsillos activos</span>
+          </div>
+          <div id="bolsillos-total-valor" class="text-xl font-extrabold text-emerald-300">$0</div>
+        </div>
+
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-sm font-bold">Bolsillos y Metas Customizables</h2>
@@ -902,13 +910,6 @@
         </div>
 
         <div id="modulos-cards-list" class="space-y-3"></div>
-        <div id="bolsillos-totalizador-fecha" class="bg-gradient-to-r from-indigo-950 to-slate-900 text-white rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
-          <div>
-            <span class="text-[11px] uppercase tracking-wider text-indigo-300 font-semibold block">Total Bolsillos a la Fecha</span>
-            <span id="bolsillos-total-meta-hint" class="text-[11px] text-slate-300">Suma de saldos actuales de bolsillos activos</span>
-          </div>
-          <div id="bolsillos-total-valor" class="text-xl font-extrabold text-emerald-300">$0</div>
-        </div>
       </div>
     </section>
 
@@ -1603,7 +1604,7 @@
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div>
-          <label class="block text-xs text-slate-500 mb-1">Monto Esperado (por pago)</label>
+          <label id="ing-monto-label" class="block text-xs text-slate-500 mb-1">Monto Esperado (por pago)</label>
           <input id="ing-monto" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold tabular-nums" />
         </div>
         <div>
@@ -1613,18 +1614,24 @@
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div>
-          <label class="block text-xs text-slate-500 mb-1">Frecuencia</label>
-          <select id="ing-frecuencia" onchange="toggleIngresoMesClave()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
-            <option value="Mensual">Mensual (1x mes)</option>
+          <label class="block text-xs text-slate-500 mb-1">Periodicidad</label>
+          <select id="ing-frecuencia" onchange="toggleIngresoMesClave()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+            <option value="Mensual">Mensual (Cada mes)</option>
             <option value="Quincenal">Quincenal (2x mes)</option>
+            <option value="Bimestral">Bimestral (Cada 2 meses)</option>
+            <option value="Trimestral">Trimestral (Cada 3 meses)</option>
+            <option value="Cuatrimestral">Cuatrimestral (Cada 4 meses)</option>
+            <option value="Semestral">Semestral (Cada 6 meses)</option>
+            <option value="Anual">Anual (Cada 12 meses)</option>
             <option value="Puntual">Puntual (Solo un mes)</option>
           </select>
         </div>
         <div id="ing-mes-box" class="hidden">
-          <label class="block text-xs text-slate-500 mb-1">Mes específico</label>
-          <input id="ing-mes-clave" type="month" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+          <label id="ing-mes-label" class="block text-xs text-slate-500 mb-1">Mes específico</label>
+          <input id="ing-mes-clave" type="month" onchange="updateIngresoFreqPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold" />
         </div>
       </div>
+      <p id="ing-freq-preview" class="hidden text-[11px] px-3 py-1.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-medium"></p>
       <button onclick="saveIngresoPlanItem()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Guardar Ingreso</button>
     </div>
   </div>
@@ -1651,10 +1658,10 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs text-slate-500 mb-1">Tipo / Periodicidad</label>
+          <label class="block text-xs text-slate-500 mb-1">Tipo / Naturaleza</label>
           <select id="egr-tipo" onchange="toggleEgrMesPuntual()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
-            <option value="Fijo">Fijo (Cada mes)</option>
-            <option value="Variable">Variable (Cada mes)</option>
+            <option value="Fijo">Fijo</option>
+            <option value="Variable">Variable</option>
             <option value="Gasto Puntual">Gasto Puntual (Solo un mes)</option>
             <option value="Provisión Anual">Provisión Anual</option>
             <option value="Meta Largo Plazo">Meta Largo Plazo</option>
@@ -1662,9 +1669,32 @@
         </div>
       </div>
 
-      <div id="egr-mes-puntual-box" class="hidden p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/70 dark:border-amber-900/50">
-        <label class="block text-[11px] font-bold text-amber-800 dark:text-amber-300 mb-1">Mes específico del Gasto Puntual</label>
-        <input id="egr-mes-clave" type="month" class="w-full px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900 text-xs font-semibold" />
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Periodicidad</label>
+          <select id="egr-frecuencia" onchange="handleEgrFreqChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+            <option value="Mensual">Mensual (Cada mes)</option>
+            <option value="Bimestral">Bimestral (Cada 2 meses)</option>
+            <option value="Trimestral">Trimestral (Cada 3 meses)</option>
+            <option value="Cuatrimestral">Cuatrimestral (Cada 4 meses)</option>
+            <option value="Semestral">Semestral (Cada 6 meses)</option>
+            <option value="Anual">Anual (Cada 12 meses)</option>
+            <option value="Puntual">Puntual (Solo un mes)</option>
+          </select>
+        </div>
+        <div id="egr-mes-puntual-box" class="hidden">
+          <label id="egr-mes-puntual-label" class="block text-xs text-amber-700 dark:text-amber-300 font-semibold mb-1">Mes de inicio / cobro</label>
+          <input id="egr-mes-clave" type="month" onchange="updateEgrFreqPreview()" class="w-full px-3 py-2 rounded-xl border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900 text-xs font-semibold" />
+        </div>
+      </div>
+      <p id="egr-freq-preview" class="hidden text-[11px] px-3 py-1.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/25 border border-sky-200/70 dark:border-sky-900/50 text-sky-800 dark:text-sky-200 font-medium"></p>
+
+      <div id="egr-desde-box" class="hidden p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-900/50 space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <label class="block text-[11px] font-bold text-emerald-800 dark:text-emerald-300">Vigente desde el ciclo</label>
+          <button type="button" onclick="clearEgrDesdeMes()" class="text-[10px] font-semibold text-slate-500 hover:text-rose-500 underline">Aplicar a todos los meses</button>
+        </div>
+        <input id="egr-desde-mes" type="month" class="w-full px-3 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 text-xs font-semibold" />
       </div>
 
       <div class="grid grid-cols-2 gap-2.5">
@@ -1681,7 +1711,7 @@
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div>
-          <label class="block text-xs text-slate-500 mb-1">Monto Mensual (+ Egreso / - Retiro)</label>
+          <label id="egr-monto-label" class="block text-xs text-slate-500 mb-1">Monto Mensual (+ Egreso / - Retiro)</label>
           <input id="egr-monto" type="text" inputmode="text" oninput="formatCurrencyInput(this)" placeholder="0 o -500.000" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold tabular-nums" />
         </div>
         <div>
@@ -1993,7 +2023,7 @@
         <div class="text-[11px] text-slate-600 dark:text-slate-300" id="rgas-matched-meta"></div>
       </div>
 
-      <div id="rgas-unplanned-selectors" class="hidden space-y-2 p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/50">
+      <div id="rgas-unplanned-selectors" class="hidden space-y-2.5 p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/50">
         <div class="text-[11px] font-bold text-amber-800 dark:text-amber-300">Gasto no planeado — Selecciona o crea Categoría y Subcategoría:</div>
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -2006,6 +2036,40 @@
             <select id="rgas-sub-select" onchange="handleRgasSubChange()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"></select>
             <input id="rgas-sub-custom" type="text" placeholder="Nueva subcategoría..." class="hidden mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-rose-400 bg-white dark:bg-slate-900 text-xs" />
           </div>
+        </div>
+        <div class="pt-2 border-t border-amber-200/70 dark:border-amber-900/50 space-y-2">
+          <label for="rgas-future-plan-mode" class="block text-[11px] font-bold text-amber-900 dark:text-amber-200">
+            ¿Es un gasto puntual o debería empezarse a planear en los meses siguientes?
+          </label>
+          <select id="rgas-future-plan-mode" onchange="toggleRgasFuturePlanUI()" class="w-full px-2.5 py-2 rounded-xl border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900 text-xs font-semibold">
+            <option value="puntual">Solo gasto puntual (no planear en meses siguientes)</option>
+            <option value="Fijo">Empezar a planear en meses siguientes como Fijo</option>
+            <option value="Variable">Empezar a planear en meses siguientes como Variable</option>
+          </select>
+          <div id="rgas-future-plan-details" class="hidden space-y-2">
+            <div>
+              <label class="block text-[10px] text-slate-500 mb-1">Periodicidad futura</label>
+              <select id="rgas-future-freq" onchange="onRgasFutureFreqChange()" class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 text-xs font-semibold">
+                <option value="Mensual">Mensual (Cada mes)</option>
+                <option value="Bimestral">Bimestral (Cada 2 meses)</option>
+                <option value="Trimestral">Trimestral (Cada 3 meses)</option>
+                <option value="Cuatrimestral">Cuatrimestral (Cada 4 meses)</option>
+                <option value="Semestral">Semestral (Cada 6 meses)</option>
+                <option value="Anual">Anual (Cada 12 meses)</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] text-slate-500 mb-1">Planear desde</label>
+                <input id="rgas-future-start-month" type="month" onchange="toggleRgasFuturePlanUI()" class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 text-xs font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-500 mb-1">Monto planeado ($)</label>
+                <input id="rgas-future-plan-monto" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="Igual al monto real" class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 text-xs font-bold tabular-nums" />
+              </div>
+            </div>
+          </div>
+          <p id="rgas-future-plan-hint" class="hidden text-[10px] text-emerald-700 dark:text-emerald-300 font-medium"></p>
         </div>
       </div>
 
@@ -2025,7 +2089,7 @@
         </div>
         <div>
           <label class="block text-xs text-slate-500 mb-1">Fecha</label>
-          <input id="rgas-fecha" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+          <input id="rgas-fecha" type="date" onchange="updateRgasFutureMonthFromDate()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
         </div>
       </div>
 
@@ -2337,11 +2401,232 @@
       return s;
     }
 
+    const PERIODICIDAD_STEP_MAP = {
+      Mensual: 1,
+      Quincenal: 1,
+      Bimestral: 2,
+      Trimestral: 3,
+      Cuatrimestral: 4,
+      Semestral: 6,
+      Anual: 12,
+      Puntual: 0
+    };
+
+    const STEP_TO_PERIODICIDAD = {
+      1: 'Mensual',
+      2: 'Bimestral',
+      3: 'Trimestral',
+      4: 'Cuatrimestral',
+      6: 'Semestral',
+      12: 'Anual'
+    };
+
     function normMonthKey(v) {
       const s = String(v ?? '').trim();
       if (!s) return '';
+      const cadaMatch = s.match(/^cada:(\d+):(\d{4}-\d{2})/i);
+      if (cadaMatch) {
+        return `cada:${Number(cadaMatch[1])}:${cadaMatch[2]}`;
+      }
+      if (s.startsWith('desde:')) {
+        const rest = s.slice(6).trim();
+        return /^\d{4}-\d{2}/.test(rest) ? `desde:${rest.slice(0, 7)}` : '';
+      }
       if (/^\d{4}-\d{2}/.test(s)) return s.slice(0, 7);
       return s;
+    }
+
+    function extractPlainMonthKey(v) {
+      const s = String(v ?? '').trim();
+      if (!s) return '';
+      const m = s.match(/(\d{4}-\d{2})/);
+      return m ? m[1] : '';
+    }
+
+    function addMonthsToKey(monthKey, deltaMonths) {
+      const base = extractPlainMonthKey(monthKey) || getCurrentPeriodKey();
+      const [y, m] = base.split('-').map(Number);
+      const d = new Date(y, (m - 1) + Number(deltaMonths || 0), 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getNextMonthKey(monthKey) {
+      return addMonthsToKey(monthKey, 1);
+    }
+
+    function monthDiffKeys(targetMk, startMk) {
+      const t = extractPlainMonthKey(targetMk);
+      const s = extractPlainMonthKey(startMk);
+      if (!t || !s) return null;
+      const [ty, tm] = t.split('-').map(Number);
+      const [sy, sm] = s.split('-').map(Number);
+      return (ty - sy) * 12 + (tm - sm);
+    }
+
+    function formatMonthKeyShort(monthKey) {
+      const mk = extractPlainMonthKey(monthKey);
+      if (!mk) return '';
+      const [y, m] = mk.split('-').map(Number);
+      return `${capShortMonth((m || 1) - 1)} ${y}`;
+    }
+
+    function buildUpcomingMonthsPreview(startMk, step, count = 4) {
+      const base = extractPlainMonthKey(startMk);
+      if (!base || !step || step <= 0) return '';
+      const arr = [];
+      for (let i = 0; i < count; i++) {
+        arr.push(formatMonthKeyShort(addMonthsToKey(base, i * step)));
+      }
+      return arr.join(', ');
+    }
+
+    function getNextOccurrenceMonth(schedule, referenceMonthKey) {
+      const ref = extractPlainMonthKey(referenceMonthKey) || selectedMonth;
+      if (!schedule) return '';
+      if (schedule.freq === 'Puntual') {
+        return schedule.startMonth || '';
+      }
+      if (schedule.step === 1) {
+        if (schedule.startMonth && ref < schedule.startMonth) return schedule.startMonth;
+        return ref;
+      }
+      if (schedule.step > 1) {
+        const start = schedule.startMonth || ref;
+        const diff = monthDiffKeys(ref, start);
+        if (diff === null) return start;
+        if (diff <= 0) return start;
+        const rem = diff % schedule.step;
+        return rem === 0 ? ref : addMonthsToKey(ref, schedule.step - rem);
+      }
+      return '';
+    }
+
+    function normalizePeriodicidad(rawVal, fallback = 'Mensual') {
+      const s = String(rawVal || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (!s) return fallback;
+      if (s === 'mensual' || s === 'cada mes') return 'Mensual';
+      if (s === 'quincenal') return 'Quincenal';
+      if (s === 'bimestral' || s === 'bimensual' || s === 'cada 2 meses') return 'Bimestral';
+      if (s === 'trimestral' || s === 'cada 3 meses') return 'Trimestral';
+      if (s === 'cuatrimestral' || s === 'cada 4 meses') return 'Cuatrimestral';
+      if (s === 'semestral' || s === 'cada 6 meses') return 'Semestral';
+      if (s === 'anual' || s === 'cada 12 meses') return 'Anual';
+      if (s === 'puntual' || s === 'unico' || s === 'gasto puntual') return 'Puntual';
+      return fallback;
+    }
+
+    function getIngresoSchedule(item) {
+      const freq = normalizePeriodicidad(item?.frecuencia, 'Mensual');
+      const step = PERIODICIDAD_STEP_MAP[freq];
+      const rawMk = String(item?.mes_clave || '').trim();
+      const plainMk = extractPlainMonthKey(rawMk);
+      const fallbackPlan = extractPlainMonthKey(item?.mes_plan);
+      if (freq === 'Puntual') {
+        return { freq: 'Puntual', step: 0, startMonth: plainMk, isDesde: false };
+      }
+      if (step > 1) {
+        return { freq, step, startMonth: plainMk || fallbackPlan, isDesde: false };
+      }
+      return {
+        freq,
+        step: 1,
+        startMonth: rawMk.startsWith('desde:') ? plainMk : '',
+        isDesde: rawMk.startsWith('desde:') && Boolean(plainMk)
+      };
+    }
+
+    function isIngresoItemForMonth(item, monthKey) {
+      if (!item) return false;
+      const sch = getIngresoSchedule(item);
+      const target = extractPlainMonthKey(monthKey);
+      if (!target) return true;
+      if (sch.freq === 'Puntual') {
+        return !sch.startMonth || sch.startMonth === target;
+      }
+      if (sch.step > 1) {
+        if (!sch.startMonth) return true;
+        const diff = monthDiffKeys(target, sch.startMonth);
+        return diff !== null && diff >= 0 && (diff % sch.step === 0);
+      }
+      if (sch.isDesde && sch.startMonth) {
+        return target >= sch.startMonth;
+      }
+      return true;
+    }
+
+    function getEgresoSchedule(item) {
+      if (!item) return { freq: 'Mensual', step: 1, startMonth: '', isDesde: false };
+      const rawMk = String(item.mes_clave || '').trim();
+      const cadaMatch = rawMk.match(/^cada:(\d+):(\d{4}-\d{2})/i);
+      if (cadaMatch) {
+        const step = Number(cadaMatch[1]);
+        const freq = STEP_TO_PERIODICIDAD[step] || `Cada ${step}m`;
+        return { freq, step, startMonth: cadaMatch[2], isDesde: false };
+      }
+      if (rawMk.startsWith('desde:')) {
+        const startMonth = extractPlainMonthKey(rawMk);
+        return { freq: 'Mensual', step: 1, startMonth, isDesde: Boolean(startMonth) };
+      }
+      const rawFreqNorm = normalizePeriodicidad(item.frecuencia, '');
+      if (rawFreqNorm && rawFreqNorm !== 'Mensual' && rawFreqNorm !== 'Quincenal') {
+        const step = PERIODICIDAD_STEP_MAP[rawFreqNorm];
+        const startMonth = extractPlainMonthKey(rawMk) || extractPlainMonthKey(item.mes_plan);
+        return { freq: rawFreqNorm, step, startMonth, isDesde: false };
+      }
+      const exactMk = extractPlainMonthKey(rawMk);
+      if (item.tipo_gasto === 'Gasto Puntual' || exactMk) {
+        return { freq: 'Puntual', step: 0, startMonth: exactMk, isDesde: false };
+      }
+      return { freq: 'Mensual', step: 1, startMonth: '', isDesde: false };
+    }
+
+    function isEgresoItemForMonth(it, monthKey) {
+      if (!it) return false;
+      const sch = getEgresoSchedule(it);
+      const target = extractPlainMonthKey(monthKey);
+      if (!target) return true;
+      if (sch.freq === 'Puntual') {
+        return !sch.startMonth || sch.startMonth === target;
+      }
+      if (sch.step > 1) {
+        if (!sch.startMonth) return true;
+        const diff = monthDiffKeys(target, sch.startMonth);
+        return diff !== null && diff >= 0 && (diff % sch.step === 0);
+      }
+      if (sch.isDesde && sch.startMonth) {
+        return target >= sch.startMonth;
+      }
+      return true;
+    }
+
+    function formatEgresoMesClaveBadge(mesClave, item = null) {
+      const sch = item ? getEgresoSchedule(item) : getEgresoSchedule({ mes_clave: mesClave });
+      if (sch.step > 1) {
+        const titleTxt = sch.startMonth ? `Cada ${sch.step} meses desde ${sch.startMonth}` : `Cada ${sch.step} meses`;
+        return `<span title="${esc(titleTxt)}" class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold">${esc(sch.freq)}</span>`;
+      }
+      if (sch.isDesde && sch.startMonth) {
+        return `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold">Desde ${esc(sch.startMonth)}</span>`;
+      }
+      if (sch.freq === 'Puntual' && sch.startMonth) {
+        return `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold">${esc(sch.startMonth)}</span>`;
+      }
+      return '';
+    }
+
+    function formatIngresoFreqBadge(item) {
+      const sch = getIngresoSchedule(item);
+      if (sch.step > 1) {
+        const titleTxt = sch.startMonth ? `Cada ${sch.step} meses desde ${sch.startMonth}` : `Cada ${sch.step} meses`;
+        return `<span title="${esc(titleTxt)}" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold">${esc(sch.freq)}</span>`;
+      }
+      if (sch.freq === 'Puntual') {
+        return `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold">Puntual${sch.startMonth ? ` · ${esc(sch.startMonth)}` : ''}</span>`;
+      }
+      if (sch.freq === 'Quincenal') {
+        return `<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-semibold">Quincenal</span>`;
+      }
+      return '';
     }
 
     function normalizeStateRecords() {
@@ -3506,14 +3791,10 @@
     function getMonthMetrics(monthKey) {
       const cuentasInfo = getAllCuentasAnalytics(monthKey);
 
-      // 1. Planned Income (recurring Mensual/Quincenal apply each month; Puntual only in its mes_clave)
+      // 1. Planned Income (supports Mensual, Quincenal, Bimestral, Trimestral, Cuatrimestral, Semestral, Anual y Puntual)
       const activeIng = state.ingresos_plan.filter(i => {
         if (i.activa === false || String(i.activa).toUpperCase() === 'FALSE') return false;
-        if (i.frecuencia === 'Puntual') {
-          const mk = normMonthKey(i.mes_clave);
-          if (mk && mk !== monthKey) return false;
-        }
-        return true;
+        return isIngresoItemForMonth(i, monthKey);
       });
       let planIngTotal = 0;
       let planIngFijo = 0;
@@ -3521,7 +3802,6 @@
       const planIngByPerson = {};
 
       activeIng.forEach(item => {
-        if (item.frecuencia === 'Puntual' && item.mes_clave && item.mes_clave !== monthKey) return;
         const mult = item.frecuencia === 'Quincenal' ? 2 : 1;
         const val = num(item.monto_esperado) * mult;
         planIngTotal += val;
@@ -3545,13 +3825,7 @@
       const activeEgr = state.presupuesto_egresos.filter(e => e.activa !== false && String(e.activa).toUpperCase() !== 'FALSE');
       const activeMods = state.modulos.filter(mod => mod.estado !== 'Archivado');
 
-      const isItemForMonth = (it) => {
-        const mk = normMonthKey(it.mes_clave);
-        if (mk && mk !== monthKey) return false;
-        return true;
-      };
-
-      const monthActiveEgr = activeEgr.filter(isItemForMonth);
+      const monthActiveEgr = activeEgr.filter(it => isEgresoItemForMonth(it, monthKey));
       const linkedModuleIds = new Set(
         monthActiveEgr
           .filter(e => e.bloque === 'Ahorro / Largo Plazo' && e.modulo_meta_id)
@@ -5036,7 +5310,7 @@
         if (i.activa === false || String(i.activa).toUpperCase() === 'FALSE') return false;
         if (ingresoFilterPersona !== 'ALL' && normalizePersonaKey(i.persona) !== normalizePersonaKey(ingresoFilterPersona)) return false;
         if (ingSearch) {
-          const hay = `${i.concepto || ''} ${i.persona || ''} ${i.naturaleza || ''}`.toLowerCase();
+          const hay = `${i.concepto || ''} ${i.persona || ''} ${i.naturaleza || ''} ${i.frecuencia || ''}`.toLowerCase();
           if (!hay.includes(ingSearch)) return false;
         }
         return true;
@@ -5045,10 +5319,14 @@
       const ingMovs = monthMovs.filter(mv => mv.seccion === 'Ingreso');
       const matchedIngMovIds = new Set();
 
-      const ingRowsHtml = filteredIng.map(item => {
-        const isOtherPuntual = item.frecuencia === 'Puntual' && item.mes_clave && item.mes_clave !== selectedMonth;
+      const activeIngEntries = [];
+      const offCycleIngItems = [];
+
+      filteredIng.forEach(item => {
+        const appliesThisMonth = isIngresoItemForMonth(item, selectedMonth);
+        const sch = getIngresoSchedule(item);
         const mult = item.frecuencia === 'Quincenal' ? 2 : 1;
-        const planVal = isOtherPuntual ? 0 : (num(item.monto_esperado) * mult);
+        const planVal = appliesThisMonth ? (num(item.monto_esperado) * mult) : 0;
 
         const itemConceptNorm = String(item.concepto || '').trim().toLowerCase();
         const itemPersonaNorm = normalizePersonaKey(item.persona);
@@ -5057,21 +5335,31 @@
           const samePerson = normalizePersonaKey(mv.responsable) === itemPersonaNorm;
           return sameConcept && (samePerson || itemPersonaNorm === 'Cuenta Conjunta');
         });
-        matchingMovs.forEach(mv => matchedIngMovIds.add(mv.id));
         const realVal = matchingMovs.reduce((acc, mv) => acc + Math.abs(num(mv.monto)), 0);
-        const isFijo = item.naturaleza === 'Fijo';
 
-        return `
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-2 ${isOtherPuntual ? 'opacity-50' : ''}">
+        if (!appliesThisMonth && realVal === 0) {
+          offCycleIngItems.push({ item, sch });
+          return;
+        }
+
+        matchingMovs.forEach(mv => matchedIngMovIds.add(mv.id));
+        const isFijo = item.naturaleza === 'Fijo';
+        const freqMeta = sch.step > 1
+          ? `${sch.freq}${sch.startMonth ? ` · inicio ${sch.startMonth}` : ''}`
+          : `${item.frecuencia || 'Mensual'}${sch.startMonth ? ` (${sch.startMonth})` : ''}`;
+
+        const cardHtml = `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-2 ${!appliesThisMonth ? 'opacity-75' : ''}">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-xs font-bold truncate">${esc(item.concepto)}</span>
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isFijo ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}">${esc(item.naturaleza)}</span>
                   <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 font-medium">${esc(item.persona)}</span>
+                  ${formatIngresoFreqBadge(item)}
                 </div>
                 <div class="text-[11px] text-slate-400 mt-0.5">
-                  Día/Fecha: <strong>${esc(item.dia_o_fecha || '-')}</strong> · ${esc(item.frecuencia)}${item.mes_clave ? ` (${item.mes_clave})` : ''}
+                  Día/Fecha: <strong>${esc(item.dia_o_fecha || '-')}</strong> · ${esc(freqMeta)}
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -5092,6 +5380,7 @@
             </div>
           </div>
         `;
+        activeIngEntries.push({ item, cardHtml });
       });
 
       // Unplanned real incomes in selectedMonth
@@ -5125,12 +5414,12 @@
         `;
       });
 
-      // Group planned income cards under category headers ("Ingresos Fijos" / "Ingresos Variables")
+      // Group active planned income cards under category headers ("Ingresos Fijos" / "Ingresos Variables")
       const groupedIngMap = new Map();
-      filteredIng.forEach((item, idx) => {
+      activeIngEntries.forEach(({ item, cardHtml }) => {
         const grp = item.naturaleza === 'Fijo' ? 'Ingresos Fijos' : 'Ingresos Variables';
         if (!groupedIngMap.has(grp)) groupedIngMap.set(grp, []);
-        groupedIngMap.get(grp).push(ingRowsHtml[idx]);
+        groupedIngMap.get(grp).push(cardHtml);
       });
       const groupedIngHtml = [...groupedIngMap.entries()].map(([grpName, cards]) => `
         <div class="space-y-1.5">
@@ -5139,7 +5428,38 @@
         </div>
       `).join('');
 
-      const combinedIngHtml = groupedIngHtml + unplannedIngHtml.join('');
+      const offCycleIngHtml = offCycleIngItems.length > 0 ? `
+        <details class="mt-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 p-2.5 text-xs">
+          <summary class="cursor-pointer font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">
+            <span>Ingresos programados en otros ciclos (${offCycleIngItems.length})</span>
+            <span class="text-[10px] font-normal">No suman en este ciclo</span>
+          </summary>
+          <div class="mt-2 space-y-1.5">
+            ${offCycleIngItems.map(({ item, sch }) => {
+              const nextMk = getNextOccurrenceMonth(sch, selectedMonth);
+              const nextLabel = nextMk ? (nextMk < selectedMonth ? `Ciclo ${formatMonthKeyShort(nextMk)}` : `Próx: ${formatMonthKeyShort(nextMk)}`) : '';
+              return `
+                <div class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-bold truncate">${esc(item.concepto)}</span>
+                      ${formatIngresoFreqBadge(item)}
+                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">${esc(item.persona)}</span>
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-0.5 tabular-nums">${fmtMoney(num(item.monto_esperado))}${nextLabel ? ` · ${esc(nextLabel)}` : ''}</div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="openIngresoModal('${item.id}')" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Plan</button>
+                    <button onclick="deleteIngresoPlan('${item.id}')" class="p-1 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </details>
+      ` : '';
+
+      const combinedIngHtml = groupedIngHtml + unplannedIngHtml.join('') + offCycleIngHtml;
       ingList.innerHTML = combinedIngHtml || `<p class="text-xs text-slate-400 py-2">No hay ingresos registrados para este filtro. Pulsa <strong>+ Plan</strong> o <strong>Real Extra</strong>.</p>`;
 
       const ingSecTotEl = document.getElementById('ingresos-sec-totalizadores');
@@ -5156,25 +5476,38 @@
       const allMonthGastos = state.presupuesto_egresos.filter(e => {
         if (e.activa === false || String(e.activa).toUpperCase() === 'FALSE') return false;
         if (e.bloque === 'Ahorro / Largo Plazo') return false;
-        const mk = String(e.mes_clave || '').trim();
-        if (mk && mk !== selectedMonth) return false;
-        return true;
+        return isEgresoItemForMonth(e, selectedMonth);
       });
       const gastosItems = allMonthGastos.filter(e => {
         if (!gasSearch) return true;
-        const hay = `${e.categoria || ''} ${e.subcategoria || ''} ${e.tipo_gasto || ''} ${e.observaciones || ''}`.toLowerCase();
+        const hay = `${e.categoria || ''} ${e.subcategoria || ''} ${e.tipo_gasto || ''} ${getEgresoSchedule(e).freq} ${e.observaciones || ''}`.toLowerCase();
+        return hay.includes(gasSearch);
+      });
+      const offCycleGastos = state.presupuesto_egresos.filter(e => {
+        if (e.activa === false || String(e.activa).toUpperCase() === 'FALSE') return false;
+        if (e.bloque === 'Ahorro / Largo Plazo') return false;
+        if (isEgresoItemForMonth(e, selectedMonth)) return false;
+        if (!gasSearch) return true;
+        const hay = `${e.categoria || ''} ${e.subcategoria || ''} ${e.tipo_gasto || ''} ${getEgresoSchedule(e).freq} ${e.observaciones || ''}`.toLowerCase();
         return hay.includes(gasSearch);
       });
       const gasMovs = monthMovs.filter(mv => mv.seccion === 'Gasto Mensual' || mv.seccion === 'Transferencia/Pago TC');
-      renderEgresoGroup('egresos-gastos-list', gastosItems, 'Gasto Mensual', gasMovs, m.tcLedger);
+      renderEgresoGroup('egresos-gastos-list', gastosItems, 'Gasto Mensual', gasMovs, m.tcLedger, offCycleGastos);
 
       // 3. EGRESOS: AHORRO Y METAS DE LARGO PLAZO (Plan vs Real per item/bolsillo)
       const ahorroItems = state.presupuesto_egresos.filter(e => {
         if (e.activa === false || String(e.activa).toUpperCase() === 'FALSE') return false;
         if (e.bloque !== 'Ahorro / Largo Plazo') return false;
-        const mk = String(e.mes_clave || '').trim();
-        if (mk && mk !== selectedMonth) return false;
-        return true;
+        return isEgresoItemForMonth(e, selectedMonth);
+      });
+      const ahoSearchOff = (document.getElementById('ahorros-search-input')?.value || '').trim().toLowerCase();
+      const offCycleAhorros = state.presupuesto_egresos.filter(e => {
+        if (e.activa === false || String(e.activa).toUpperCase() === 'FALSE') return false;
+        if (e.bloque !== 'Ahorro / Largo Plazo') return false;
+        if (isEgresoItemForMonth(e, selectedMonth)) return false;
+        if (!ahoSearchOff) return true;
+        const hay = `${e.categoria || ''} ${e.subcategoria || ''} ${e.tipo_gasto || ''} ${getEgresoSchedule(e).freq} ${e.observaciones || ''}`.toLowerCase();
+        return hay.includes(ahoSearchOff);
       });
       const fidIdSetPlan = new Set((Array.isArray(state.fiducias) ? state.fiducias : []).map(f => f.id));
       const ahoMovs = monthMovs.filter(mv => {
@@ -5184,7 +5517,7 @@
         }
         return false;
       });
-      const totalAhoPlan = renderAhorroProgramadoGroup('egresos-ahorros-list', ahorroItems, ahoMovs);
+      const totalAhoPlan = renderAhorroProgramadoGroup('egresos-ahorros-list', ahorroItems, ahoMovs, offCycleAhorros);
       const effectiveAhoPlan = totalAhoPlan !== 0 ? totalAhoPlan : m.planAhorroMes;
 
       const ahoSecTotEl = document.getElementById('ahorro-sec-totalizadores');
@@ -5221,7 +5554,7 @@
       setHtml('top-egr-total-var', `Var: ${formatVarianceBadge(totalEgrPlan, totalEgrReal, true)}`);
     }
 
-    function renderAhorroProgramadoGroup(containerId, items, ahoMovs = []) {
+    function renderAhorroProgramadoGroup(containerId, items, ahoMovs = [], offCycleItems = []) {
       const container = document.getElementById(containerId);
       if (!container) return 0;
 
@@ -5292,7 +5625,7 @@
                   <span class="text-xs font-bold">${esc(item.categoria)}</span>
                   <span class="text-xs text-slate-500">· ${esc(item.subcategoria)}</span>
                   <span class="text-[10px] px-2 py-0.5 rounded-full ${isNeg ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold' : 'bg-slate-200 dark:bg-slate-700'}">${isNeg ? 'Retiro / Uso (-)' : esc(item.tipo_gasto)}</span>
-                  ${item.mes_clave ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700">${esc(item.mes_clave)}</span>` : ''}
+                  ${formatEgresoMesClaveBadge(item.mes_clave, item)}
                 </div>
                 ${linkedMod ? `<div class="text-[11px] text-indigo-500 mt-0.5">Bolsillo: ${esc(linkedMod.nombre)}${fic ? ` · Custodia: ${esc(fic.nombre)}` : ''}</div>` : ''}
                 ${item.observaciones ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 italic">Obs: ${esc(item.observaciones)}</div>` : ''}
@@ -5405,7 +5738,8 @@
         `;
       }).join('');
 
-      const combined = manualSectionHtml + programmedHtml + unlinkedRealHtml;
+      const offCycleAhoHtml = renderOffCycleEgresosDrawer(offCycleItems, 'Aportes programados en otros ciclos');
+      const combined = manualSectionHtml + programmedHtml + unlinkedRealHtml + offCycleAhoHtml;
       if (!combined) {
         container.innerHTML = `<p class="text-xs text-slate-400 py-2">Sin rubros ni bolsillos activos en Ahorro / Largo Plazo para este filtro.</p>`;
       } else {
@@ -5414,7 +5748,42 @@
       return groupPlanTotal;
     }
 
-    function renderEgresoGroup(containerId, items, bloqueName, gasMovs = [], tcLedger = null) {
+    function renderOffCycleEgresosDrawer(offCycleItems, titleLabel = 'Rubros programados en otros ciclos') {
+      if (!Array.isArray(offCycleItems) || offCycleItems.length === 0) return '';
+      return `
+        <details class="mt-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 p-2.5 text-xs">
+          <summary class="cursor-pointer font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">
+            <span>${esc(titleLabel)} (${offCycleItems.length})</span>
+            <span class="text-[10px] font-normal">No suman en este ciclo</span>
+          </summary>
+          <div class="mt-2 space-y-1.5">
+            ${offCycleItems.map(item => {
+              const sch = getEgresoSchedule(item);
+              const nextMk = getNextOccurrenceMonth(sch, selectedMonth);
+              const nextLabel = nextMk ? (nextMk < selectedMonth ? `Ciclo ${formatMonthKeyShort(nextMk)}` : `Próx: ${formatMonthKeyShort(nextMk)}`) : '';
+              return `
+                <div class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-bold">${esc(item.categoria)}</span>
+                      <span class="text-slate-500">· ${esc(item.subcategoria)}</span>
+                      ${formatEgresoMesClaveBadge(item.mes_clave, item)}
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-0.5 tabular-nums">${fmtMoney(num(item.monto_presupuestado))}${nextLabel ? ` · ${esc(nextLabel)}` : ''}</div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="openEgresoModal('${item.id}')" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Plan</button>
+                    <button onclick="deleteEgresoPlan('${item.id}')" class="p-1 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </details>
+      `;
+    }
+
+    function renderEgresoGroup(containerId, items, bloqueName, gasMovs = [], tcLedger = null, offCycleItems = []) {
       const container = document.getElementById(containerId);
       const matchedMovIds = new Set();
       const tcExpMap = tcLedger && tcLedger.tcPaymentExpenseById ? tcLedger.tcPaymentExpenseById : null;
@@ -5442,7 +5811,7 @@
                   <span class="text-xs font-bold">${esc(item.categoria)}</span>
                   <span class="text-xs text-slate-500">· ${esc(item.subcategoria)}</span>
                   <span class="text-[10px] px-2 py-0.5 rounded-full ${isNeg ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold' : 'bg-slate-200 dark:bg-slate-700'}">${isNeg ? 'Crédito / Negativo (-)' : esc(item.tipo_gasto)}</span>
-                  ${item.mes_clave ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold">${esc(item.mes_clave)}</span>` : ''}
+                  ${formatEgresoMesClaveBadge(item.mes_clave, item)}
                 </div>
                 ${linkedMod ? `<div class="text-[11px] text-indigo-500 mt-0.5">Bolsillo vinculado: ${esc(linkedMod.nombre)}</div>` : ''}
                 ${item.observaciones ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 italic">Obs: ${esc(item.observaciones)}</div>` : ''}
@@ -5473,9 +5842,31 @@
       });
 
       // Unplanned real expenses in selectedMonth (excluye abonos TC que liquidan compras ya causadas)
+      const nextMonthKey = getNextMonthKey(selectedMonth);
       const unplannedGasMovs = gasMovs.filter(mv => !matchedMovIds.has(mv.id) && getMovExpenseAmt(mv) > 0);
       const unplannedGasHtml = unplannedGasMovs.map(mv => {
         const realVal = getMovExpenseAmt(mv);
+        const mvCat = String(mv.categoria || 'General').trim();
+        const mvSub = String(mv.subcategoria || mv.descripcion || mvCat).trim();
+        const existingFuturePlan = (state.presupuesto_egresos || []).find(e =>
+          e.activa !== false &&
+          String(e.activa).toUpperCase() !== 'FALSE' &&
+          e.bloque !== 'Ahorro / Largo Plazo' &&
+          isEgresoItemForMonth(e, nextMonthKey) &&
+          normMatchText(e.categoria) === normMatchText(mvCat) &&
+          normMatchText(e.subcategoria) === normMatchText(mvSub)
+        );
+        const futureActionHtml = existingFuturePlan
+          ? `<div class="flex items-center justify-between gap-2 pt-1.5 border-t border-rose-200/50 dark:border-rose-900/40 text-[10px]">
+               <span class="font-semibold text-emerald-700 dark:text-emerald-300">✓ Planeado desde ${esc(nextMonthKey)} como ${esc(existingFuturePlan.tipo_gasto)} (${fmtMoney(num(existingFuturePlan.monto_presupuestado))}/mes)</span>
+             </div>`
+          : `<div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-rose-200/50 dark:border-rose-900/40 text-[10px]">
+               <span class="text-slate-500 dark:text-slate-400">¿Es puntual o deseas planearlo desde <strong>${esc(nextMonthKey)}</strong>?</span>
+               <div class="flex items-center gap-1">
+                 <button type="button" onclick="promoteUnplannedExpenseToPlan('${mv.id}', 'Fijo')" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">+ Plan Fijo</button>
+                 <button type="button" onclick="promoteUnplannedExpenseToPlan('${mv.id}', 'Variable')" class="px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">+ Plan Variable</button>
+               </div>
+             </div>`;
         return `
           <div class="p-3 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/50 space-y-2">
             <div class="flex items-start justify-between gap-2">
@@ -5495,6 +5886,7 @@
               <div><span class="text-slate-400 block text-[10px]">Real</span><strong class="text-rose-600 dark:text-rose-400">${fmtMoney(realVal)}</strong></div>
               <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(0, realVal, true)}</div>
             </div>
+            ${futureActionHtml}
           </div>
         `;
       });
@@ -5517,7 +5909,8 @@
         </div>
       `).join('');
 
-      const combined = groupedExpenseHtml + unplannedGasHtml.join('');
+      const offCycleHtml = renderOffCycleEgresosDrawer(offCycleItems, 'Gastos programados en otros ciclos');
+      const combined = groupedExpenseHtml + unplannedGasHtml.join('') + offCycleHtml;
       if (!combined) {
         container.innerHTML = `<p class="text-xs text-slate-400 py-2">Sin rubros ni gastos reales en ${bloqueName}. Pulsa <strong>+ Plan</strong> o <strong>Real Extra</strong>.</p>`;
       } else {
@@ -5531,8 +5924,7 @@
             .filter(e => {
               if (e.activa === false || String(e.activa).toUpperCase() === 'FALSE') return false;
               if (e.bloque === 'Ahorro / Largo Plazo') return false;
-              const mk = String(e.mes_clave || '').trim();
-              return !mk || mk === selectedMonth;
+              return isEgresoItemForMonth(e, selectedMonth);
             })
             .reduce((acc, it) => acc + num(it.monto_presupuestado), 0);
           const allGasReal = gasMovs.reduce((acc, mv) => acc + getMovExpenseAmt(mv), 0);
@@ -6926,14 +7318,15 @@
       if (editId) {
         const item = state.ingresos_plan.find(x => x.id === editId);
         if (!item) return;
+        const sch = getIngresoSchedule(item);
         document.getElementById('ing-id').value = item.id;
         document.getElementById('ing-persona').value = item.persona;
         document.getElementById('ing-naturaleza').value = item.naturaleza;
         document.getElementById('ing-concepto').value = item.concepto;
         document.getElementById('ing-monto').value = formatNumberPlain(num(item.monto_esperado));
         document.getElementById('ing-fecha').value = item.dia_o_fecha || '';
-        document.getElementById('ing-frecuencia').value = item.frecuencia || 'Mensual';
-        document.getElementById('ing-mes-clave').value = item.mes_clave || selectedMonth;
+        document.getElementById('ing-frecuencia').value = sch.freq || 'Mensual';
+        document.getElementById('ing-mes-clave').value = sch.startMonth || selectedMonth;
       } else {
         document.getElementById('ing-id').value = '';
         document.getElementById('ing-persona').value = state.config.integrante_a;
@@ -6949,15 +7342,46 @@
     }
 
     function toggleIngresoMesClave() {
-      const freq = document.getElementById('ing-frecuencia').value;
-      document.getElementById('ing-mes-box').classList.toggle('hidden', freq !== 'Puntual');
+      const freq = document.getElementById('ing-frecuencia')?.value || 'Mensual';
+      const step = PERIODICIDAD_STEP_MAP[freq];
+      const needsMonth = freq === 'Puntual' || step > 1;
+      const box = document.getElementById('ing-mes-box');
+      const lbl = document.getElementById('ing-mes-label');
+      const inp = document.getElementById('ing-mes-clave');
+      if (box) box.classList.toggle('hidden', !needsMonth);
+      if (lbl) lbl.textContent = freq === 'Puntual' ? 'Mes específico' : 'Mes de inicio / referencia';
+      if (needsMonth && inp && !inp.value) inp.value = selectedMonth;
+      const montoLbl = document.getElementById('ing-monto-label');
+      if (montoLbl) {
+        montoLbl.textContent = step > 1
+          ? `Monto por Pago · ${freq}`
+          : (freq === 'Quincenal' ? 'Monto Esperado (por quincena)' : 'Monto Esperado (por pago)');
+      }
+      updateIngresoFreqPreview();
+    }
+
+    function updateIngresoFreqPreview() {
+      const prevEl = document.getElementById('ing-freq-preview');
+      if (!prevEl) return;
+      const freq = document.getElementById('ing-frecuencia')?.value || 'Mensual';
+      const step = PERIODICIDAD_STEP_MAP[freq];
+      const startMk = document.getElementById('ing-mes-clave')?.value || selectedMonth;
+      if (step > 1) {
+        prevEl.classList.remove('hidden');
+        prevEl.textContent = `Se programará ${freq.toLowerCase()} en: ${buildUpcomingMonthsPreview(startMk, step, 4)}...`;
+      } else {
+        prevEl.classList.add('hidden');
+        prevEl.textContent = '';
+      }
     }
 
     function saveIngresoPlanItem() {
       const concepto = document.getElementById('ing-concepto').value.trim();
       const monto = parseMoney(document.getElementById('ing-monto').value);
       if (!concepto) { showToast('Escribe el concepto del ingreso', 'error'); return; }
-      const freq = document.getElementById('ing-frecuencia').value;
+      const freq = document.getElementById('ing-frecuencia').value || 'Mensual';
+      const step = PERIODICIDAD_STEP_MAP[freq];
+      const needsMonth = freq === 'Puntual' || step > 1;
       const existingId = document.getElementById('ing-id').value;
 
       const item = {
@@ -6969,7 +7393,7 @@
         dia_o_fecha: document.getElementById('ing-fecha').value.trim(),
         monto_esperado: monto,
         frecuencia: freq,
-        mes_clave: freq === 'Puntual' ? (document.getElementById('ing-mes-clave').value || selectedMonth) : '',
+        mes_clave: needsMonth ? (document.getElementById('ing-mes-clave').value || selectedMonth) : '',
         activa: true
       };
 
@@ -7099,13 +7523,79 @@
 
     function toggleEgrMesPuntual() {
       const tipo = document.getElementById('egr-tipo')?.value;
+      const freqSel = document.getElementById('egr-frecuencia');
+      if (freqSel) {
+        if (tipo === 'Gasto Puntual') {
+          freqSel.value = 'Puntual';
+        } else if (freqSel.value === 'Puntual') {
+          freqSel.value = 'Mensual';
+        }
+      }
+      syncEgrPeriodicidadUI();
+    }
+
+    function handleEgrFreqChange() {
+      const freq = document.getElementById('egr-frecuencia')?.value || 'Mensual';
+      const tipoSel = document.getElementById('egr-tipo');
+      const bloque = document.getElementById('egr-bloque')?.value;
+      if (tipoSel) {
+        if (freq === 'Puntual' && bloque !== 'Ahorro / Largo Plazo') {
+          tipoSel.value = 'Gasto Puntual';
+        } else if (freq !== 'Puntual' && tipoSel.value === 'Gasto Puntual') {
+          tipoSel.value = 'Fijo';
+        }
+      }
+      syncEgrPeriodicidadUI();
+    }
+
+    function syncEgrPeriodicidadUI() {
+      const freq = document.getElementById('egr-frecuencia')?.value || 'Mensual';
+      const step = PERIODICIDAD_STEP_MAP[freq];
+      const isPuntual = freq === 'Puntual';
+      const isPeriodicMulti = step > 1;
       const box = document.getElementById('egr-mes-puntual-box');
+      const lbl = document.getElementById('egr-mes-puntual-label');
       const mesInp = document.getElementById('egr-mes-clave');
-      const isPuntual = tipo === 'Gasto Puntual';
-      if (box) box.classList.toggle('hidden', !isPuntual);
-      if (isPuntual && mesInp && !mesInp.value) {
+      const desdeBox = document.getElementById('egr-desde-box');
+      const desdeInp = document.getElementById('egr-desde-mes');
+      const montoLbl = document.getElementById('egr-monto-label');
+
+      if (box) box.classList.toggle('hidden', !(isPuntual || isPeriodicMulti));
+      if (lbl) lbl.textContent = isPuntual ? 'Mes específico' : 'Mes de inicio / referencia';
+      if ((isPuntual || isPeriodicMulti) && mesInp && !mesInp.value) {
         mesInp.value = selectedMonth;
       }
+      if (desdeBox && desdeInp) {
+        const hasDesde = freq === 'Mensual' && Boolean(String(desdeInp.value || '').trim());
+        desdeBox.classList.toggle('hidden', !hasDesde);
+      }
+      if (montoLbl) {
+        montoLbl.textContent = freq === 'Mensual'
+          ? 'Monto Mensual (+ Egreso / - Retiro)'
+          : `Monto por Cobro · ${freq} (+ / -)`;
+      }
+      updateEgrFreqPreview();
+    }
+
+    function updateEgrFreqPreview() {
+      const prevEl = document.getElementById('egr-freq-preview');
+      if (!prevEl) return;
+      const freq = document.getElementById('egr-frecuencia')?.value || 'Mensual';
+      const step = PERIODICIDAD_STEP_MAP[freq];
+      const startMk = document.getElementById('egr-mes-clave')?.value || selectedMonth;
+      if (step > 1) {
+        prevEl.classList.remove('hidden');
+        prevEl.textContent = `Se programará ${freq.toLowerCase()} en: ${buildUpcomingMonthsPreview(startMk, step, 4)}...`;
+      } else {
+        prevEl.classList.add('hidden');
+        prevEl.textContent = '';
+      }
+    }
+
+    function clearEgrDesdeMes() {
+      const desdeInp = document.getElementById('egr-desde-mes');
+      if (desdeInp) desdeInp.value = '';
+      syncEgrPeriodicidadUI();
     }
 
     function syncEgrPocketRequirement() {
@@ -7173,8 +7663,15 @@
           blkSel.appendChild(opt);
         }
         blkSel.value = item.bloque;
-        document.getElementById('egr-tipo').value = item.tipo_gasto;
-        document.getElementById('egr-mes-clave').value = item.mes_clave || selectedMonth;
+        const sch = getEgresoSchedule(item);
+        document.getElementById('egr-tipo').value = item.tipo_gasto || 'Fijo';
+        const freqSel = document.getElementById('egr-frecuencia');
+        if (freqSel) {
+          freqSel.value = Object.prototype.hasOwnProperty.call(PERIODICIDAD_STEP_MAP, sch.freq) ? sch.freq : 'Mensual';
+        }
+        document.getElementById('egr-mes-clave').value = sch.startMonth || selectedMonth;
+        const desdeEl = document.getElementById('egr-desde-mes');
+        if (desdeEl) desdeEl.value = sch.isDesde ? sch.startMonth : '';
         populateEgrCategoryDropdowns(item.categoria || '', item.subcategoria || '');
         document.getElementById('egr-monto').value = formatNumberPlain(num(item.monto_presupuestado));
         document.getElementById('egr-umbral').value = item.umbral_alerta_pct || 85;
@@ -7192,7 +7689,11 @@
         }
         blkSel2.value = defaultBloque === 'Ahorro / Largo Plazo' ? 'Ahorro / Largo Plazo' : 'Gasto Mensual';
         document.getElementById('egr-tipo').value = defaultBloque === 'Ahorro / Largo Plazo' ? 'Meta Largo Plazo' : 'Fijo';
+        const freqSel2 = document.getElementById('egr-frecuencia');
+        if (freqSel2) freqSel2.value = 'Mensual';
         document.getElementById('egr-mes-clave').value = selectedMonth;
+        const desdeEl2 = document.getElementById('egr-desde-mes');
+        if (desdeEl2) desdeEl2.value = '';
         populateEgrCategoryDropdowns('', '');
         document.getElementById('egr-monto').value = '';
         document.getElementById('egr-umbral').value = 85;
@@ -7200,7 +7701,7 @@
         const obsEl = document.getElementById('egr-observaciones');
         if (obsEl) obsEl.value = '';
       }
-      toggleEgrMesPuntual();
+      syncEgrPeriodicidadUI();
       syncEgrPocketRequirement();
       openModal('modal-egreso');
     }
@@ -7208,7 +7709,18 @@
     function saveEgresoPlanItem() {
       const bloque = document.getElementById('egr-bloque').value;
       const tipo = document.getElementById('egr-tipo').value;
-      const mesClave = tipo === 'Gasto Puntual' ? (document.getElementById('egr-mes-clave').value || selectedMonth) : '';
+      const freq = document.getElementById('egr-frecuencia')?.value || (tipo === 'Gasto Puntual' ? 'Puntual' : 'Mensual');
+      const step = PERIODICIDAD_STEP_MAP[freq];
+      const desdeMesVal = String(document.getElementById('egr-desde-mes')?.value || '').trim();
+      const refMonthVal = extractPlainMonthKey(document.getElementById('egr-mes-clave')?.value) || selectedMonth;
+      let mesClave = '';
+      if (freq === 'Puntual' || tipo === 'Gasto Puntual') {
+        mesClave = refMonthVal;
+      } else if (step > 1) {
+        mesClave = `cada:${step}:${refMonthVal}`;
+      } else if (desdeMesVal) {
+        mesClave = `desde:${desdeMesVal}`;
+      }
       const modId = document.getElementById('egr-modulo-id').value || '';
       const modObj = modId ? state.modulos.find(m => m.id === modId) : null;
 
@@ -7237,6 +7749,7 @@
         categoria: cat,
         subcategoria: sub,
         tipo_gasto: tipo,
+        frecuencia: freq,
         mes_clave: mesClave,
         monto_presupuestado: monto,
         umbral_alerta_pct: Number(document.getElementById('egr-umbral').value) || 85,
@@ -8739,11 +9252,7 @@
       const ingresosPlanResumen = state.ingresos_plan
         .filter(i => {
           if (i.activa === false || String(i.activa).toUpperCase() === 'FALSE') return false;
-          if (i.frecuencia === 'Puntual') {
-            const mk = normMonthKey(i.mes_clave);
-            if (mk && mk !== selectedMonth) return false;
-          }
-          return true;
+          return isIngresoItemForMonth(i, selectedMonth);
         })
         .map(i => ({
           concepto: i.concepto,
@@ -9299,7 +9808,7 @@
           banner.classList.remove('hidden');
           unplBox.classList.add('hidden');
           document.getElementById('ring-matched-title').textContent = `Alineado con plan: ${planItem.concepto}`;
-          document.getElementById('ring-matched-meta').textContent = `Naturaleza: ${planItem.naturaleza} · Persona: ${planItem.persona} · Planeado: ${fmtMoney(num(planItem.monto_esperado))}`;
+          document.getElementById('ring-matched-meta').textContent = `Naturaleza: ${planItem.naturaleza} · ${planItem.frecuencia || 'Mensual'} · Persona: ${planItem.persona} · Planeado: ${fmtMoney(num(planItem.monto_esperado))}`;
           document.getElementById('ring-persona').value = normalizePersonaKey(planItem.persona);
           openModal('modal-real-ingreso');
           return;
@@ -9446,7 +9955,7 @@
           document.getElementById('rgas-matched-title').textContent = `Alineado: ${planItem.categoria} · ${planItem.subcategoria}`;
           document.getElementById('rgas-matched-meta').textContent = matchedTc
             ? `Pago de Tarjeta (${matchedTc.nombre}) · Planeado: ${fmtMoney(num(planItem.monto_presupuestado))} · Debita tu cuenta y descuenta deuda TC`
-            : `Tipo: ${planItem.tipo_gasto} · Planeado: ${fmtMoney(num(planItem.monto_presupuestado))}`;
+            : `Tipo: ${planItem.tipo_gasto} · ${getEgresoSchedule(planItem).freq} · Planeado: ${fmtMoney(num(planItem.monto_presupuestado))}`;
           toggleRgasCuentaField();
           openModal('modal-real-gasto');
           return;
@@ -9465,8 +9974,121 @@
       document.getElementById('rgas-cat-custom').classList.add('hidden');
       document.getElementById('rgas-cat-custom').value = '';
       populateRgasSubSelect(catSel.value);
+      const futModeEl = document.getElementById('rgas-future-plan-mode');
+      const futFreqEl = document.getElementById('rgas-future-freq');
+      const futStartEl = document.getElementById('rgas-future-start-month');
+      const futMontoEl = document.getElementById('rgas-future-plan-monto');
+      if (futModeEl) futModeEl.value = 'puntual';
+      if (futFreqEl) futFreqEl.value = 'Mensual';
+      if (futStartEl) futStartEl.value = getNextMonthKey(selectedMonth);
+      if (futMontoEl) futMontoEl.value = '';
+      toggleRgasFuturePlanUI();
       toggleRgasCuentaField();
       openModal('modal-real-gasto');
+    }
+
+    function onRgasFutureFreqChange() {
+      const fecha = document.getElementById('rgas-fecha')?.value || todayIso();
+      const freq = document.getElementById('rgas-future-freq')?.value || 'Mensual';
+      const step = PERIODICIDAD_STEP_MAP[freq] || 1;
+      const futStartEl = document.getElementById('rgas-future-start-month');
+      if (futStartEl) {
+        futStartEl.value = addMonthsToKey(getPeriodKeyForDate(fecha), step);
+      }
+      toggleRgasFuturePlanUI();
+    }
+
+    function updateRgasFutureMonthFromDate() {
+      const fecha = document.getElementById('rgas-fecha')?.value || todayIso();
+      const freq = document.getElementById('rgas-future-freq')?.value || 'Mensual';
+      const step = PERIODICIDAD_STEP_MAP[freq] || 1;
+      const futStartEl = document.getElementById('rgas-future-start-month');
+      if (futStartEl) {
+        futStartEl.value = addMonthsToKey(getPeriodKeyForDate(fecha), step);
+        toggleRgasFuturePlanUI();
+      }
+    }
+
+    function toggleRgasFuturePlanUI() {
+      const mode = document.getElementById('rgas-future-plan-mode')?.value || 'puntual';
+      const freq = document.getElementById('rgas-future-freq')?.value || 'Mensual';
+      const step = PERIODICIDAD_STEP_MAP[freq] || 1;
+      const details = document.getElementById('rgas-future-plan-details');
+      const hint = document.getElementById('rgas-future-plan-hint');
+      const startVal = document.getElementById('rgas-future-start-month')?.value || addMonthsToKey(selectedMonth, step);
+      const isFuture = mode === 'Fijo' || mode === 'Variable';
+      if (details) details.classList.toggle('hidden', !isFuture);
+      if (hint) {
+        hint.classList.toggle('hidden', !isFuture);
+        if (isFuture) {
+          hint.textContent = step > 1
+            ? `Se mantendrá como no planeado este ciclo y se programará ${freq.toLowerCase()} (${mode}) en: ${buildUpcomingMonthsPreview(startVal, step, 3)}...`
+            : `Se mantendrá como no planeado en el ciclo actual y aparecerá automáticamente en tu presupuesto como ${mode} desde ${startVal}.`;
+        }
+      }
+    }
+
+    function upsertFuturePlanFromUnplanned({ categoria, subcategoria, tipoGasto, frecuencia = 'Mensual', startMonth, monto, note }) {
+      const step = PERIODICIDAD_STEP_MAP[frecuencia] || 1;
+      const cleanStart = extractPlainMonthKey(startMonth) || addMonthsToKey(selectedMonth, step);
+      const mesClave = step > 1 ? `cada:${step}:${cleanStart}` : `desde:${cleanStart}`;
+      const existing = (state.presupuesto_egresos || []).find(e =>
+        e.activa !== false &&
+        String(e.activa).toUpperCase() !== 'FALSE' &&
+        e.bloque !== 'Ahorro / Largo Plazo' &&
+        isEgresoItemForMonth(e, cleanStart) &&
+        normMatchText(e.categoria) === normMatchText(categoria) &&
+        normMatchText(e.subcategoria) === normMatchText(subcategoria)
+      );
+
+      if (existing) {
+        existing.tipo_gasto = tipoGasto;
+        existing.frecuencia = frecuencia;
+        existing.mes_clave = mesClave;
+        existing.monto_presupuestado = monto;
+        enqueueSync('upsert_presupuesto_egreso', [existing]);
+        return existing;
+      }
+
+      const newPlan = {
+        id: uid('egr'),
+        mes_plan: cleanStart,
+        bloque: 'Gasto Mensual',
+        categoria,
+        subcategoria,
+        tipo_gasto: tipoGasto,
+        frecuencia,
+        mes_clave: mesClave,
+        monto_presupuestado: monto,
+        umbral_alerta_pct: 85,
+        modulo_meta_id: '',
+        observaciones: note ? `Planeado desde gasto no planeado: ${note}` : 'Planeado desde gasto no planeado',
+        icono: 'circle',
+        activa: true
+      };
+      state.presupuesto_egresos.push(newPlan);
+      enqueueSync('upsert_presupuesto_egreso', [newPlan]);
+      return newPlan;
+    }
+
+    function promoteUnplannedExpenseToPlan(movId, tipoGasto) {
+      const mv = (state.movimientos || []).find(x => x.id === movId);
+      if (!mv) return;
+      const startMonth = getNextMonthKey(selectedMonth);
+      const cat = String(mv.categoria || 'General').trim();
+      const sub = String(mv.subcategoria || mv.descripcion || cat).trim();
+      const amt = Math.abs(num(mv.monto));
+
+      upsertFuturePlanFromUnplanned({
+        categoria: cat,
+        subcategoria: sub,
+        tipoGasto,
+        startMonth,
+        monto: amt,
+        note: mv.descripcion && normMatchText(mv.descripcion) !== normMatchText(sub) ? mv.descripcion : ''
+      });
+      renderAll();
+      showToast(`"${sub}" planeado como ${tipoGasto} desde ${startMonth} (${fmtMoney(amt)}/mes)`, 'success');
     }
 
     function populateRgasSubSelect(catVal) {
@@ -9550,6 +10172,10 @@
         const subSel = document.getElementById('rgas-sub-select').value;
         const subCust = document.getElementById('rgas-sub-custom').value.trim();
         subcategoria = (subSel === '__OTRO__' ? subCust : (subCust || subSel)) || categoria;
+        const futModeVal = document.getElementById('rgas-future-plan-mode')?.value || 'puntual';
+        if (futModeVal === 'Fijo' || futModeVal === 'Variable') {
+          naturaleza = futModeVal;
+        }
       }
 
       const isTcPaymentFromPlan = Boolean(matchedTc && medio !== 'Credito');
@@ -9578,9 +10204,31 @@
       state.movimientos.push(mov);
       selectedMonth = getPeriodKeyForDate(mov.fecha_iso);
       enqueueSync('upsert_movimientos', [mov]);
+
+      let futureScheduledMsg = '';
+      if (!planId) {
+        const futMode = document.getElementById('rgas-future-plan-mode')?.value || 'puntual';
+        if (futMode === 'Fijo' || futMode === 'Variable') {
+          const futFreq = document.getElementById('rgas-future-freq')?.value || 'Mensual';
+          const step = PERIODICIDAD_STEP_MAP[futFreq] || 1;
+          const startMonth = extractPlainMonthKey(document.getElementById('rgas-future-start-month')?.value || '') || addMonthsToKey(selectedMonth, step);
+          const futurePlanAmt = parseMoney(document.getElementById('rgas-future-plan-monto')?.value || '') || monto;
+          upsertFuturePlanFromUnplanned({
+            categoria,
+            subcategoria,
+            tipoGasto: futMode,
+            frecuencia: futFreq,
+            startMonth,
+            monto: futurePlanAmt,
+            note
+          });
+          futureScheduledMsg = ` y planeado como ${futMode} (${futFreq}) desde ${startMonth}`;
+        }
+      }
+
       closeModal('modal-real-gasto');
       renderAll();
-      showToast('Gasto real registrado', 'success');
+      showToast(`Gasto real registrado${futureScheduledMsg}`, 'success');
     }
 
 
