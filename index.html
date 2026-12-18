@@ -751,6 +751,7 @@
             <i data-lucide="plus" class="w-3.5 h-3.5"></i> Cuenta
           </button>
         </div>
+        <div id="cuentas-sec-totalizadores" class="hidden p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-900/50 text-xs tabular-nums space-y-1.5"></div>
         <div id="cuentas-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
       </div>
 
@@ -767,6 +768,7 @@
             <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tarjeta TC
           </button>
         </div>
+        <div id="tarjetas-sec-totalizadores" class="hidden p-2.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200/70 dark:border-rose-900/50 text-xs tabular-nums space-y-1.5"></div>
         <div id="tarjetas-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
       </div>
 
@@ -1933,7 +1935,7 @@
   <!-- MODAL 10: REGISTRAR INGRESO REAL (ALINEADO A PLAN O NO PLANEADO)      -->
   <!-- ===================================================================== -->
   <div id="modal-real-ingreso" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3 max-h-[92dvh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-emerald-600 dark:text-emerald-400">Registrar Ingreso Real</h3>
         <button onclick="closeModal('modal-real-ingreso')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -1966,6 +1968,41 @@
             <option value="Fijo">Fijo</option>
           </select>
         </div>
+        <div class="pt-2 border-t border-amber-200/70 dark:border-amber-900/50 space-y-2">
+          <label for="ring-future-plan-mode" class="block text-[11px] font-bold text-amber-900 dark:text-amber-200">
+            ¿Es un ingreso puntual o debería empezarse a planear en los meses siguientes?
+          </label>
+          <select id="ring-future-plan-mode" onchange="toggleRingFuturePlanUI()" class="w-full px-2.5 py-2 rounded-xl border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900 text-xs font-semibold">
+            <option value="puntual">Solo ingreso puntual (no planear en meses siguientes)</option>
+            <option value="Fijo">Empezar a planear en meses siguientes como Fijo</option>
+            <option value="Variable">Empezar a planear en meses siguientes como Variable</option>
+          </select>
+          <div id="ring-future-plan-details" class="hidden space-y-2">
+            <div>
+              <label class="block text-[10px] text-slate-500 mb-1">Periodicidad futura</label>
+              <select id="ring-future-freq" onchange="onRingFutureFreqChange()" class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 text-xs font-semibold">
+                <option value="Mensual">Mensual (Cada mes)</option>
+                <option value="Quincenal">Quincenal (2x mes)</option>
+                <option value="Bimestral">Bimestral (Cada 2 meses)</option>
+                <option value="Trimestral">Trimestral (Cada 3 meses)</option>
+                <option value="Cuatrimestral">Cuatrimestral (Cada 4 meses)</option>
+                <option value="Semestral">Semestral (Cada 6 meses)</option>
+                <option value="Anual">Anual (Cada 12 meses)</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] text-slate-500 mb-1">Planear desde</label>
+                <input id="ring-future-start-month" type="month" onchange="toggleRingFuturePlanUI()" class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 text-xs font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-500 mb-1">Monto planeado ($)</label>
+                <input id="ring-future-plan-monto" type="text" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="Igual al monto real" class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 text-xs font-bold tabular-nums" />
+              </div>
+            </div>
+          </div>
+          <p id="ring-future-plan-hint" class="hidden text-[10px] text-emerald-700 dark:text-emerald-300 font-medium"></p>
+        </div>
       </div>
 
       <div>
@@ -1983,7 +2020,7 @@
         </div>
         <div>
           <label class="block text-xs text-slate-500 mb-1">Fecha</label>
-          <input id="ring-fecha" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+          <input id="ring-fecha" type="date" onchange="updateRingFutureMonthFromDate()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
         </div>
       </div>
 
@@ -2011,7 +2048,7 @@
   <!-- MODAL 11: REGISTRAR GASTO REAL (MEDIO DE PAGO: CUENTA / TC / EFECTIVO) -->
   <!-- ===================================================================== -->
   <div id="modal-real-gasto" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs hidden items-end sm:items-center justify-center">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl animate-sheet space-y-3 max-h-[92dvh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-rose-600 dark:text-rose-400">Registrar Gasto Real del Mes</h3>
         <button onclick="closeModal('modal-real-gasto')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -2622,6 +2659,10 @@
       }
       if (sch.freq === 'Puntual') {
         return `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold">Puntual${sch.startMonth ? ` · ${esc(sch.startMonth)}` : ''}</span>`;
+      }
+      if (sch.isDesde && sch.startMonth) {
+        const prefix = sch.freq === 'Quincenal' ? 'Quincenal · ' : '';
+        return `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold">${prefix}Desde ${esc(sch.startMonth)}</span>`;
       }
       if (sch.freq === 'Quincenal') {
         return `<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-semibold">Quincenal</span>`;
@@ -4608,14 +4649,49 @@
 
     function renderCuentasCardsGrid(cuentasInfo) {
       const cuentasGrid = document.getElementById('cuentas-cards-grid');
+      const totBox = document.getElementById('cuentas-sec-totalizadores');
       if (!cuentasGrid) return;
       if (!cuentasInfo || cuentasInfo.details.length === 0) {
+        if (totBox) { totBox.classList.add('hidden'); totBox.innerHTML = ''; }
         cuentasGrid.innerHTML = `
           <div class="col-span-2 p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">
             No tienes cuentas bancarias registradas. Pulsa <strong>+ Cuenta</strong> para agregar tus cuentas y saldos iniciales.
           </div>
         `;
       } else {
+        if (totBox) {
+          const dets = cuentasInfo.details;
+          const totalActual = dets.reduce((acc, c) => acc + num(c.saldoActual), 0);
+          const totalInicial = dets.reduce((acc, c) => acc + num(c.saldo_inicial), 0);
+          const totalVar = totalActual - totalInicial;
+          const byTitular = new Map();
+          dets.forEach(c => {
+            const tit = normalizePersonaKey(c.titular || 'Cuenta Conjunta');
+            byTitular.set(tit, (byTitular.get(tit) || 0) + num(c.saldoActual));
+          });
+          const titularChips = [...byTitular.entries()]
+            .map(([t, v]) => `<span>${esc(t)}: <strong class="text-slate-800 dark:text-slate-100">${fmtMoney(v)}</strong></span>`)
+            .join('<span class="text-slate-300 dark:text-slate-700">·</span>');
+
+          totBox.classList.remove('hidden');
+          totBox.innerHTML = `
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <span class="text-slate-500 text-[10px] block">Total Disponible (${dets.length})</span>
+                <strong class="text-sm font-extrabold ${totalActual >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600'}">${fmtMoney(totalActual)}</strong>
+              </div>
+              <div>
+                <span class="text-slate-500 text-[10px] block">Saldo Inicial Total</span>
+                <strong class="text-slate-800 dark:text-slate-100">${fmtMoney(totalInicial)}</strong>
+              </div>
+              <div class="text-right">
+                <span class="text-slate-500 text-[10px] block">Variación Neta</span>
+                <strong class="${totalVar >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${totalVar >= 0 ? '+' : ''}${fmtMoney(totalVar)}</strong>
+              </div>
+            </div>
+            ${byTitular.size > 0 ? `<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1.5 border-t border-emerald-200/60 dark:border-emerald-900/40 text-[11px] text-slate-500 dark:text-slate-400"><span class="font-semibold text-emerald-700 dark:text-emerald-300">Por titular:</span>${titularChips}</div>` : ''}
+          `;
+        }
         cuentasGrid.innerHTML = cuentasInfo.details.map(c => {
           const accDiff = c.usaReportado ? (c.saldoReportado - c.saldoCalculado) : 0;
           return `
@@ -5389,8 +5465,29 @@
         if (ingresoFilterPersona !== 'ALL' && normalizePersonaKey(mv.responsable) !== normalizePersonaKey(ingresoFilterPersona)) return false;
         return true;
       });
+      const nextIngMonthKey = getNextMonthKey(selectedMonth);
       const unplannedIngHtml = unplannedIngMovs.map(mv => {
         const realVal = Math.abs(num(mv.monto));
+        const mvConcept = String(mv.subcategoria || mv.descripcion || 'Ingreso').trim();
+        const mvPersona = normalizePersonaKey(mv.responsable);
+        const existingFutureIngPlan = (state.ingresos_plan || []).find(i =>
+          i.activa !== false &&
+          String(i.activa).toUpperCase() !== 'FALSE' &&
+          normMatchText(i.concepto) === normMatchText(mvConcept) &&
+          (normalizePersonaKey(i.persona) === mvPersona || normalizePersonaKey(i.persona) === 'Cuenta Conjunta') &&
+          (getIngresoSchedule(i).startMonth >= nextIngMonthKey || isIngresoItemForMonth(i, nextIngMonthKey))
+        );
+        const futureIngActionHtml = existingFutureIngPlan
+          ? `<div class="flex items-center justify-between gap-2 pt-1.5 border-t border-emerald-200/50 dark:border-emerald-900/40 text-[10px]">
+               <span class="font-semibold text-emerald-700 dark:text-emerald-300">✓ Planeado (${esc(existingFutureIngPlan.frecuencia || 'Mensual')}) como ${esc(existingFutureIngPlan.naturaleza)} · ${fmtMoney(num(existingFutureIngPlan.monto_esperado))}</span>
+             </div>`
+          : `<div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-emerald-200/50 dark:border-emerald-900/40 text-[10px]">
+               <span class="text-slate-500 dark:text-slate-400">¿Es puntual o deseas planearlo desde <strong>${esc(nextIngMonthKey)}</strong>?</span>
+               <div class="flex items-center gap-1">
+                 <button type="button" onclick="promoteUnplannedIncomeToPlan('${mv.id}', 'Fijo')" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">+ Plan Fijo</button>
+                 <button type="button" onclick="promoteUnplannedIncomeToPlan('${mv.id}', 'Variable')" class="px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">+ Plan Variable</button>
+               </div>
+             </div>`;
         return `
           <div class="p-3 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/50 space-y-2">
             <div class="flex items-start justify-between gap-2">
@@ -5410,6 +5507,7 @@
               <div><span class="text-slate-400 block text-[10px]">Real</span><strong class="text-emerald-600 dark:text-emerald-400">${fmtMoney(realVal)}</strong></div>
               <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(0, realVal, false)}</div>
             </div>
+            ${futureIngActionHtml}
           </div>
         `;
       });
@@ -7393,7 +7491,7 @@
         dia_o_fecha: document.getElementById('ing-fecha').value.trim(),
         monto_esperado: monto,
         frecuencia: freq,
-        mes_clave: needsMonth ? (document.getElementById('ing-mes-clave').value || selectedMonth) : '',
+        mes_clave: needsMonth ? (document.getElementById('ing-mes-clave').value || selectedMonth) : ((existingId && String((state.ingresos_plan.find(x => x.id === existingId) || {}).mes_clave || '').startsWith('desde:')) ? state.ingresos_plan.find(x => x.id === existingId).mes_clave : ''),
         activa: true
       };
 
@@ -9827,7 +9925,121 @@
       document.getElementById('ring-cat-custom').classList.add('hidden');
       document.getElementById('ring-cat-custom').value = '';
       populateRingSubSelect('Ingresos');
+      const futModeEl = document.getElementById('ring-future-plan-mode');
+      const futFreqEl = document.getElementById('ring-future-freq');
+      const futStartEl = document.getElementById('ring-future-start-month');
+      const futMontoEl = document.getElementById('ring-future-plan-monto');
+      if (futModeEl) futModeEl.value = 'puntual';
+      if (futFreqEl) futFreqEl.value = 'Mensual';
+      if (futStartEl) futStartEl.value = getNextMonthKey(selectedMonth);
+      if (futMontoEl) futMontoEl.value = '';
+      toggleRingFuturePlanUI();
       openModal('modal-real-ingreso');
+    }
+
+    function onRingFutureFreqChange() {
+      const fecha = document.getElementById('ring-fecha')?.value || todayIso();
+      const freq = document.getElementById('ring-future-freq')?.value || 'Mensual';
+      const step = PERIODICIDAD_STEP_MAP[freq] || 1;
+      const futStartEl = document.getElementById('ring-future-start-month');
+      if (futStartEl) {
+        futStartEl.value = addMonthsToKey(getPeriodKeyForDate(fecha), step);
+      }
+      toggleRingFuturePlanUI();
+    }
+
+    function updateRingFutureMonthFromDate() {
+      const fecha = document.getElementById('ring-fecha')?.value || todayIso();
+      const freq = document.getElementById('ring-future-freq')?.value || 'Mensual';
+      const step = PERIODICIDAD_STEP_MAP[freq] || 1;
+      const futStartEl = document.getElementById('ring-future-start-month');
+      if (futStartEl) {
+        futStartEl.value = addMonthsToKey(getPeriodKeyForDate(fecha), step);
+        toggleRingFuturePlanUI();
+      }
+    }
+
+    function toggleRingFuturePlanUI() {
+      const mode = document.getElementById('ring-future-plan-mode')?.value || 'puntual';
+      const freq = document.getElementById('ring-future-freq')?.value || 'Mensual';
+      const step = PERIODICIDAD_STEP_MAP[freq] || 1;
+      const details = document.getElementById('ring-future-plan-details');
+      const hint = document.getElementById('ring-future-plan-hint');
+      const startVal = document.getElementById('ring-future-start-month')?.value || addMonthsToKey(selectedMonth, step);
+      const isFuture = mode === 'Fijo' || mode === 'Variable';
+      if (details) details.classList.toggle('hidden', !isFuture);
+      if (hint) {
+        hint.classList.toggle('hidden', !isFuture);
+        if (isFuture) {
+          hint.textContent = step > 1
+            ? `Se mantendrá como no planeado este ciclo y se programará ${freq.toLowerCase()} (${mode}) en: ${buildUpcomingMonthsPreview(startVal, step, 3)}...`
+            : `Se mantendrá como no planeado en el ciclo actual y aparecerá automáticamente en tu plan como ${mode} (${freq}) desde ${startVal}.`;
+        }
+      }
+    }
+
+    function upsertFutureIncomePlanFromUnplanned({ concepto, persona, naturaleza, frecuencia = 'Mensual', startMonth, monto, diaOFecha = '' }) {
+      const freq = normalizePeriodicidad(frecuencia, 'Mensual');
+      const step = PERIODICIDAD_STEP_MAP[freq] || 1;
+      const cleanStart = extractPlainMonthKey(startMonth) || addMonthsToKey(selectedMonth, step);
+      const mesClave = step > 1 ? cleanStart : `desde:${cleanStart}`;
+      const normConcepto = normMatchText(concepto);
+      const normPersona = normalizePersonaKey(persona);
+
+      const existing = (state.ingresos_plan || []).find(i =>
+        i.activa !== false &&
+        String(i.activa).toUpperCase() !== 'FALSE' &&
+        isIngresoItemForMonth(i, cleanStart) &&
+        normMatchText(i.concepto) === normConcepto &&
+        normalizePersonaKey(i.persona) === normPersona
+      );
+
+      if (existing) {
+        existing.naturaleza = naturaleza;
+        existing.frecuencia = freq;
+        existing.mes_clave = mesClave;
+        existing.monto_esperado = monto;
+        enqueueSync('upsert_ingreso_plan', [existing]);
+        return existing;
+      }
+
+      const newPlan = {
+        id: uid('ing'),
+        mes_plan: cleanStart,
+        persona: normPersona,
+        concepto,
+        naturaleza,
+        dia_o_fecha: diaOFecha || String(todayIso().slice(8, 10)),
+        monto_esperado: monto,
+        frecuencia: freq,
+        mes_clave: mesClave,
+        activa: true
+      };
+      state.ingresos_plan.push(newPlan);
+      enqueueSync('upsert_ingreso_plan', [newPlan]);
+      return newPlan;
+    }
+
+    function promoteUnplannedIncomeToPlan(movId, naturaleza) {
+      const mv = (state.movimientos || []).find(x => x.id === movId);
+      if (!mv) return;
+      const startMonth = getNextMonthKey(selectedMonth);
+      const concepto = String(mv.subcategoria || mv.descripcion || 'Ingreso').trim();
+      const persona = normalizePersonaKey(mv.responsable || state.config.integrante_a);
+      const amt = Math.abs(num(mv.monto));
+      const dia = normDateIso(mv.fecha_iso) ? String(Number(normDateIso(mv.fecha_iso).slice(8, 10))) : '30';
+
+      upsertFutureIncomePlanFromUnplanned({
+        concepto,
+        persona,
+        naturaleza,
+        frecuencia: 'Mensual',
+        startMonth,
+        monto: amt,
+        diaOFecha: dia
+      });
+      renderAll();
+      showToast(`"${concepto}" planeado como ingreso ${naturaleza} desde ${startMonth} (${fmtMoney(amt)}/mes)`, 'success');
     }
 
     function populateRingSubSelect(catVal) {
@@ -9926,12 +10138,39 @@
         created_at: new Date().toISOString()
       };
 
+      let futureScheduledMsg = '';
+      if (!planId) {
+        const futMode = document.getElementById('ring-future-plan-mode')?.value || 'puntual';
+        if (futMode === 'Fijo' || futMode === 'Variable') {
+          const futFreq = document.getElementById('ring-future-freq')?.value || 'Mensual';
+          const step = PERIODICIDAD_STEP_MAP[futFreq] || 1;
+          const startMonth = extractPlainMonthKey(document.getElementById('ring-future-start-month')?.value || '') || addMonthsToKey(selectedMonth, step);
+          const futurePlanAmt = parseMoney(document.getElementById('ring-future-plan-monto')?.value || '') || monto;
+          const dia = normDateIso(fecha) ? String(Number(normDateIso(fecha).slice(8, 10))) : '30';
+          upsertFutureIncomePlanFromUnplanned({
+            concepto: subcategoria,
+            persona,
+            naturaleza: futMode,
+            frecuencia: futFreq,
+            startMonth,
+            monto: futurePlanAmt,
+            diaOFecha: dia
+          });
+          futureScheduledMsg = ` y planeado como ${futMode} (${futFreq}) desde ${startMonth}`;
+        }
+      }
+
       state.movimientos.push(mov);
       selectedMonth = getPeriodKeyForDate(mov.fecha_iso);
       enqueueSync('upsert_movimientos', [mov]);
       closeModal('modal-real-ingreso');
       renderAll();
-      showToast('Ingreso real registrado y alineado', 'success');
+      showToast(
+        futureScheduledMsg
+          ? `Ingreso real registrado${futureScheduledMsg}`
+          : 'Ingreso real registrado y alineado',
+        'success'
+      );
     }
 
     function openRealGastoModal(planId = null) {
@@ -10632,18 +10871,68 @@
 
     function renderTarjetasGrid() {
       const grid = document.getElementById('tarjetas-cards-grid');
+      const totBox = document.getElementById('tarjetas-sec-totalizadores');
       if (!grid) return;
       const tcs = (Array.isArray(state.tarjetas_credito) ? state.tarjetas_credito : []).filter(t => t.estado !== 'Cerrada');
       if (tcs.length === 0) {
+        if (totBox) { totBox.classList.add('hidden'); totBox.innerHTML = ''; }
         grid.innerHTML = `<div class="col-span-2 p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">Aún no has creado tarjetas de crédito. Pulsa <strong>+ Tarjeta TC</strong> para controlar deuda y pagos por titular.</div>`;
         return;
       }
-      grid.innerHTML = tcs.map(tc => {
+
+      const tcItems = tcs.map(tc => {
         const st = getTarjetaAnalytics(tc);
         const tcCorte = getLatestSaldoCorte('Tarjeta', tc.id, tc.nombre, selectedMonth);
         const deudaShown = tcCorte ? tcCorte.saldo : st.deudaActual;
         const tcDiff = tcCorte ? (tcCorte.saldo - st.deudaActual) : 0;
         const cupoDisp = st.cupo > 0 ? Math.max(st.cupo - deudaShown, 0) : 0;
+        return { tc, st, tcCorte, deudaShown, tcDiff, cupoDisp };
+      });
+
+      if (totBox) {
+        const totalDeuda = tcItems.reduce((acc, x) => acc + x.deudaShown, 0);
+        const totalInicial = tcItems.reduce((acc, x) => acc + x.st.deudaInicial, 0);
+        const totalConsumos = tcItems.reduce((acc, x) => acc + x.st.consumos, 0);
+        const totalPagos = tcItems.reduce((acc, x) => acc + x.st.pagos, 0);
+        const totalCupo = tcItems.reduce((acc, x) => acc + x.st.cupo, 0);
+        const totalCupoDisp = tcItems.reduce((acc, x) => acc + x.cupoDisp, 0);
+        const byTitular = new Map();
+        tcItems.forEach(({ tc, deudaShown }) => {
+          const tit = normalizePersonaKey(tc.titular || 'Cuenta Conjunta');
+          byTitular.set(tit, (byTitular.get(tit) || 0) + deudaShown);
+        });
+        const titularChips = [...byTitular.entries()]
+          .map(([t, v]) => `<span>${esc(t)}: <strong class="${v > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${fmtMoney(v)}</strong></span>`)
+          .join('<span class="text-slate-300 dark:text-slate-700">·</span>');
+
+        totBox.classList.remove('hidden');
+        totBox.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <span class="text-slate-500 text-[10px] block">Deuda Total (${tcItems.length})</span>
+              <strong class="text-sm font-extrabold ${totalDeuda > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${fmtMoney(totalDeuda)}</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 text-[10px] block">Deuda Inicial</span>
+              <strong class="text-slate-800 dark:text-slate-100">${fmtMoney(totalInicial)}</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 text-[10px] block">Consumos (+)</span>
+              <strong class="text-amber-700 dark:text-amber-300">+${fmtMoney(totalConsumos)}</strong>
+            </div>
+            <div class="sm:text-right">
+              <span class="text-slate-500 text-[10px] block">Pagos (−)</span>
+              <strong class="text-emerald-600 dark:text-emerald-400">−${fmtMoney(totalPagos)}</strong>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-rose-200/60 dark:border-rose-900/40 text-[11px] text-slate-500 dark:text-slate-400">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5"><span class="font-semibold text-rose-700 dark:text-rose-300">Por titular:</span>${titularChips}</div>
+            ${totalCupo > 0 ? `<span>Cupo disp.: <strong class="text-slate-800 dark:text-slate-100">${fmtMoney(totalCupoDisp)}</strong> / ${fmtMoney(totalCupo)}</span>` : ''}
+          </div>
+        `;
+      }
+
+      grid.innerHTML = tcItems.map(({ tc, st, tcCorte, deudaShown, tcDiff, cupoDisp }) => {
         return `
           <div class="p-3 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/50 flex items-center justify-between gap-2">
             <div class="min-w-0">
