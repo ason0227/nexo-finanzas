@@ -3406,9 +3406,107 @@
     // =========================================================================
     // BANK ACCOUNTS LEDGER ENGINE (DESGLOSADO + CONSOLIDADO CON FECHA CORTE)
     // =========================================================================
+    function getAporteInstrumentEffects(m, fidIdSet) {
+      const bankDeltas = new Map();
+      const fidDeltas = new Map();
+      const signedAmt = num(m && m.monto);
+      const absAmt = Math.abs(signedAmt);
+      if (!m || absAmt === 0) {
+        return { bankDeltas, fidDeltas, hasExplicitFiducia: false, cashflowAporte: 0, cashflowRetiro: 0 };
+      }
+
+      const fids = fidIdSet || new Set((Array.isArray(state.fiducias) ? state.fiducias : []).map(f => f.id));
+      const origId = String(m.cuenta_id || '').trim();
+      const destId = String(m.cuenta_destino_id || '').trim();
+      const fidId = String(m.fiducia_id || '').trim();
+
+      const origIsFid = Boolean(origId && fids.has(origId));
+      const destIsFid = Boolean(destId && fids.has(destId));
+      const origIsBank = Boolean(origId && !origIsFid);
+      const destIsBank = Boolean(destId && !destIsFid);
+      const hasLegacyFid = Boolean(fidId && fids.has(fidId));
+
+      let hasExplicitFiducia = false;
+      let cashflowAporte = 0;
+      let cashflowRetiro = 0;
+
+      if (origId && destId && origId !== destId) {
+        if (origIsBank && destIsFid) {
+          // Cuenta Bancaria (Origen) -> Fiducia (Destino)
+          bankDeltas.set(origId, -signedAmt);
+          fidDeltas.set(destId, signedAmt);
+          hasExplicitFiducia = true;
+          if (signedAmt >= 0) cashflowAporte = absAmt;
+          else cashflowRetiro = absAmt;
+        } else if (origIsFid && destIsBank) {
+          // Fiducia (Origen) -> Cuenta Bancaria (Destino): retiro explícito hacia banco
+          fidDeltas.set(origId, -absAmt);
+          bankDeltas.set(destId, absAmt);
+          hasExplicitFiducia = true;
+          cashflowRetiro = absAmt;
+        } else if (origIsFid && destIsFid) {
+          // Fiducia Origen -> Fiducia Destino (traslado interno entre fiducias)
+          fidDeltas.set(origId, -absAmt);
+          fidDeltas.set(destId, absAmt);
+          hasExplicitFiducia = true;
+        } else if (origIsBank && destIsBank) {
+          // Dos cuentas bancarias (compatibilidad con registros previos)
+          if (signedAmt < 0) {
+            bankDeltas.set(destId, absAmt);
+            cashflowRetiro = absAmt;
+          } else {
+            bankDeltas.set(origId, -absAmt);
+            bankDeltas.set(destId, absAmt);
+          }
+          if (hasLegacyFid) {
+            fidDeltas.set(fidId, signedAmt);
+            hasExplicitFiducia = true;
+          }
+        }
+      } else if (origId && !destId) {
+        if (origIsBank) {
+          bankDeltas.set(origId, -signedAmt);
+          if (signedAmt >= 0) cashflowAporte = absAmt;
+          else cashflowRetiro = absAmt;
+          if (hasLegacyFid) {
+            fidDeltas.set(fidId, signedAmt);
+            hasExplicitFiducia = true;
+          }
+        } else if (origIsFid) {
+          fidDeltas.set(origId, -absAmt);
+          hasExplicitFiducia = true;
+          cashflowRetiro = absAmt;
+        }
+      } else if (!origId && destId) {
+        if (destIsFid) {
+          fidDeltas.set(destId, signedAmt);
+          hasExplicitFiducia = true;
+          if (signedAmt >= 0) cashflowAporte = absAmt;
+          else cashflowRetiro = absAmt;
+        } else if (destIsBank) {
+          bankDeltas.set(destId, absAmt);
+          cashflowRetiro = absAmt;
+          if (hasLegacyFid) {
+            fidDeltas.set(fidId, -absAmt);
+            hasExplicitFiducia = true;
+          }
+        }
+      } else {
+        if (signedAmt >= 0) cashflowAporte = absAmt;
+        else cashflowRetiro = absAmt;
+        if (hasLegacyFid) {
+          fidDeltas.set(fidId, signedAmt);
+          hasExplicitFiducia = true;
+        }
+      }
+
+      return { bankDeltas, fidDeltas, hasExplicitFiducia, cashflowAporte, cashflowRetiro };
+    }
+
     function getCuentaBalanceUpTo(cuenta, maxDateIso = null) {
       const ini = num(cuenta.saldo_inicial);
       const cutoff = cuenta.fecha_saldo_inicial || '1900-01-01';
+      const fidIdSet = new Set((Array.isArray(state.fiducias) ? state.fiducias : []).map(f => f.id));
       let delta = 0;
 
       state.movimientos.forEach(m => {
@@ -3422,14 +3520,20 @@
         const isPocketSubRow = m.seccion === 'Aporte Ahorro/Fiducia' && String(m.descripcion || '').includes('[Bolsillo:') && !m.cuenta_id;
         if (isPocketSubRow) return;
         const signedAmt = num(m.monto);
+
+        if (sec === 'Aporte Ahorro/Fiducia') {
+          const eff = getAporteInstrumentEffects(m, fidIdSet);
+          if (eff.bankDeltas.has(cuenta.id)) {
+            delta += eff.bankDeltas.get(cuenta.id);
+          }
+          return;
+        }
+
         if (m.cuenta_id === cuenta.id) {
           if (sec === 'Ingreso') {
             if (m.medio_pago !== 'Efectivo' || cuenta.tipo === 'Efectivo') delta += Math.abs(signedAmt);
           } else if (sec === 'Retiro Ahorro/Fiducia') {
             delta += Math.abs(signedAmt);
-          } else if (sec === 'Aporte Ahorro/Fiducia') {
-            // Positive = aporte (reduces account); Negative = retiro de fiducia/bolsillo (adds to account)
-            delta -= signedAmt;
           } else if (sec === 'Gasto Mensual') {
             if (m.medio_pago !== 'Efectivo' || cuenta.tipo === 'Efectivo') delta -= Math.abs(signedAmt);
           } else if (
@@ -3442,9 +3546,6 @@
 
         if (sec === 'Transferencia entre Cuentas' && m.cuenta_destino_id === cuenta.id) {
           delta += amt;
-        }
-        if (sec === 'Aporte Ahorro/Fiducia' && signedAmt < 0 && m.cuenta_destino_id === cuenta.id && m.cuenta_id !== cuenta.id) {
-          delta += Math.abs(signedAmt);
         }
       });
 
@@ -4179,14 +4280,23 @@
         const amt = Math.abs(signedAmt);
         let d = 0;
 
+        if (sec === 'Aporte Ahorro/Fiducia') {
+          const eff = getAporteInstrumentEffects(m, fidIdSet);
+          eff.bankDeltas.forEach((chg, ctaId) => {
+            const ctaObj = accountsMap.get(ctaId);
+            if (ctaObj && dt >= normDateIso(ctaObj.cutoff || '1900-01-01')) {
+              d += chg;
+            }
+          });
+          return d;
+        }
+
         const origCta = accountsMap.get(m.cuenta_id);
         if (origCta && dt >= normDateIso(origCta.cutoff || '1900-01-01')) {
           if (sec === 'Ingreso') {
             if (allowEfectivoMedio || m.medio_pago !== 'Efectivo') d += amt;
           } else if (sec === 'Retiro Ahorro/Fiducia') {
             d += amt;
-          } else if (sec === 'Aporte Ahorro/Fiducia') {
-            d -= signedAmt;
           } else if (sec === 'Gasto Mensual') {
             if (allowEfectivoMedio || m.medio_pago !== 'Efectivo') d -= amt;
           } else if (sec === 'Transferencia/Pago TC' || sec === 'Transferencia entre Cuentas') {
@@ -4197,8 +4307,6 @@
         const destCta = accountsMap.get(m.cuenta_destino_id);
         if (destCta && dt >= normDateIso(destCta.cutoff || '1900-01-01')) {
           if (sec === 'Transferencia entre Cuentas') {
-            d += amt;
-          } else if (sec === 'Aporte Ahorro/Fiducia' && signedAmt < 0 && m.cuenta_id !== destCta.id) {
             d += amt;
           }
         }
@@ -4258,12 +4366,9 @@
           catBudgetMap[cat].real += amt;
           spendByResp[resp] = (spendByResp[resp] || 0) + amt;
         } else if (sec === 'Aporte Ahorro/Fiducia') {
-          const signedAmt = num(m.monto);
-          if (signedAmt >= 0) {
-            realAporteAhorro += signedAmt;
-          } else {
-            realRetiroAhorro += Math.abs(signedAmt);
-          }
+          const eff = getAporteInstrumentEffects(m, fidIdSet);
+          realAporteAhorro += eff.cashflowAporte;
+          realRetiroAhorro += eff.cashflowRetiro;
         } else if (sec === 'Retiro Ahorro/Fiducia') {
           realRetiroAhorro += amt;
         } else if (sec === 'Transferencia/Pago TC') {
@@ -4389,6 +4494,7 @@
       const parentIdsWithChildren = new Set();
       const orphanSubRowIds = new Set();
       const childIdsByParent = new Map();
+      const parentByChildId = new Map();
 
       children.forEach(c => {
         const cDate = normDateIso(c.fecha_iso);
@@ -4408,12 +4514,13 @@
           parentIdsWithChildren.add(matchedParent.id);
           if (!childIdsByParent.has(matchedParent.id)) childIdsByParent.set(matchedParent.id, []);
           childIdsByParent.get(matchedParent.id).push(c.id);
+          parentByChildId.set(c.id, matchedParent);
         } else {
           orphanSubRowIds.add(c.id);
         }
       });
 
-      return { parentIdsWithChildren, orphanSubRowIds, childIdsByParent };
+      return { parentIdsWithChildren, orphanSubRowIds, childIdsByParent, parentByChildId };
     }
 
     function cleanOrphanPocketSubRows() {
@@ -4431,7 +4538,8 @@
 
     function getPortfolioAnalytics(periodKey = selectedMonth) {
       const activeFids = state.fiducias.filter(f => f.estado !== 'Cerrada');
-      const { parentIdsWithChildren, orphanSubRowIds } = getPocketBatchIntegrity();
+      const fidIdSetAll = new Set((state.fiducias || []).map(f => f.id));
+      const { parentIdsWithChildren, orphanSubRowIds, parentByChildId } = getPocketBatchIntegrity();
       const maxDateIso = periodKey ? getPeriodRange(periodKey).endIso : '';
       let totalMercado = 0;
       let totalReportado = 0;
@@ -4475,13 +4583,16 @@
             if (m.cuenta_destino_id === f.id && m.cuenta_id !== f.id) delta += Math.abs(signedAmt);
             else if (m.cuenta_id === f.id && m.cuenta_destino_id !== f.id) delta -= Math.abs(signedAmt);
           } else if (m.seccion === 'Aporte Ahorro/Fiducia') {
-            // Si es un movimiento padre con sub-filas [Bolsillo:...], el impacto a cada fiducia viene SOLO de sus sub-filas
-            if (parentIdsWithChildren.has(m.id)) return;
-            if (m.fiducia_id) {
+            if (isPocketSubRowMov(m)) {
+              // Si el movimiento padre definió explícitamente cuenta/fiducia origen o destino,
+              // el 100% del impacto a fiducias se toma del padre (evita repartir por fiducia default de bolsillos)
+              const parentMov = parentByChildId.get(m.id);
+              if (parentMov && getAporteInstrumentEffects(parentMov, fidIdSetAll).hasExplicitFiducia) return;
               if (m.fiducia_id === f.id) delta += signedAmt;
             } else {
-              if (m.cuenta_destino_id === f.id && signedAmt > 0) delta += signedAmt;
-              else if (m.cuenta_id === f.id && signedAmt < 0) delta += signedAmt;
+              const eff = getAporteInstrumentEffects(m, fidIdSetAll);
+              if (parentIdsWithChildren.has(m.id) && !eff.hasExplicitFiducia) return;
+              delta += eff.fidDeltas.get(f.id) || 0;
             }
           } else if (m.seccion === 'Retiro Ahorro/Fiducia') {
             if (m.fiducia_id) {
@@ -4602,8 +4713,8 @@
           } else if (m.seccion === 'Retiro Ahorro/Fiducia') {
             retiros += Math.abs(signedAmt);
           } else if (m.seccion === 'Transferencia entre Cuentas') {
-            const destMatches = fidIdSet.has(m.cuenta_destino_id) && !fidIdSet.has(m.cuenta_id) && (!mod.fiducia_id || m.cuenta_destino_id === mod.fiducia_id);
-            const origMatches = fidIdSet.has(m.cuenta_id) && !fidIdSet.has(m.cuenta_destino_id) && (!mod.fiducia_id || m.cuenta_id === mod.fiducia_id);
+            const destMatches = fidIdSet.has(m.cuenta_destino_id) && !fidIdSet.has(m.cuenta_id);
+            const origMatches = fidIdSet.has(m.cuenta_id) && !fidIdSet.has(m.cuenta_destino_id);
             if (destMatches) aportes += Math.abs(signedAmt);
             else if (origMatches) retiros += Math.abs(signedAmt);
           }
@@ -5574,6 +5685,12 @@
       if (ficId) {
         const ficSel = document.getElementById('qm-fiducia-id');
         if (ficSel) ficSel.value = ficId;
+        if (sec === 'Aporte Ahorro/Fiducia') {
+          const destSel = document.getElementById('qm-cuenta-destino-id');
+          if (destSel && [...destSel.options].some(o => o.value === ficId)) {
+            destSel.value = ficId;
+          }
+        }
       }
     }
 
@@ -6841,7 +6958,7 @@
       const listEl = document.getElementById('movimientos-full-list');
       if (!listEl) return;
 
-      const { orphanSubRowIds } = getPocketBatchIntegrity();
+      const { orphanSubRowIds, parentByChildId } = getPocketBatchIntegrity();
       const fidIdSetFilter = new Set((state.fiducias || []).map(f => f.id));
       const filteringByFid = fidIdSetFilter.has(ctaFilter);
 
@@ -6864,7 +6981,14 @@
       const filtered = state.movimientos
         .filter(m => {
           const isSub = isPocketSubRowMov(m);
-          return !isSub || search.length > 0 || filteringByFid || orphanSubRowIds.has(m.id);
+          if (!isSub) return true;
+          if (orphanSubRowIds.has(m.id) || search.length > 0) return true;
+          if (filteringByFid) {
+            const pMov = parentByChildId.get(m.id);
+            if (pMov && getAporteInstrumentEffects(pMov, fidIdSetFilter).hasExplicitFiducia) return false;
+            return true;
+          }
+          return false;
         })
         .filter(matchesDateFilter)
         .filter(m => secFilter === 'ALL' || m.seccion === secFilter)
@@ -6900,12 +7024,18 @@
         let sumOut = 0;
         filtered.forEach(m => {
           if (orphanSubRowIds.has(m.id)) return;
-          if (isPocketSubRowMov(m) && !filteringByFid) return;
+          if (isPocketSubRowMov(m)) {
+            const pMov = parentByChildId.get(m.id);
+            if (!filteringByFid || (pMov && getAporteInstrumentEffects(pMov, fidIdSetFilter).hasExplicitFiducia)) return;
+          }
           const amt = Math.abs(num(m.monto));
           if (m.seccion === 'Ingreso' || m.seccion === 'Retiro Ahorro/Fiducia') sumIn += amt;
           else if (m.seccion === 'Gasto Mensual' || m.seccion === 'Transferencia/Pago TC') sumOut += amt;
           else if (m.seccion === 'Aporte Ahorro/Fiducia') {
-            if (num(m.monto) >= 0) sumOut += amt;
+            const eff = getAporteInstrumentEffects(m, fidIdSetFilter);
+            if (eff.cashflowRetiro > 0) sumIn += eff.cashflowRetiro;
+            else if (eff.cashflowAporte > 0) sumOut += eff.cashflowAporte;
+            else if (num(m.monto) >= 0) sumOut += amt;
             else sumIn += amt;
           }
         });
@@ -7149,8 +7279,33 @@
         document.getElementById('qm-fiducia-id').value = '';
         document.getElementById('qm-desc').value = '';
       }
-      populateQmPlanLinkDropdown(editId ? extractLinkedPlanId(state.movimientos.find(x => x.id === editId)) : '');
+      const editedMovObj = editId ? state.movimientos.find(x => x.id === editId) : null;
+      populateQmPlanLinkDropdown(editedMovObj ? extractLinkedPlanId(editedMovObj) : '');
       renderPocketAllocationList();
+      if (editedMovObj && editedMovObj.seccion === 'Aporte Ahorro/Fiducia' && !isPocketSubRowMov(editedMovObj)) {
+        const { childIdsByParent } = getPocketBatchIntegrity();
+        const childIds = childIdsByParent.get(editedMovObj.id) || [];
+        if (childIds.length > 0) {
+          const childAmtByMod = new Map();
+          childIds.forEach(cid => {
+            const ch = state.movimientos.find(x => x.id === cid);
+            if (ch && ch.modulo_meta_id) {
+              childAmtByMod.set(ch.modulo_meta_id, (childAmtByMod.get(ch.modulo_meta_id) || 0) + num(ch.monto));
+            }
+          });
+          document.querySelectorAll('.qm-pocket-item').forEach(row => {
+            const mid = row.getAttribute('data-mod-id');
+            if (childAmtByMod.has(mid)) {
+              const v = childAmtByMod.get(mid);
+              const chk = row.querySelector('.qm-pocket-check');
+              const inp = row.querySelector('.qm-pocket-amount');
+              if (chk) chk.checked = v !== 0;
+              if (inp) inp.value = v !== 0 ? formatNumberPlain(v) : '';
+            }
+          });
+          updatePocketAllocationSummary();
+        }
+      }
       openModal('modal-quick-move');
       setTimeout(() => document.getElementById('qm-monto').focus(), 80);
     }
@@ -7256,12 +7411,14 @@
       } else if (isAporte) {
         origBox.className = 'col-span-1';
         destBox.classList.remove('hidden');
-        labelEl.textContent = 'Cuenta Origen (Aporte +)';
-        if (destLabelEl) destLabelEl.textContent = 'Cuenta Destino (Si hay Retiro -)';
+        labelEl.textContent = 'Cuenta / Fiducia Origen';
+        if (destLabelEl) destLabelEl.textContent = 'Cuenta / Fiducia Destino';
       } else {
         origBox.className = 'col-span-2';
         destBox.classList.add('hidden');
-        labelEl.textContent = sec === 'Ingreso' ? 'Cuenta donde ingresa' : 'Cuenta Bancaria / Tarjeta';
+        labelEl.textContent = sec === 'Ingreso'
+          ? 'Cuenta donde ingresa'
+          : (sec === 'Retiro Ahorro/Fiducia' ? 'Cuenta Destino (donde ingresa)' : 'Cuenta Bancaria / Tarjeta');
       }
 
       const chipsBox = document.getElementById('qm-cat-chips');
@@ -7778,92 +7935,120 @@
       const naturaleza = document.getElementById('qm-naturaleza').value;
       const rawDesc = document.getElementById('qm-desc').value.trim();
 
-      // Multi-pocket Aporte/Retiro Fiducia mode: supports positive aportes (+) and negative retiros (-)
-      if (currentQmSection === 'Aporte Ahorro/Fiducia' && !existingId) {
-        const assignedPockets = getAssignedPocketsList();
-        const assignedSum = assignedPockets.reduce((acc, p) => acc + p.monto, 0);
-        let globalMonto = parseMoney(document.getElementById('qm-monto').value);
-
-        if (globalMonto === 0 && assignedSum !== 0) {
-          globalMonto = assignedSum;
-        }
-        if (globalMonto === 0) {
-          showToast('Ingresa un monto distinto de cero o asigna valores (+ / -) a los bolsillos', 'error');
+      // Multi-pocket Aporte/Retiro Fiducia mode: respeta 100% Cuenta Origen y Cuenta Destino seleccionadas
+      if (currentQmSection === 'Aporte Ahorro/Fiducia') {
+        if (cuentaId && cuentaDestId && cuentaId === cuentaDestId) {
+          showToast('La cuenta/fiducia origen y destino no pueden ser el mismo producto', 'error');
           return;
         }
 
-        const cat = document.getElementById('qm-categoria').value.trim() || 'Ahorro / Fiducias';
-        const subNames = assignedPockets.map(p => `${p.modulo_nombre} (${p.monto < 0 ? '-' : '+'}${fmtMoney(Math.abs(p.monto))})`).join(', ');
-        const sub = document.getElementById('qm-subcategoria').value.trim() || (subNames || 'Movimiento Consolidado Fiducia');
-        const desc = rawDesc || (assignedPockets.length > 0 ? `Cruce fiducia (${subNames})` : sub);
-        const batchId = uid('grp');
-        const createdAt = new Date().toISOString();
-        const toUpsert = [];
+        const existingParent = existingId ? state.movimientos.find(x => x.id === existingId) : null;
+        const isEditingSubRow = Boolean(existingParent && isPocketSubRowMov(existingParent));
 
-        if (assignedPockets.length > 0) {
-          // 1. Single consolidated cashflow movement for the net amount (+ aporte / - retiro)
-          // Nunca asignar una fiducia en cuenta_destino_id del padre cuando ya existen sub-filas [Bolsillo:...] por fiducia
-          const fidIdSetSave = new Set((state.fiducias || []).map(f => f.id));
-          const safeGlobalCuentaId = fidIdSetSave.has(cuentaId) ? '' : cuentaId;
-          const safeGlobalDestId = (globalMonto < 0 && !fidIdSetSave.has(cuentaDestId)) ? cuentaDestId : '';
-          const globalMov = {
-            id: uid('mov'),
-            fecha_iso: fecha,
-            mes_clave: fecha.slice(0, 7),
-            seccion: 'Aporte Ahorro/Fiducia',
-            naturaleza: naturaleza === 'N/A' ? 'Provisión/Meta' : naturaleza,
-            categoria: cat,
-            subcategoria: sub,
-            descripcion: desc,
-            monto: globalMonto,
-            responsable,
-            medio_pago: medioPago,
-            origen: 'Manual',
-            modulo_meta_id: '',
-            fiducia_id: '',
-            cuenta_id: safeGlobalCuentaId,
-            cuenta_destino_id: safeGlobalDestId,
-            hash_dedup: buildDedupHash(fecha, globalMonto, `${desc}|${batchId}`),
-            created_at: createdAt
-          };
-          state.movimientos.push(globalMov);
-          toUpsert.push(globalMov);
+        if (!isEditingSubRow) {
+          const assignedPockets = getAssignedPocketsList();
+          const assignedSum = assignedPockets.reduce((acc, p) => acc + p.monto, 0);
+          let globalMonto = parseMoney(document.getElementById('qm-monto').value);
 
-          // 2. Individual pocket/fiducia sub-rows (excluded from month cashflow double-count)
-          assignedPockets.forEach(p => {
-            const allocMov = {
-              id: uid('mov'),
+          if (globalMonto === 0 && assignedSum !== 0) {
+            globalMonto = assignedSum;
+          }
+          if (globalMonto === 0) {
+            showToast('Ingresa un monto distinto de cero o asigna valores (+ / -) a los bolsillos', 'error');
+            return;
+          }
+
+          if (assignedPockets.length > 0) {
+            const fidIdSetSave = new Set((state.fiducias || []).map(f => f.id));
+            const origIsFid = Boolean(cuentaId && fidIdSetSave.has(cuentaId));
+            const destIsFid = Boolean(cuentaDestId && fidIdSetSave.has(cuentaDestId));
+            // Si el usuario eligió explícitamente fiducia en destino u origen, ese 100% prevalece sobre la fiducia de referencia de cada bolsillo
+            const explicitFidForParent = (destIsFid && !origIsFid)
+              ? cuentaDestId
+              : ((origIsFid && !destIsFid) ? cuentaId : '');
+            const explicitFidForChildren = explicitFidForParent || (origIsFid && destIsFid ? cuentaDestId : '');
+
+            const cat = document.getElementById('qm-categoria').value.trim() || 'Ahorro / Fiducias';
+            const subNames = assignedPockets.map(p => `${p.modulo_nombre} (${p.monto < 0 ? '-' : '+'}${fmtMoney(Math.abs(p.monto))})`).join(', ');
+            const sub = document.getElementById('qm-subcategoria').value.trim() || (subNames || 'Movimiento Consolidado Fiducia');
+            const desc = rawDesc || (assignedPockets.length > 0 ? `Cruce fiducia (${subNames})` : sub);
+            const batchId = uid('grp');
+            const createdAt = (existingParent && existingParent.created_at) ? existingParent.created_at : new Date().toISOString();
+            const toUpsert = [];
+
+            // Si estamos editando un movimiento padre con sub-filas anteriores, reemplazamos sus sub-filas de forma limpia
+            if (existingParent) {
+              const { childIdsByParent } = getPocketBatchIntegrity();
+              const prevChildIds = childIdsByParent.get(existingParent.id) || [];
+              if (prevChildIds.length > 0) {
+                const prevSet = new Set(prevChildIds);
+                state.movimientos = state.movimientos.filter(m => !prevSet.has(m.id));
+                prevChildIds.forEach(cid => enqueueSync('delete_movimiento', { id: cid }));
+              }
+            }
+
+            // 1. Movimiento consolidado padre conservando exactamente cuenta_id (Origen) y cuenta_destino_id (Destino)
+            const globalMov = {
+              id: existingParent ? existingParent.id : uid('mov'),
               fecha_iso: fecha,
               mes_clave: fecha.slice(0, 7),
               seccion: 'Aporte Ahorro/Fiducia',
-              naturaleza: 'Provisión/Meta',
+              naturaleza: naturaleza === 'N/A' ? 'Provisión/Meta' : naturaleza,
               categoria: cat,
-              subcategoria: p.modulo_nombre,
-              descripcion: `${desc} [Bolsillo: ${p.modulo_nombre}]`,
-              monto: p.monto,
+              subcategoria: sub,
+              descripcion: desc,
+              monto: globalMonto,
               responsable,
               medio_pago: medioPago,
-              origen: 'Manual',
-              modulo_meta_id: p.modulo_meta_id,
-              fiducia_id: p.fiducia_id,
-              cuenta_id: '',
-              cuenta_destino_id: '',
-              hash_dedup: buildDedupHash(fecha, p.monto, `${batchId}|${p.modulo_meta_id}`),
+              origen: (existingParent && existingParent.origen) ? existingParent.origen : 'Manual',
+              modulo_meta_id: '',
+              fiducia_id: explicitFidForParent,
+              cuenta_id: cuentaId,
+              cuenta_destino_id: cuentaDestId,
+              hash_dedup: buildDedupHash(fecha, globalMonto, `${desc}|${batchId}`),
               created_at: createdAt
             };
-            state.movimientos.push(allocMov);
-            toUpsert.push(allocMov);
-          });
+            const pIdx = state.movimientos.findIndex(x => x.id === globalMov.id);
+            if (pIdx >= 0) state.movimientos[pIdx] = globalMov;
+            else state.movimientos.push(globalMov);
+            toUpsert.push(globalMov);
 
-          selectedMonth = getPeriodKeyForDate(fecha);
-          enqueueSync('upsert_movimientos', toUpsert);
-          closeModal('modal-quick-move');
-          renderAll();
-          showToast(
-            `Cruce guardado (${globalMonto >= 0 ? 'Aporte neto' : 'Retiro neto'} ${fmtMoney(Math.abs(globalMonto))}) en ${assignedPockets.length} bolsillos`,
-            'success'
-          );
-          return;
+            // 2. Sub-filas por bolsillo (solo distribuyen saldo entre metas; si hay fiducia destino/origen explícita, se alinean con ella)
+            assignedPockets.forEach(p => {
+              const allocMov = {
+                id: uid('mov'),
+                fecha_iso: fecha,
+                mes_clave: fecha.slice(0, 7),
+                seccion: 'Aporte Ahorro/Fiducia',
+                naturaleza: 'Provisión/Meta',
+                categoria: cat,
+                subcategoria: p.modulo_nombre,
+                descripcion: `${desc} [Bolsillo: ${p.modulo_nombre}]`,
+                monto: p.monto,
+                responsable,
+                medio_pago: medioPago,
+                origen: 'Manual',
+                modulo_meta_id: p.modulo_meta_id,
+                fiducia_id: explicitFidForChildren || p.fiducia_id,
+                cuenta_id: '',
+                cuenta_destino_id: '',
+                hash_dedup: buildDedupHash(fecha, p.monto, `${batchId}|${p.modulo_meta_id}`),
+                created_at: createdAt
+              };
+              state.movimientos.push(allocMov);
+              toUpsert.push(allocMov);
+            });
+
+            selectedMonth = getPeriodKeyForDate(fecha);
+            enqueueSync('upsert_movimientos', toUpsert);
+            closeModal('modal-quick-move');
+            renderAll();
+            showToast(
+              `${existingParent ? 'Cruce actualizado' : 'Cruce guardado'} (${globalMonto >= 0 ? 'Aporte neto' : 'Retiro neto'} ${fmtMoney(Math.abs(globalMonto))}) en ${assignedPockets.length} bolsillos`,
+              'success'
+            );
+            return;
+          }
         }
       }
 
@@ -7917,19 +8102,31 @@
           );
           if (matchedMod) resolvedModId = matchedMod.id;
         }
-      } else if (currentQmSection === 'Aporte Ahorro/Fiducia' || currentQmSection === 'Retiro Ahorro/Fiducia') {
+      } else if (currentQmSection === 'Aporte Ahorro/Fiducia') {
+        const origIsFid = Boolean(finalCuentaId && fidIdSetStrict.has(finalCuentaId));
+        const destIsFid = Boolean(finalCuentaDestId && fidIdSetStrict.has(finalCuentaDestId));
+        resolvedModId = document.getElementById('qm-modulo-id').value || '';
+        if (destIsFid && !origIsFid) {
+          resolvedFidId = finalCuentaDestId;
+        } else if (origIsFid && !destIsFid) {
+          resolvedFidId = finalCuentaId;
+        } else if (origIsFid && destIsFid) {
+          resolvedFidId = '';
+        } else {
+          resolvedFidId = document.getElementById('qm-fiducia-id').value || '';
+          if (resolvedModId && !resolvedFidId) {
+            const mObj = (state.modulos || []).find(m => m.id === resolvedModId);
+            if (mObj && mObj.fiducia_id) resolvedFidId = mObj.fiducia_id;
+          }
+        }
+      } else if (currentQmSection === 'Retiro Ahorro/Fiducia') {
         resolvedModId = document.getElementById('qm-modulo-id').value || '';
         resolvedFidId = document.getElementById('qm-fiducia-id').value || '';
         if (resolvedModId && !resolvedFidId) {
           const mObj = (state.modulos || []).find(m => m.id === resolvedModId);
           if (mObj && mObj.fiducia_id) resolvedFidId = mObj.fiducia_id;
         }
-        if (currentQmSection === 'Aporte Ahorro/Fiducia' && resolvedFidId && fidIdSetStrict.has(finalCuentaDestId) && finalCuentaDestId !== resolvedFidId) {
-          finalCuentaDestId = '';
-        }
-        if (currentQmSection === 'Retiro Ahorro/Fiducia') {
-          finalCuentaDestId = '';
-        }
+        finalCuentaDestId = '';
       } else if (currentQmSection === 'Transferencia/Pago TC') {
         resolvedFidId = '';
         resolvedModId = '';
