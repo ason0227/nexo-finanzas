@@ -5651,6 +5651,21 @@
           ? `${sch.freq}${sch.startMonth ? ` · inicio ${sch.startMonth}` : ''}`
           : `${item.frecuencia || 'Mensual'}${sch.startMonth ? ` (${sch.startMonth})` : ''}`;
 
+        const ingRem = planVal - realVal;
+        const ingPct = planVal > 0 ? (realVal / planVal) * 100 : (realVal > 0 ? 100 : 0);
+        const ingBarWidth = Math.min(Math.max(ingPct, 0), 100);
+        const ingBarColor = realVal > 0 ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600';
+        const ingTextColor = realVal > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400';
+        const ingRemColor = ingRem < 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400';
+        const ingStatusLeft = planVal > 0 && realVal > planVal
+          ? '✓ Meta superada'
+          : (planVal > 0 && realVal === planVal
+            ? '✓ Ejecución completa'
+            : (realVal > 0 ? 'Recibido parcial' : 'Pendiente por recibir'));
+        const ingStatusRight = ingRem >= 0
+          ? `Pendiente: ${fmtMoney(ingRem)}`
+          : `Adicional: +${fmtMoney(Math.abs(ingRem))}`;
+
         const cardHtml = `
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-2 ${!appliesThisMonth ? 'opacity-75' : ''}">
             <div class="flex items-start justify-between gap-2">
@@ -5671,19 +5686,30 @@
                 <button onclick="deleteIngresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
-            ${matchingMovs.length > 0 ? `<div class="flex flex-wrap gap-1 pt-1">${matchingMovs.map(mm => {
+            ${matchingMovs.length > 0 ? `<div class="flex flex-wrap gap-1 pt-0.5">${matchingMovs.map(mm => {
               const obsTxt = (mm.descripcion && normMatchText(mm.descripcion) !== normMatchText(mm.subcategoria)) ? ` · "${esc(mm.descripcion)}"` : '';
               const medioTag = mm.medio_pago === 'Efectivo' ? ' · Efectivo' : '';
               return `<button type="button" onclick="openQuickMoveModal('${mm.id}')" class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold hover:bg-emerald-500/20 text-left">Real ${esc(mm.fecha_iso)}: ${fmtMoney(Math.abs(num(mm.monto)))}${medioTag}${obsTxt} · Editar</button>`;
             }).join('')}</div>` : ''}
-            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px] tabular-nums">
-              <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>${fmtMoney(planVal)}</strong></div>
-              <div><span class="text-slate-400 block text-[10px]">Real</span><strong class="text-emerald-600 dark:text-emerald-400">${fmtMoney(realVal)}</strong></div>
-              <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(planVal, realVal, false)}</div>
+            <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-1">
+              <div class="flex items-center justify-between text-[11px] tabular-nums">
+                <span class="text-slate-500 dark:text-slate-400 font-medium">${ingPct.toFixed(0)}% ejecutado</span>
+                <span>
+                  <strong class="${ingTextColor}">${fmtMoney(realVal)}</strong>
+                  <span class="text-slate-400"> / ${fmtMoney(planVal)}</span>
+                </span>
+              </div>
+              <div class="h-2 bg-slate-200/80 dark:bg-slate-700/70 rounded-full overflow-hidden">
+                <div class="h-full ${ingBarColor} rounded-full transition-all duration-300" style="width:${ingBarWidth}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] tabular-nums">
+                <span class="text-slate-400">${ingStatusLeft}</span>
+                <span class="${ingRemColor}">${ingStatusRight}</span>
+              </div>
             </div>
           </div>
         `;
-        activeIngEntries.push({ item, cardHtml });
+        activeIngEntries.push({ item, planVal, realVal, cardHtml });
       });
 
       // Unplanned real incomes in selectedMonth
@@ -5720,38 +5746,57 @@
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-xs font-bold truncate">${esc(mv.subcategoria || mv.descripcion)}</span>
+                  <span class="text-xs font-bold truncate">${esc(mvConcept)}</span>
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300">No planeado</span>
                   <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700">${esc(mv.responsable)}</span>
                   ${mv.medio_pago === 'Efectivo' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Efectivo</span>` : ''}
                 </div>
-                <div class="text-[11px] text-slate-400 mt-0.5">${esc(mv.fecha_iso)} · ${esc(mv.categoria)}${mv.descripcion && normMatchText(mv.descripcion) !== normMatchText(mv.subcategoria) ? ` · "${esc(mv.descripcion)}"` : ''}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${esc(mv.fecha_iso)} · ${esc(mv.categoria)}${mv.descripcion && normMatchText(mv.descripcion) !== normMatchText(mvConcept) ? ` · "${esc(mv.descripcion)}"` : ''}</div>
               </div>
-              <button onclick="deleteMovimiento('${mv.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openQuickMoveModal('${mv.id}')" title="Editar ingreso" class="px-2 py-1 rounded-lg border border-emerald-300 dark:border-emerald-700 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 flex items-center gap-1"><i data-lucide="pencil" class="w-3 h-3"></i> Editar</button>
+                <button onclick="deleteMovimiento('${mv.id}')" title="Eliminar ingreso" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
             </div>
-            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-emerald-200/60 dark:border-emerald-900/50 text-[11px] tabular-nums">
-              <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>$0</strong></div>
-              <div><span class="text-slate-400 block text-[10px]">Real</span><strong class="text-emerald-600 dark:text-emerald-400">${fmtMoney(realVal)}</strong></div>
-              <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(0, realVal, false)}</div>
+            <div class="pt-2 border-t border-emerald-200/60 dark:border-emerald-900/50 space-y-1">
+              <div class="flex items-center justify-between text-[11px] tabular-nums">
+                <span class="text-emerald-700 dark:text-emerald-300 font-medium">Ingreso extra</span>
+                <span><strong class="text-emerald-600 dark:text-emerald-400">${fmtMoney(realVal)}</strong><span class="text-slate-400"> / $0</span></span>
+              </div>
+              <div class="h-2 bg-emerald-100 dark:bg-emerald-950/60 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-500 rounded-full" style="width:100%"></div>
+              </div>
+              <div class="flex items-center justify-end text-[10px] tabular-nums">
+                <span class="text-emerald-600 dark:text-emerald-400 font-semibold">Adicional: +${fmtMoney(realVal)}</span>
+              </div>
             </div>
             ${futureIngActionHtml}
           </div>
         `;
       });
 
-      // Group active planned income cards under category headers ("Ingresos Fijos" / "Ingresos Variables")
+      // Group active planned income cards under category headers ("Ingresos Fijos" / "Ingresos Variables") with subtotals
       const groupedIngMap = new Map();
-      activeIngEntries.forEach(({ item, cardHtml }) => {
+      activeIngEntries.forEach(({ item, planVal, realVal, cardHtml }) => {
         const grp = item.naturaleza === 'Fijo' ? 'Ingresos Fijos' : 'Ingresos Variables';
-        if (!groupedIngMap.has(grp)) groupedIngMap.set(grp, []);
-        groupedIngMap.get(grp).push(cardHtml);
+        if (!groupedIngMap.has(grp)) groupedIngMap.set(grp, { cards: [], plan: 0, real: 0 });
+        const entry = groupedIngMap.get(grp);
+        entry.cards.push(cardHtml);
+        entry.plan += planVal;
+        entry.real += realVal;
       });
-      const groupedIngHtml = [...groupedIngMap.entries()].map(([grpName, cards]) => `
-        <div class="space-y-1.5">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 px-1 pt-1">${esc(grpName)} (${cards.length})</div>
-          <div class="space-y-2">${cards.join('')}</div>
-        </div>
-      `).join('');
+      const groupedIngHtml = [...groupedIngMap.entries()].map(([grpName, grp]) => {
+        const grpPct = grp.plan > 0 ? ((grp.real / grp.plan) * 100).toFixed(0) : (grp.real > 0 ? '100' : '0');
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 px-1 pt-1">
+              <span>${esc(grpName)} <span class="text-[10px] font-normal normal-case text-slate-400">(${grp.cards.length})</span></span>
+              <span class="text-[10px] font-semibold normal-case tabular-nums text-slate-400"><strong class="text-emerald-600 dark:text-emerald-400">${fmtMoney(grp.real)}</strong> / ${fmtMoney(grp.plan)} · ${grpPct}%</span>
+            </div>
+            <div class="space-y-2">${grp.cards.join('')}</div>
+          </div>
+        `;
+      }).join('');
 
       const offCycleIngHtml = offCycleIngItems.length > 0 ? `
         <details class="mt-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 p-2.5 text-xs">
@@ -5979,6 +6024,61 @@
         return hay.includes(ahoSearch);
       });
 
+      const buildAhoProgressHtml = (planVal, realVal, borderCls) => {
+        const isNeg = planVal < 0;
+        if (isNeg) {
+          const absPlan = Math.abs(planVal);
+          const absReal = Math.abs(Math.min(realVal, 0));
+          const pct = absPlan > 0 ? (absReal / absPlan) * 100 : 0;
+          const barW = Math.min(Math.max(pct, 0), 100);
+          const rem = planVal - realVal;
+          return `
+            <div class="pt-2 border-t ${borderCls} space-y-1">
+              <div class="flex items-center justify-between text-[11px] tabular-nums">
+                <span class="text-slate-500 dark:text-slate-400 font-medium">${pct.toFixed(0)}% ejecutado</span>
+                <span><strong class="text-amber-600 dark:text-amber-400">${fmtMoney(realVal)}</strong><span class="text-slate-400"> / ${fmtMoney(planVal)}</span></span>
+              </div>
+              <div class="h-2 bg-slate-200/80 dark:bg-slate-700/70 rounded-full overflow-hidden">
+                <div class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width:${barW}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] tabular-nums">
+                <span class="text-slate-400">${absReal >= absPlan ? '✓ Retiro completo' : 'Retiro programado'}</span>
+                <span class="text-slate-500 dark:text-slate-400">Saldo: ${fmtMoney(rem)}</span>
+              </div>
+            </div>
+          `;
+        }
+        const rem = planVal - realVal;
+        const pct = planVal > 0 ? (realVal / planVal) * 100 : (realVal > 0 ? 100 : 0);
+        const barW = Math.min(Math.max(pct, 0), 100);
+        const isDone = planVal > 0 && realVal >= planVal;
+        const barColor = realVal < 0 ? 'bg-amber-500' : (isDone ? 'bg-emerald-500' : 'bg-indigo-500');
+        const valColor = realVal < 0 ? 'text-amber-600 dark:text-amber-400' : (isDone ? 'text-emerald-600 dark:text-emerald-400' : (realVal > 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-400'));
+        const leftStatus = planVal > 0 && realVal > planVal
+          ? '✓ Meta superada'
+          : (planVal > 0 && realVal === planVal
+            ? '✓ Ejecución completa'
+            : (realVal < 0 ? 'Retiro registrado' : (realVal > 0 ? 'Aporte parcial' : 'Pendiente por aportar')));
+        const rightStatus = rem >= 0
+          ? `Pendiente: ${fmtMoney(rem)}`
+          : `Adicional: +${fmtMoney(Math.abs(rem))}`;
+        return `
+          <div class="pt-2 border-t ${borderCls} space-y-1">
+            <div class="flex items-center justify-between text-[11px] tabular-nums">
+              <span class="text-slate-500 dark:text-slate-400 font-medium">${Math.max(pct, 0).toFixed(0)}% ejecutado</span>
+              <span><strong class="${valColor}">${fmtMoney(realVal)}</strong><span class="text-slate-400"> / ${fmtMoney(planVal)}</span></span>
+            </div>
+            <div class="h-2 bg-slate-200/80 dark:bg-slate-700/70 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width:${barW}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[10px] tabular-nums">
+              <span class="text-slate-400">${leftStatus}</span>
+              <span class="${rem < 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'}">${rightStatus}</span>
+            </div>
+          </div>
+        `;
+      };
+
       const manualHtml = filteredManual.map(item => {
         const planVal = num(item.monto_presupuestado);
         const isNeg = planVal < 0;
@@ -6005,11 +6105,7 @@
                 <button onclick="deleteEgresoPlan('${item.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px] tabular-nums">
-              <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>${fmtMoney(planVal)}</strong></div>
-              <div><span class="text-slate-400 block text-[10px]">Real Mes</span><strong class="text-indigo-600 dark:text-indigo-400">${fmtMoney(realVal)}</strong></div>
-              <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(planVal, realVal, false)}</div>
-            </div>
+            ${buildAhoProgressHtml(planVal, realVal, 'border-slate-200/70 dark:border-slate-700/70')}
           </div>
         `;
       }).join('');
@@ -6041,11 +6137,7 @@
                 <button type="button" onclick="openModuloModal('${mod.id}')" title="Editar aporte mensual planeado del bolsillo" class="px-2 py-1 rounded-lg border border-indigo-300 dark:border-indigo-700 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50">Plan</button>
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-indigo-200/60 dark:border-indigo-900/50 text-[11px] tabular-nums">
-              <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>${fmtMoney(planVal)}</strong></div>
-              <div><span class="text-slate-400 block text-[10px]">Real Mes</span><strong class="text-indigo-600 dark:text-indigo-400">${fmtMoney(realVal)}</strong></div>
-              <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(planVal, realVal, false)}</div>
-            </div>
+            ${buildAhoProgressHtml(planVal, realVal, 'border-indigo-200/60 dark:border-indigo-900/50')}
           </div>
         `);
       });
@@ -6098,10 +6190,17 @@
                 <button onclick="deleteMovimiento('${mv.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-amber-200/60 dark:border-amber-900/50 text-[11px] tabular-nums">
-              <div><span class="text-slate-400 block text-[10px]">Plan</span><strong>$0</strong></div>
-              <div><span class="text-slate-400 block text-[10px]">Real Mes</span><strong class="text-indigo-600 dark:text-indigo-400">${fmtMoney(signed)}</strong></div>
-              <div class="text-right"><span class="text-slate-400 block text-[10px]">Variación</span>${formatVarianceBadge(0, signed, false)}</div>
+            <div class="pt-2 border-t border-amber-200/60 dark:border-amber-900/50 space-y-1">
+              <div class="flex items-center justify-between text-[11px] tabular-nums">
+                <span class="text-indigo-600 dark:text-indigo-400 font-medium">${signed >= 0 ? 'Aporte sin plan' : 'Retiro sin plan'}</span>
+                <span><strong class="${signed >= 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-amber-600 dark:text-amber-400'}">${fmtMoney(signed)}</strong><span class="text-slate-400"> / $0</span></span>
+              </div>
+              <div class="h-2 bg-amber-100 dark:bg-amber-950/60 rounded-full overflow-hidden">
+                <div class="h-full ${signed >= 0 ? 'bg-indigo-500' : 'bg-amber-500'} rounded-full" style="width:100%"></div>
+              </div>
+              <div class="flex items-center justify-end text-[10px] tabular-nums">
+                <span class="text-slate-500 dark:text-slate-400 font-semibold">${signed >= 0 ? `Adicional: +${fmtMoney(signed)}` : `Retiro: ${fmtMoney(signed)}`}</span>
+              </div>
             </div>
           </div>
         `;
@@ -6207,7 +6306,6 @@
                 </div>
                 ${linkedMod ? `<div class="text-[11px] text-indigo-500 mt-0.5">Bolsillo vinculado: ${esc(linkedMod.nombre)}</div>` : ''}
                 ${item.observaciones ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 italic">Obs: ${esc(item.observaciones)}</div>` : ''}
-                ${!isNeg && rem > 0 ? `<div class="text-[10px] text-emerald-700 dark:text-emerald-300 mt-0.5 font-medium">${getBestAccount4x1000Hint(rem)}</div>` : ''}
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="openRealGastoModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold">+ Real</button>
@@ -7009,7 +7107,9 @@
       if (editId) {
         const mov = state.movimientos.find(x => x.id === editId);
         if (!mov) return;
-        document.getElementById('qm-title').textContent = 'Editar Movimiento';
+        document.getElementById('qm-title').textContent = mov.seccion === 'Ingreso'
+          ? 'Editar Ingreso'
+          : (mov.seccion === 'Gasto Mensual' ? 'Editar Gasto' : 'Editar Movimiento');
         document.getElementById('qm-id').value = mov.id;
         setQuickMoveSection(mov.seccion);
         document.getElementById('qm-monto').value = formatNumberPlain(num(mov.monto));
@@ -7022,8 +7122,13 @@
         }
         document.getElementById('qm-fecha').value = mov.fecha_iso || todayIso();
         document.getElementById('qm-naturaleza').value = mov.naturaleza || 'Variable';
-        document.getElementById('qm-responsable').value = mov.responsable || state.config.integrante_a;
+        const normResp = normalizePersonaKey(mov.responsable || state.config.integrante_a);
+        const respSel = document.getElementById('qm-responsable');
+        if (respSel) {
+          respSel.value = [...respSel.options].some(o => o.value === normResp) ? normResp : (state.config.integrante_a || '');
+        }
         document.getElementById('qm-medio').value = mov.medio_pago || 'Debito';
+        handleQmMedioChange();
         document.getElementById('qm-modulo-id').value = mov.modulo_meta_id || '';
         document.getElementById('qm-fiducia-id').value = mov.fiducia_id || '';
         document.getElementById('qm-desc').value = mov.descripcion || '';
@@ -7086,7 +7191,7 @@
       const singleLink = document.getElementById('qm-single-linkage');
       const multiBox = document.getElementById('qm-multi-aporte-box');
       if (linkageBox) {
-        linkageBox.classList.toggle('hidden', isTransfer || isPagoTc);
+        linkageBox.classList.toggle('hidden', isTransfer || isPagoTc || sec === 'Ingreso' || sec === 'Gasto Mensual');
       }
       if (isTransfer || isPagoTc || sec === 'Ingreso' || sec === 'Gasto Mensual') {
         const modEl = document.getElementById('qm-modulo-id');
@@ -7255,12 +7360,18 @@
     function handleQmMedioChange() {
       const medio = document.getElementById('qm-medio')?.value;
       const ctaSel = document.getElementById('qm-cuenta-id');
+      const lbl = document.getElementById('qm-cuenta-label');
       if (!ctaSel) return;
-      if (medio === 'Efectivo' && (currentQmSection === 'Ingreso' || currentQmSection === 'Gasto Mensual')) {
-        const currentCta = (state.cuentas || []).find(c => c.id === ctaSel.value);
-        if (!currentCta || currentCta.tipo !== 'Efectivo') {
-          const cashCta = (state.cuentas || []).find(c => c.estado !== 'Archivada' && c.tipo === 'Efectivo');
-          ctaSel.value = cashCta ? cashCta.id : '';
+      if (currentQmSection === 'Ingreso' || currentQmSection === 'Gasto Mensual') {
+        if (medio === 'Efectivo') {
+          const currentCta = (state.cuentas || []).find(c => c.id === ctaSel.value);
+          if (!currentCta || currentCta.tipo !== 'Efectivo') {
+            const cashCta = (state.cuentas || []).find(c => c.estado !== 'Archivada' && c.tipo === 'Efectivo');
+            ctaSel.value = cashCta ? cashCta.id : '';
+          }
+          if (lbl) lbl.textContent = 'Caja Efectivo (opcional)';
+        } else if (lbl) {
+          lbl.textContent = currentQmSection === 'Ingreso' ? 'Cuenta donde ingresa' : 'Cuenta Bancaria / Tarjeta';
         }
       }
     }
