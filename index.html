@@ -7562,6 +7562,68 @@
       }
     }
 
+    function getEffectivePocketCyclePlans(monthKey = selectedMonth) {
+      const activeMods = (state.modulos || []).filter(m => m.estado !== 'Archivado');
+      const monthAhorroEgr = (state.presupuesto_egresos || []).filter(e =>
+        e.activa !== false &&
+        String(e.activa).toUpperCase() !== 'FALSE' &&
+        e.bloque === 'Ahorro / Largo Plazo' &&
+        isEgresoItemForMonth(e, monthKey)
+      );
+
+      // Misma regla de Egresos: Ahorro y Metas de Largo Plazo (Plan vs. Real):
+      // si el bolsillo tiene rubro(s) en Presupuesto_Egresos para el ciclo activo, ese total reemplaza el aporte base
+      const egrSumByMod = new Map();
+      monthAhorroEgr.forEach(item => {
+        if (!item.modulo_meta_id) return;
+        egrSumByMod.set(item.modulo_meta_id, (egrSumByMod.get(item.modulo_meta_id) || 0) + num(item.monto_presupuestado));
+      });
+
+      // Ejecución real acumulada por bolsillo en el ciclo activo (evita duplicar lo ya ejecutado)
+      const globalCutoff = normDateIso(state.config.fecha_inicio_saldos) || '1900-01-01';
+      const { parentIdsWithChildren, orphanSubRowIds } = getPocketBatchIntegrity();
+      const fidIdSet = new Set((Array.isArray(state.fiducias) ? state.fiducias : []).map(f => f.id));
+      const realByMod = new Map();
+
+      (state.movimientos || []).forEach(mv => {
+        if (!mv || !mv.modulo_meta_id || orphanSubRowIds.has(mv.id) || parentIdsWithChildren.has(mv.id)) return;
+        if (!isMovementInPeriod(mv, monthKey)) return;
+        const fIso = normDateIso(mv.fecha_iso);
+        if (fIso && globalCutoff && fIso < globalCutoff) return;
+
+        let signed = 0;
+        if (mv.seccion === 'Aporte Ahorro/Fiducia') {
+          signed = num(mv.monto);
+        } else if (mv.seccion === 'Retiro Ahorro/Fiducia') {
+          signed = -Math.abs(num(mv.monto));
+        } else if (mv.seccion === 'Transferencia entre Cuentas') {
+          const toFid = fidIdSet.has(mv.cuenta_destino_id);
+          const fromFid = fidIdSet.has(mv.cuenta_id);
+          if (toFid !== fromFid) signed = toFid ? Math.abs(num(mv.monto)) : -Math.abs(num(mv.monto));
+        }
+        if (signed !== 0) {
+          realByMod.set(mv.modulo_meta_id, (realByMod.get(mv.modulo_meta_id) || 0) + signed);
+        }
+      });
+
+      const planMap = new Map();
+      activeMods.forEach(mod => {
+        const hasCycleOverride = egrSumByMod.has(mod.id);
+        const planMes = hasCycleOverride ? egrSumByMod.get(mod.id) : num(mod.aporte_mensual_planeado);
+        const realMes = realByMod.get(mod.id) || 0;
+        let pendienteMes = planMes;
+        if (planMes > 0) {
+          pendienteMes = realMes >= planMes ? 0 : (realMes > 0 ? planMes - realMes : planMes);
+        } else if (planMes < 0) {
+          pendienteMes = realMes <= planMes ? 0 : (realMes < 0 ? planMes - realMes : planMes);
+        } else {
+          pendienteMes = 0;
+        }
+        planMap.set(mod.id, { planMes, realMes, pendienteMes, hasCycleOverride });
+      });
+      return planMap;
+    }
+
     function renderPocketAllocationList() {
       const container = document.getElementById('qm-pockets-checklist');
       if (!container) return;
@@ -7572,17 +7634,23 @@
         return;
       }
 
+      const cyclePlanMap = getEffectivePocketCyclePlans(selectedMonth);
+
       container.innerHTML = activeMods.map(mod => {
         const fic = state.fiducias.find(f => f.id === mod.fiducia_id);
-        const planAporte = num(mod.aporte_mensual_planeado);
+        const info = cyclePlanMap.get(mod.id) || { planMes: num(mod.aporte_mensual_planeado), realMes: 0, pendienteMes: num(mod.aporte_mensual_planeado), hasCycleOverride: false };
+        const planAporte = info.planMes;
+        const pendienteAporte = info.pendienteMes;
         const bal = getModuloBalance(mod);
+        const planCls = planAporte < 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : '';
+        const realMeta = info.realMes !== 0 ? ` · Real: ${fmtMoney(info.realMes)}` : '';
         return `
-          <div class="qm-pocket-item p-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 flex items-center justify-between gap-2" data-mod-id="${mod.id}" data-fic-id="${esc(mod.fiducia_id || '')}" data-plan="${planAporte}">
+          <div class="qm-pocket-item p-2 rounded-xl bg-white dark:bg-slate-900 border ${planAporte < 0 ? 'border-amber-200 dark:border-amber-900/60' : 'border-indigo-100 dark:border-slate-800'} flex items-center justify-between gap-2" data-mod-id="${mod.id}" data-fic-id="${esc(mod.fiducia_id || '')}" data-plan="${planAporte}" data-pending="${pendienteAporte}">
             <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
               <input type="checkbox" onchange="onPocketCheckChange(this)" class="qm-pocket-check w-4 h-4 rounded accent-emerald-600 shrink-0" />
               <div class="min-w-0">
                 <div class="text-xs font-bold truncate">${esc(mod.nombre)}</div>
-                <div class="text-[10px] text-slate-400 truncate">${fic ? esc(fic.nombre) : 'Sin fiducia'} · Saldo: ${fmtMoney(bal.actual)} · Plan: ${fmtMoney(planAporte)}</div>
+                <div class="text-[10px] text-slate-400 truncate">${fic ? esc(fic.nombre) : 'Sin fiducia'} · Saldo: ${fmtMoney(bal.actual)} · <span class="${planCls}">Plan mes: ${fmtMoney(planAporte)}</span>${realMeta}</div>
               </div>
             </label>
             <div class="relative w-32 shrink-0">
@@ -7598,9 +7666,11 @@
     function onPocketCheckChange(chk) {
       const row = chk.closest('.qm-pocket-item');
       const amtInput = row.querySelector('.qm-pocket-amount');
+      const pendingVal = num(row.getAttribute('data-pending'));
       const planVal = num(row.getAttribute('data-plan'));
-      if (chk.checked && parseMoney(amtInput.value) === 0 && planVal > 0) {
-        amtInput.value = formatNumberPlain(planVal);
+      const autoVal = pendingVal !== 0 ? pendingVal : planVal;
+      if (chk.checked && parseMoney(amtInput.value) === 0 && autoVal !== 0) {
+        amtInput.value = formatNumberPlain(autoVal);
       } else if (!chk.checked) {
         amtInput.value = '';
       }
@@ -7619,10 +7689,13 @@
       document.querySelectorAll('.qm-pocket-item').forEach(row => {
         const chk = row.querySelector('.qm-pocket-check');
         const inp = row.querySelector('.qm-pocket-amount');
-        const planVal = num(row.getAttribute('data-plan'));
-        if (planVal > 0) {
+        const targetVal = num(row.getAttribute('data-pending'));
+        if (targetVal !== 0) {
           chk.checked = true;
-          inp.value = formatNumberPlain(planVal);
+          inp.value = formatNumberPlain(targetVal);
+        } else {
+          chk.checked = false;
+          inp.value = '';
         }
       });
       updatePocketAllocationSummary();
